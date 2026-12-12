@@ -69,16 +69,16 @@
   </header>
 
   <section id="main">
-    <h2><b>projetos</b> <small id="main-count"></small></h2>
-    <div class="grid" id="main-grid"><p class="status">carregando do GitHub…</p></div>
+    <h2><b data-i18n="projects">projetos</b> <small id="main-count"></small></h2>
+    <div class="grid" id="main-grid"><p class="status" data-i18n="loadingGh">carregando do GitHub…</p></div>
   </section>
 
   <section id="wip" class="wip">
-    <h2><b>em andamento</b> <small id="wip-count"></small></h2>
-    <div class="grid" id="wip-grid"><p class="status">carregando…</p></div>
+    <h2><b data-i18n="wip">em andamento</b> <small id="wip-count"></small></h2>
+    <div class="grid" id="wip-grid"><p class="status" data-i18n="loading">carregando…</p></div>
   </section>
 
-  <footer id="footer">lista atualizada automaticamente a partir do GitHub.</footer>
+  <footer id="footer" data-i18n="footer">lista atualizada automaticamente a partir do GitHub.</footer>
 </div>
 
 <script>
@@ -92,9 +92,27 @@ const LANG_COLORS = { JavaScript:"#f1e05a", TypeScript:"#3178c6", HTML:"#e34c26"
   Python:"#3572A5", Lua:"#000080", Luau:"#00A2FF", Java:"#b07219", "C#":"#178600", "C++":"#f34b7d",
   C:"#555555", Rust:"#dea584", Go:"#00ADD8", Shell:"#89e051", PowerShell:"#012456", GDScript:"#355570" };
 
+// Idioma do sistema: português se o navegador estiver em pt-*, senão inglês.
+const LANG = (navigator.languages?.[0] || navigator.language || "en").toLowerCase().startsWith("pt") ? "pt" : "en";
+const LOCALE = LANG === "pt" ? "pt-BR" : "en-US";
+const T = {
+  pt: { projects:"projetos", wip:"em andamento", loadingGh:"carregando do GitHub…", loading:"carregando…",
+    footer:"lista atualizada automaticamente a partir do GitHub", noDesc:"sem descrição (ainda)", updated:"atualizado",
+    open:"▶ abrir", code:"código", empty:"nada por aqui ainda.", rate:"limite da API do GitHub atingido, tente em alguns minutos",
+    status:"GitHub respondeu ", fail:"não deu pra carregar: ", desc:"Projetos do wabbe, puxados direto do GitHub.", title:"wabbe.sh — portfólio" },
+  en: { projects:"projects", wip:"in progress", loadingGh:"loading from GitHub…", loading:"loading…",
+    footer:"list updated automatically from GitHub", noDesc:"no description (yet)", updated:"updated",
+    open:"▶ open", code:"code", empty:"nothing here yet.", rate:"GitHub API rate limit reached, try again in a few minutes",
+    status:"GitHub responded ", fail:"couldn't load: ", desc:"wabbe's projects, pulled straight from GitHub.", title:"wabbe.sh — portfolio" }
+}[LANG];
+document.documentElement.lang = LOCALE;
+document.title = T.title;
+document.querySelector('meta[name="description"]').content = T.desc;
+document.querySelectorAll("[data-i18n]").forEach(el => el.textContent = T[el.dataset.i18n]);
+
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "";
-const fmtDate = d => new Date(d).toLocaleDateString("pt-BR", { day:"2-digit", month:"short", year:"numeric" });
+const fmtDate = d => new Date(d).toLocaleDateString(LOCALE, { day:"2-digit", month:"short", year:"numeric" });
 
 async function gh(path) {
   const key = "gh:" + path;
@@ -102,7 +120,7 @@ async function gh(path) {
   try { cached = JSON.parse(sessionStorage.getItem(key) || "null"); } catch {}
   if (cached && Date.now() - cached.t < 10 * 60 * 1000) return cached.d;
   const r = await fetch("https://api.github.com/" + path, { headers: { Accept: "application/vnd.github+json" } });
-  if (!r.ok) throw new Error(r.status === 403 ? "limite da API do GitHub atingido, tente em alguns minutos" : "GitHub respondeu " + r.status);
+  if (!r.ok) throw new Error(r.status === 403 ? T.rate : T.status + r.status);
   const d = await r.json();
   try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
   return d;
@@ -122,19 +140,19 @@ function card(r) {
   const tags = (r.topics || []).slice(0, 5).map(t => `<span class="tag">${esc(t)}</span>`).join("");
   return `<article class="card">
     <h3>${esc(r.name)}</h3>
-    ${r.description ? `<p>${esc(r.description)}</p>` : `<p class="empty">sem descrição (ainda)</p>`}
+    ${r.description ? `<p>${esc(r.description)}</p>` : `<p class="empty">${T.noDesc}</p>`}
     ${tags ? `<div class="tags">${tags}</div>` : ""}
-    <div class="meta">${lang}${stars}<span>atualizado ${fmtDate(r.pushed_at)}</span></div>
+    <div class="meta">${lang}${stars}<span>${T.updated} ${fmtDate(r.pushed_at)}</span></div>
     <div class="actions">
-      ${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">▶ abrir</a>` : ""}
-      <a href="${esc(r.html_url)}" target="_blank" rel="noopener">código</a>
+      ${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">${T.open}</a>` : ""}
+      <a href="${esc(r.html_url)}" target="_blank" rel="noopener">${T.code}</a>
     </div>
   </article>`;
 }
 
 function fill(id, repos) {
   document.getElementById(id + "-grid").innerHTML = repos.length
-    ? repos.map(card).join("") : `<p class="status">nada por aqui ainda.</p>`;
+    ? repos.map(card).join("") : `<p class="status">${T.empty}</p>`;
   document.getElementById(id + "-count").textContent = `(${repos.length})`;
 }
 
@@ -156,9 +174,9 @@ async function load() {
       fill("wip", wip);
     } catch (e) { document.getElementById("wip-grid").innerHTML = `<p class="status">${esc(e.message)}</p>`; }
 
-    document.getElementById("footer").textContent = `lista atualizada automaticamente a partir do GitHub · ${new Date().toLocaleString("pt-BR")}`;
+    document.getElementById("footer").textContent = `${T.footer} · ${new Date().toLocaleString(LOCALE)}`;
   } catch (e) {
-    document.getElementById("main-grid").innerHTML = `<p class="status">não deu pra carregar: ${esc(e.message)}</p>`;
+    document.getElementById("main-grid").innerHTML = `<p class="status">${T.fail}${esc(e.message)}</p>`;
     document.getElementById("wip-grid").innerHTML = "";
   }
 }
