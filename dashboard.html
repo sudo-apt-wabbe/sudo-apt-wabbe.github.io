@@ -939,8 +939,8 @@ function renderSec(first) {
     b.type = "button"; b.className = "item"; b.setAttribute("role", "option");
     b.innerHTML = `<span class="orb"></span><span class="lbl">${esc(it.name)}</span>`;
     b.querySelector(".orb").appendChild(s.kind === "repos" ? repoIcon(it) : Object.assign(document.createElement("span"), { innerHTML: ICON[it.icon] }).firstChild);
+    // sem seleção no hover: a lista corre com a roda e outro item passaria por baixo do mouse
     b.addEventListener("click", () => { if (item === i) act(); else setItem(i, true); });
-    if (fine) b.addEventListener("pointerenter", () => { if (item !== i) setItem(i); });
     li.appendChild(b); ul.appendChild(li);
   });
   setItem(item, first, true);
@@ -1112,6 +1112,15 @@ function press(k) {
   if (cur.kind === "hub") setNode(item + step, true);
   else if (cur.kind !== "guest") setItem(item + step, true);
 }
+// roda do mouse nas listas e no hub: anda um item por vez (dentro do painel de detalhes, rola o README normalmente)
+let listWheelT = 0;
+secEl.addEventListener("wheel", e => {
+  if (!cur || cur.kind === "guest" || e.target.closest(".detail") || innerWidth <= 760 || innerHeight <= 560) return;
+  if (Math.abs(e.deltaY) + Math.abs(e.deltaX) < 8) return;
+  e.preventDefault();
+  const now = performance.now(); if (now - listWheelT < 160) return; listWheelT = now;
+  press((e.deltaY || e.deltaX) > 0 ? "down" : "up");
+}, { passive: false });
 document.querySelectorAll("[data-press]").forEach(b => b.addEventListener("click", () => press(b.dataset.press)));
 $("#snd").addEventListener("click", () => press("y"));
 document.addEventListener("keydown", e => {
