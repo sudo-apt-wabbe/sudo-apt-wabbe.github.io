@@ -1,0 +1,46 @@
+# Salva a lista de projetos em data/repos.json.
+# O site usa esse arquivo quando a API pública do GitHub limita o visitante
+# (60 consultas por hora por IP, sem login).
+name: Atualizar lista de projetos
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # a cada 3 horas
+  workflow_dispatch:          # botão "Run workflow" na aba Actions
+  push:
+    branches: [main]
+    paths-ignore: ["data/**"]
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Baixar repos da API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          R='[.[] | {name, description, homepage, has_pages, owner: {login: .owner.login}, language, stargazers_count, topics, pushed_at, html_url, size, fork, archived}]'
+          jq -n \
+            --argjson user "$(gh api users/sudo-apt-wabbe --jq '{login, name, bio, avatar_url, html_url, blog}')" \
+            --argjson main "$(gh api 'users/sudo-apt-wabbe/repos?per_page=100' --jq "$R")" \
+            --argjson wip "$(gh api 'users/wabbe-flatpak/repos?per_page=100' --jq "$R")" \
+            '{user: $user, main: $main, wip: $wip, updated: (now | todate)}' > data/repos.json
+
+      - name: Commit se a lista mudou
+        run: |
+          # "updated" muda sempre; só commita se algum repo mudou
+          if git cat-file -e HEAD:data/repos.json 2>/dev/null && \
+             diff <(git show HEAD:data/repos.json | jq 'del(.updated)') <(jq 'del(.updated)' data/repos.json) >/dev/null; then
+            echo "Nada mudou."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/repos.json
+          git commit -m "Atualiza lista de projetos"
+          git push
