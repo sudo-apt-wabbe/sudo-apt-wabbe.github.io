@@ -363,6 +363,115 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 48px; }
 #crystal:active { cursor: grabbing; }
 .micro.bl { bottom: 13%; left: 0; color: rgba(143,243,255,.6); }
 @media (max-width: 860px) { .micro.bl { bottom: auto; top: 3%; left: auto; right: 0; } }
+
+/* =========================================================
+   CYBERCORE: terminal, janelas Y2K, cabos do WIRED boy,
+   brilho holográfico, glitch e CRT ligando
+   ========================================================= */
+.motion.fine .lens { z-index: 20000; }
+
+/* o prompt do topo abre o terminal */
+.prompt[role="button"] { cursor: pointer; width: fit-content; position: relative; z-index: 3; }  /* acima das letras do wordmark */
+html { overflow-x: clip; }  /* faixas inclinadas não alargam a tela no celular */
+.prompt[role="button"]:hover { text-shadow: 0 0 16px rgba(126,231,135,.95); }
+.prompt kbd { font: inherit; font-size: .78em; margin-left: 8px; padding: 0 6px; border: 1px solid rgba(126,231,135,.45); border-radius: 4px; color: rgba(126,231,135,.8); }
+
+/* terminal */
+.term { position: fixed; z-index: 10000; left: 50%; bottom: 24px; width: min(760px, calc(100vw - 24px)); height: min(440px, 62vh);
+  transform: translateX(-50%); display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;
+  background: rgba(4,6,12,.8); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid rgba(143,243,255,.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 30px 80px rgba(0,0,0,.6), 0 0 40px rgba(91,61,245,.25);
+  font: 21px/1.25 var(--lcd-font); color: #b8ffc0; }
+.term:focus-within { border-color: rgba(143,243,255,.55); }
+.motion .term:not([hidden]) { animation: termin .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes termin { from { opacity: 0; transform: translate(-50%, 24px) scale(.97); filter: blur(8px); } }
+.term-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 14px;
+  background: linear-gradient(90deg, rgba(91,61,245,.6), rgba(42,26,143,.45)); color: #e6e2ff; font: 600 12px var(--display); }
+.term-x, .win-btns button { width: 24px; height: 24px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
+  font: 700 13px/1 var(--body); color: #22232e; background: radial-gradient(circle at 35% 30%, #fff 0 10%, #d8dae3 40%, #8f93a3 100%);
+  box-shadow: inset 0 -2px 3px rgba(0,0,0,.35); }
+.term-x:hover, .win-btns button:hover { filter: brightness(1.15); }
+.term-out { flex: 1; overflow-y: auto; padding: 12px 16px 4px; white-space: pre-wrap; word-break: break-word; scrollbar-width: thin; }
+.term-out .dim { color: rgba(184,255,192,.55); }
+.term-out .acc { color: var(--lcd); }
+.term-out .err { color: #ff7a93; }
+.term-out button { font: inherit; color: var(--lcd); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted; }
+.term-in { display: flex; gap: 10px; align-items: center; padding: 6px 16px 12px; }
+.term-in .ps { color: #7ee787; white-space: nowrap; }
+.term-in input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font: inherit; color: #eaffea; caret-color: #7ee787; }
+
+/* janelas Y2K dos saves */
+.save { cursor: pointer; }
+.save-foot .links button { font: 700 13.5px var(--body); color: #1a1a24; padding: 5px 12px; border-radius: 99px; border: 0; cursor: pointer;
+  background: var(--chrome); box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0,0,0,.25); }
+.save-foot .links button:hover { filter: brightness(1.08); }
+.win { position: fixed; z-index: 100; width: min(560px, calc(100vw - 24px)); max-height: min(72vh, 640px); display: flex; flex-direction: column;
+  border-radius: 14px; overflow: hidden; color: var(--text); outline: none;
+  background: rgba(10,10,20,.74); -webkit-backdrop-filter: blur(20px) saturate(1.7); backdrop-filter: blur(20px) saturate(1.7);
+  border: 1px solid rgba(169,155,255,.35); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 30px 80px rgba(0,0,0,.6); }
+.win:focus-visible { border-color: var(--lcd); }
+.motion .win { animation: winin .4s cubic-bezier(.2,.9,.25,1.2); }
+@keyframes winin { from { opacity: 0; transform: scale(.85); filter: blur(10px); } }
+.win-bar { display: flex; align-items: center; gap: 10px; padding: 7px 8px 7px 12px; cursor: grab; touch-action: none; user-select: none;
+  background: linear-gradient(180deg, #7a63ff, #4a2fe0 55%, #2a1a8f); box-shadow: inset 0 1px 0 rgba(255,255,255,.45); }
+.win-bar:active { cursor: grabbing; }
+.win-bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 13px var(--display); color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.win-bar .star { width: 10px; height: 22px; flex: none; color: var(--lcd); fill: currentColor; }
+.win-btns { display: flex; gap: 6px; }
+.win-body { overflow-y: auto; padding: 18px 20px 20px; scrollbar-width: thin; }
+.win.min .win-body { display: none; }
+.win-desc { margin: 0; color: #d4d2e2; }
+.win-desc.empty { font-style: italic; color: var(--muted); }
+.win-meta { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13.5px; color: var(--muted); }
+.win-links { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.win-links a { text-decoration: none; font-weight: 700; font-size: 14px; padding: 6px 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,.2); }
+.win-links a:hover { border-color: var(--boot-soft); background: rgba(91,61,245,.22); }
+.win-readme { margin-top: 18px; padding-top: 14px; border-top: 1px dashed rgba(143,243,255,.25); font-size: 15px; color: #c9c7d6; }
+.win-readme .label { display: block; margin-bottom: 6px; font: 18px var(--lcd-font); color: var(--lcd); }
+.win-readme h3, .win-readme h4, .win-readme h5 { margin: 16px 0 6px; font-family: var(--display); font-weight: 600; letter-spacing: -0.02em; color: #fff; }
+.win-readme h3 { font-size: 19px; } .win-readme h4 { font-size: 16px; } .win-readme h5 { font-size: 14px; }
+.win-readme p { margin: 6px 0; }
+.win-readme ul { margin: 6px 0; padding-left: 20px; }
+.win-readme code { font: 18px var(--lcd-font); color: var(--lcd); }
+.win-readme pre { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: #05070d; overflow-x: auto; }
+.win-readme a { color: var(--boot-soft); }
+
+/* cabos do pôster WIRED boy */
+.cables { position: absolute; left: 0; top: 0; pointer-events: none; }
+.hero .cables { z-index: 1; }
+.about .cables { z-index: -1; }
+
+/* brilho holográfico de carta colecionável nos saves */
+.save::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s;
+  mix-blend-mode: color-dodge;
+  background: linear-gradient(115deg, transparent 22%, rgba(255,60,200,.6) 36%, rgba(60,240,255,.6) 47%, rgba(255,240,90,.5) 56%, rgba(140,120,255,.55) 65%, transparent 78%),
+              repeating-linear-gradient(55deg, rgba(255,255,255,.08) 0 2px, transparent 2px 7px);
+  background-size: 300% 300%, auto; background-position: var(--hx, 50%) var(--hy, 50%), 0 0; }
+.save:hover::before, .save:focus-within::before { opacity: .5; }
+
+/* glitch com RGB separado */
+.glitch { animation: glitch .5s steps(2, end) 1; }
+@keyframes glitch {
+  0%   { text-shadow: 3px 0 #ff2bd6, -3px 0 #2bf0ff; clip-path: inset(0); transform: none; }
+  20%  { clip-path: inset(12% 0 58% 0); transform: translate(-4px, 1px); }
+  40%  { clip-path: inset(62% 0 6% 0); transform: translate(4px, -1px); text-shadow: -3px 0 #ff2bd6, 3px 0 #2bf0ff; }
+  60%  { clip-path: inset(34% 0 36% 0); transform: translate(-2px, 0); }
+  80%  { clip-path: inset(0 0 72% 0); transform: translate(2px, 1px); }
+  100% { text-shadow: none; clip-path: inset(0); transform: none; }
+}
+
+/* seção entrando como TV de tubo ligando */
+.contact { position: relative; }
+.crt-flash { position: absolute; inset: 0; z-index: 7; pointer-events: none; background: rgba(170,250,255,.55); mix-blend-mode: screen;
+  animation: crt .8s ease-out forwards; }
+@keyframes crt {
+  0%   { clip-path: inset(49.6% 47% 49.6% 47%); opacity: 1; }
+  25%  { clip-path: inset(49.6% 0 49.6% 0); opacity: 1; }
+  60%  { clip-path: inset(0); opacity: .3; }
+  100% { clip-path: inset(0); opacity: 0; }
+}
+.saves.crt-in { animation: crtin .5s ease-out; }
+@keyframes crtin { from { clip-path: inset(48% 0 48% 0); filter: brightness(2.2); } to { clip-path: inset(0); filter: none; } }
 </style>
 </head>
 <body>
@@ -534,6 +643,19 @@ const T = {
     heroIntro: "Estudante de desenvolvimento de sistemas em São Gonçalo, RJ. Faço jogos, ferramentas pro Windows e sites, quase sempre em Python e JavaScript.",
     ctaProjects: "Ver projetos", ctaGithub: "Abrir GitHub", localTime: "Agora em São Gonçalo", scroll: "Descer",
     capA: "no presente", capB: "neste instante", dragHint: "arraste o cristal",
+    load: "Carregar", openTerm: "abrir terminal (tecla ~)", readmeLoading: "Lendo README…", noReadme: "Esse save não tem README.",
+    winMin: "Minimizar", winClose: "Fechar",
+    term: {
+      welcome: "wabbe.sh terminal v2026.12 · digite help e aperte Enter",
+      help: [["help", "mostra esta lista"], ["ls [prontos|andamento]", "lista os projetos"], ["open <projeto>", "abre o save numa janela"],
+        ["cd <projetos|sobre|contato>", "vai até a seção"], ["whoami", "quem é o wabbe"], ["neofetch", "informações do sistema"],
+        ["github", "abre o meu GitHub"], ["sudo apt install wabbe", "instala o wabbe"], ["clear", "limpa a tela"], ["exit", "fecha o terminal"]],
+      notFound: "comando não encontrado: ", noRepo: "projeto não encontrado: ", opening: "abrindo ", loading: "o memory card ainda está carregando…",
+      ready: "prontos", wip: "em andamento",
+      apt: ["Lendo listas de pacotes... Pronto", "Construindo árvore de dependências... Pronto", "Os pacotes a seguir serão instalados:",
+        "  wabbe python javascript café", "Desempacotando wabbe (2026.12) ...", "Configurando wabbe (2026.12) ...", "wabbe instalado. bem-vindo."],
+      lain: "present day. present time."
+    },
     aboutTitleA: "Cresci salvando jogo em memory card.", aboutTitleB: "Hoje eu salvo código.",
     aboutText: "Estudo desenvolvimento de sistemas no SENAI e gosto de fazer as coisas que eu queria ter quando era criança: um RPG de terminal sobre o meu bairro, um campo minado com professora de anime, um programa que deixa a área de trabalho limpa.",
     specLang: "Linguagens", specLangV: "Python, JavaScript, Java (começando)", specOther: "Também uso",
@@ -557,6 +679,19 @@ const T = {
     heroIntro: "Systems development student from São Gonçalo, Brazil. I make games, Windows tools and websites, mostly in Python and JavaScript.",
     ctaProjects: "See projects", ctaGithub: "Open GitHub", localTime: "Right now in São Gonçalo", scroll: "Scroll down",
     capA: "in the present", capB: "right now", dragHint: "drag the crystal",
+    load: "Load", openTerm: "open terminal (~ key)", readmeLoading: "Reading README…", noReadme: "This save has no README.",
+    winMin: "Minimize", winClose: "Close",
+    term: {
+      welcome: "wabbe.sh terminal v2026.12 · type help and press Enter",
+      help: [["help", "shows this list"], ["ls [finished|wip]", "lists the projects"], ["open <project>", "opens a save in a window"],
+        ["cd <projects|about|contact>", "jumps to a section"], ["whoami", "who is wabbe"], ["neofetch", "system info"],
+        ["github", "opens my GitHub"], ["sudo apt install wabbe", "installs wabbe"], ["clear", "clears the screen"], ["exit", "closes the terminal"]],
+      notFound: "command not found: ", noRepo: "project not found: ", opening: "opening ", loading: "the memory card is still loading…",
+      ready: "finished", wip: "in progress",
+      apt: ["Reading package lists... Done", "Building dependency tree... Done", "The following packages will be installed:",
+        "  wabbe python javascript coffee", "Unpacking wabbe (2026.12) ...", "Setting up wabbe (2026.12) ...", "wabbe installed. welcome."],
+      lain: "present day. present time."
+    },
     aboutTitleA: "I grew up saving games on a memory card.", aboutTitleB: "Now I save code.",
     aboutText: "I study systems development at SENAI and like building the things I wanted as a kid: a terminal RPG about my neighborhood, minesweeper with an anime teacher, a program that keeps the desktop clean.",
     specLang: "Languages", specLangV: "Python, JavaScript, Java (learning)", specOther: "Also use",
@@ -781,6 +916,7 @@ function saveCard(r) {
   const topics = (r.topics || []).filter(t => t !== HIDE_TOPIC).slice(0, 5).map(t => `<span>${esc(t)}</span>`).join("");
   const el = document.createElement("article");
   el.className = "save";
+  el.dataset.repo = r.name;
   el.innerHTML = `
     <div class="icon"><canvas width="36" height="36" aria-hidden="true"></canvas></div>
     <h3>${esc(r.name)}</h3>
@@ -792,6 +928,7 @@ function saveCard(r) {
       <span>${fmtSize(r.size || 0)}</span>
       ${r.stargazers_count ? `<span>★ ${r.stargazers_count}</span>` : ""}
       <span class="links">
+        <button type="button" class="load">${T.load}</button>
         ${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">${T.openSite}</a>` : ""}
         <a href="${esc(r.html_url)}" target="_blank" rel="noopener">${T.code}</a>
       </span>
@@ -951,6 +1088,8 @@ load();
       card.style.setProperty("--rx", ((.5 - py) * k).toFixed(2) + "deg");
       card.style.setProperty("--mx", (px * 100).toFixed(1) + "%");
       card.style.setProperty("--my", (py * 100).toFixed(1) + "%");
+      card.style.setProperty("--hx", (px * 100).toFixed(1) + "%");  // brilho holográfico
+      card.style.setProperty("--hy", (py * 100).toFixed(1) + "%");
     }, { passive: true });
   }
 
@@ -1074,6 +1213,369 @@ load();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+})();
+
+/* =========================================================
+   CYBERCORE: terminal, janelas Y2K dos saves, cabos do
+   WIRED boy, glitch e CRT ligando. Terminal e janelas
+   funcionam sempre; os efeitos respeitam reduced-motion.
+   ========================================================= */
+(function cyber() {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+  let ptrX = -9999, ptrY = -9999;
+  addEventListener("pointermove", e => { if (e.pointerType === "mouse") { ptrX = e.clientX; ptrY = e.clientY; } }, { passive: true });
+
+  const allRepos = () => [...data.main, ...data.wip];
+  function findRepo(q) {
+    q = (q || "").toLowerCase().trim();
+    if (!q) return null;
+    const list = allRepos(), exact = list.find(r => r.name.toLowerCase() === q);
+    if (exact) return exact;
+    const pre = list.filter(r => r.name.toLowerCase().startsWith(q));
+    return pre.length === 1 ? pre[0] : null;
+  }
+
+  /* ---------- markdown mínimo e seguro pro README (tags HTML são removidas) ---------- */
+  function inline(s) {
+    return esc(s)
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+      .replace(/\[\]\([^)]*\)/g, "")
+      .replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, (m, t, u) => {
+        const url = safeUrl(u.replace(/&amp;/g, "&"));
+        return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${t}</a>` : t;
+      })
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+      .replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+  }
+  function md(src) {
+    src = src.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]*>/g, "").slice(0, 8000);
+    const out = [];
+    let list = null, code = null;
+    const flush = () => { if (list) { out.push(`<ul>${list.join("")}</ul>`); list = null; } };
+    for (const line of src.split(/\r?\n/)) {
+      if (code) {
+        if (/^\s*```/.test(line)) { out.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`); code = null; } else code.push(line);
+        continue;
+      }
+      if (/^\s*```/.test(line)) { flush(); code = []; continue; }
+      const h = line.match(/^(#{1,6})\s+(.*)/), li = line.match(/^\s*(?:[-*+]|\d+\.)\s+(.*)/);
+      if (h) { flush(); const n = Math.min(5, h[1].length + 2); out.push(`<h${n}>${inline(h[2])}</h${n}>`); }
+      else if (li) (list = list || []).push(`<li>${inline(li[1])}</li>`);
+      else if (!line.trim() || /^\s*(---|\*\*\*|___)\s*$/.test(line)) flush();
+      else { flush(); const t = inline(line.trim()); if (t.trim()) out.push(`<p>${t}</p>`); }
+    }
+    if (code) out.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`);
+    flush();
+    return out.join("");
+  }
+
+  /* ---------- janelas Y2K ---------- */
+  let zTop = 100, cascade = 0;
+  const wins = new Map();
+  const front = w => { w.style.zIndex = ++zTop; };
+  function closeWin(w) {
+    for (const [k, v] of wins) if (v === w) wins.delete(k);
+    const op = w._opener; w.remove();
+    if (op && document.contains(op)) op.focus();
+  }
+  async function loadReadme(repo, box) {
+    for (const f of ["README.md", "readme.md", "Readme.md"]) {
+      try {
+        const r = await fetch(`https://raw.githubusercontent.com/${repo.owner.login}/${repo.name}/HEAD/${f}`);
+        if (r.ok) { box.innerHTML = md(await r.text()) || `<p>${T.noReadme}</p>`; return; }
+      } catch {}
+    }
+    box.innerHTML = `<p class="state">${T.noReadme}</p>`;
+  }
+  function openWin(repo, opener) {
+    if (wins.has(repo.name)) { const w = wins.get(repo.name); w.classList.remove("min"); front(w); w.focus(); return; }
+    const site = safeUrl(repo.homepage) || (repo.has_pages ? `https://${repo.owner.login}.github.io/${repo.name}/` : "");
+    const w = document.createElement("section");
+    w.className = "win"; w.tabIndex = -1;
+    w.setAttribute("role", "dialog"); w.setAttribute("aria-label", repo.name);
+    w.innerHTML = `
+      <header class="win-bar"><svg class="star" viewBox="0 0 40 100" aria-hidden="true"><use href="#star"/></svg><b>${esc(repo.name)}.exe</b>
+        <span class="win-btns"><button type="button" data-act="min" aria-label="${T.winMin}">_</button><button type="button" data-act="close" aria-label="${T.winClose}">×</button></span></header>
+      <div class="win-body">
+        ${repo.description ? `<p class="win-desc">${esc(repo.description)}</p>` : `<p class="win-desc empty">${T.noDesc}</p>`}
+        <div class="win-meta">${repo.language ? `<span>${esc(repo.language)}</span>` : ""}<span>${T.saved} ${fmtDate(repo.pushed_at)}</span><span>${fmtSize(repo.size || 0)}</span>${repo.stargazers_count ? `<span>★ ${repo.stargazers_count}</span>` : ""}</div>
+        <div class="win-links">${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">${T.openSite}</a>` : ""}<a href="${esc(repo.html_url)}" target="_blank" rel="noopener">${T.code}</a></div>
+        <div class="win-readme"><span class="label">README.TXT</span><div class="md"><p class="state lcd">${T.readmeLoading}</p></div></div>
+      </div>`;
+    document.body.appendChild(w);
+    const small = innerWidth < 640;
+    const x = small ? 12 : clamp(innerWidth / 2 - w.offsetWidth / 2 + cascade * 28, 12, innerWidth - w.offsetWidth - 12);
+    const y = small ? 64 : clamp(80 + cascade * 28, 12, innerHeight - 200);
+    cascade = (cascade + 1) % 6;
+    w.style.left = x + "px"; w.style.top = y + "px";
+    w._opener = opener;
+    wins.set(repo.name, w); front(w); w.focus();
+
+    const bar = w.querySelector(".win-bar");
+    bar.addEventListener("pointerdown", e => {
+      if (e.target.closest("button")) return;
+      front(w); bar.setPointerCapture(e.pointerId);
+      const ox = e.clientX - w.offsetLeft, oy = e.clientY - w.offsetTop;
+      const move = ev => {
+        w.style.left = clamp(ev.clientX - ox, 80 - w.offsetWidth, innerWidth - 80) + "px";
+        w.style.top = clamp(ev.clientY - oy, 0, innerHeight - 40) + "px";
+      };
+      const up = () => { bar.removeEventListener("pointermove", move); bar.removeEventListener("pointerup", up); bar.removeEventListener("pointercancel", up); };
+      bar.addEventListener("pointermove", move); bar.addEventListener("pointerup", up); bar.addEventListener("pointercancel", up);
+    });
+    w.addEventListener("pointerdown", () => front(w));
+    w.addEventListener("click", e => {
+      const b = e.target.closest("[data-act]");
+      if (!b) return;
+      if (b.dataset.act === "close") closeWin(w); else w.classList.toggle("min");
+    });
+    loadReadme(repo, w.querySelector(".md"));
+  }
+  // clicar num save (fora dos links) ou no botão Carregar abre a janela
+  document.querySelector(".projects").addEventListener("click", e => {
+    const card = e.target.closest(".save");
+    if (!card || e.target.closest("a")) return;
+    const repo = findRepo(card.dataset.repo);
+    if (repo) openWin(repo, card.querySelector(".load"));
+  });
+
+  /* ---------- terminal ---------- */
+  const term = document.createElement("div");
+  term.className = "term"; term.hidden = true;
+  term.setAttribute("role", "dialog"); term.setAttribute("aria-label", "Terminal");
+  term.innerHTML = `<div class="term-bar"><span>wabbe@sh: ~</span><button type="button" class="term-x" aria-label="${T.winClose}">×</button></div>
+    <div class="term-out" aria-live="polite"></div>
+    <form class="term-in"><span class="ps" aria-hidden="true">wabbe@sh:~$</span><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${T.openTerm}"></form>`;
+  document.body.appendChild(term);
+  const out = term.querySelector(".term-out"), input = term.querySelector("input");
+  const print = (html, cls = "") => {
+    const d = document.createElement("div");
+    if (cls) d.className = cls;
+    d.innerHTML = html; out.appendChild(d); out.scrollTop = out.scrollHeight;
+    return d;
+  };
+  let termOpener = null, greeted = false;
+  function openTerm() {
+    termOpener = document.activeElement;
+    term.hidden = false;
+    if (!greeted) { print(esc(T.term.welcome), "dim"); greeted = true; }
+    input.value = ""; input.focus();
+    setTimeout(() => { input.value = ""; }, 0);  // a tecla ~ não entra no campo
+  }
+  function closeTerm() { term.hidden = true; if (termOpener && termOpener.focus && termOpener !== document.body) termOpener.focus(); }
+
+  const hist = [], born = Date.now();
+  let hi = 0;
+  const SECTIONS = { projetos: "projetos", projects: "projetos", sobre: "sobre", about: "sobre", contato: "contato", contact: "contato" };
+  const CMDS = ["help", "ls", "open", "cd", "whoami", "neofetch", "github", "sudo apt install wabbe", "clear", "exit", "lain"];
+  const repoLine = r => `<button type="button" data-open="${esc(r.name)}">${esc(r.name)}</button> <span class="dim">${esc(r.language || "-")} · ${fmtDate(r.pushed_at)}</span>`;
+
+  function neofetch() {
+    const art = ["      /\\", "     /  \\", "    / /\\ \\", "   / /  \\ \\", "  /_/____\\_\\", "  \\ \\    / /", "   \\ \\  / /", "    \\ \\/ /", "     \\  /", "      \\/"];
+    const mins = Math.max(1, Math.round((Date.now() - born) / 60000));
+    const k = s => `<span class="acc">${s}</span>`;
+    const info = [`${k("wabbe")}@${k("sh")}`, "-----------", `${k("OS")}: wabbe.sh 2026.12`, `${k("Host")}: PlayStation 2 SCPH-50001`,
+      `${k("Shell")}: VT323`, `${k("Uptime")}: ${mins} min`, `${k("Langs")}: Python, JavaScript, Java`,
+      `${k("Repos")}: ${data.main.length} + ${data.wip.length}`, `${k("Theme")}: memory card [8MB]`, `${k("Locale")}: ${LOCALE}`];
+    print(art.map((l, i) => `<span style="color:#a99bff">${esc(l.padEnd(16))}</span>${info[i] || ""}`).join("\n"));
+  }
+  function apt() {
+    const seq = [...T.term.apt.slice(0, 4), null, ...T.term.apt.slice(4)];
+    let i = 0;
+    input.disabled = true;
+    const next = () => {
+      if (i >= seq.length) { input.disabled = false; input.focus(); return; }
+      const line = seq[i++];
+      if (line !== null) { print(esc(line), i === seq.length ? "acc" : ""); setTimeout(next, 160); return; }
+      const bar = print("", "dim");
+      let p = 0;
+      const fill = () => {
+        p += 10; bar.textContent = `[${"#".repeat(p / 5).padEnd(20, ".")}] ${p}%`;
+        if (p < 100) setTimeout(fill, 70); else setTimeout(next, 160);
+      };
+      fill();
+    };
+    next();
+  }
+  function run(raw) {
+    const cmd = raw.trim();
+    if (!cmd) return;
+    print(`<span class="acc">wabbe@sh:~$</span> ${esc(cmd)}`);
+    hist.push(cmd); hi = hist.length;
+    const [c, ...rest] = cmd.split(/\s+/), arg = rest.join(" ").toLowerCase();
+    switch (c.toLowerCase()) {
+      case "help": print(T.term.help.map(([a, b]) => `<span class="acc">${esc(a.padEnd(30))}</span>${esc(b)}`).join("\n")); break;
+      case "ls": case "dir": {
+        if (!data.main.length && !data.wip.length) { print(esc(T.term.loading), "dim"); break; }
+        const onlyWip = /^(andamento|wip|em|in|progress)/.test(arg), onlyMain = /^(prontos|finished|ready)/.test(arg);
+        if (!onlyWip) print(`<span class="dim">-- slot 1 · ${esc(T.term.ready)}</span>\n` + data.main.map(repoLine).join("\n"));
+        if (!onlyMain) print(`<span class="dim">-- slot 2 · ${esc(T.term.wip)}</span>\n` + data.wip.map(repoLine).join("\n"));
+        break;
+      }
+      case "open": case "start": {
+        const r = findRepo(arg);
+        if (!r) { print(esc(T.term.noRepo + (arg || "?")), "err"); break; }
+        print(esc(`${T.term.opening}${r.name}.exe…`), "dim"); openWin(r, input); break;
+      }
+      case "cd": {
+        const id = SECTIONS[arg.replace(/^[#.\/]+|\/$/g, "")];
+        if (!id) { print(esc(`cd: ${arg || "?"}`), "err"); break; }
+        document.getElementById(id).scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" }); break;
+      }
+      case "whoami": print(esc(T.heroIntro)); break;
+      case "neofetch": neofetch(); break;
+      case "github": window.open("https://github.com/" + MAIN, "_blank", "noopener"); break;
+      case "sudo": if (/^apt(-get)? install wabbe$/.test(arg)) apt(); else print(esc(`sudo: ${T.term.notFound}${arg}`), "err"); break;
+      case "clear": case "cls": out.innerHTML = ""; break;
+      case "exit": closeTerm(); break;
+      case "lain": print(esc(T.term.lain), "acc"); break;
+      default: print(esc(T.term.notFound + c), "err");
+    }
+  }
+  term.querySelector("form").addEventListener("submit", e => { e.preventDefault(); const v = input.value; input.value = ""; run(v); });
+  input.addEventListener("keydown", e => {
+    if (e.key === "ArrowUp") { if (hi > 0) input.value = hist[--hi]; e.preventDefault(); }
+    else if (e.key === "ArrowDown") { hi = Math.min(hist.length, hi + 1); input.value = hist[hi] || ""; e.preventDefault(); }
+    else if (e.key === "Escape") closeTerm();
+    else if (e.key === "Tab") {
+      e.preventDefault();
+      const v = input.value, m = v.match(/^(open|start)\s+(\S*)$/i);
+      const opts = m ? allRepos().map(r => r.name).filter(n => n.toLowerCase().startsWith(m[2].toLowerCase()))
+                     : CMDS.filter(c => v && c.startsWith(v.toLowerCase()));
+      if (opts.length === 1) input.value = m ? `${m[1]} ${opts[0]}` : opts[0] + (opts[0].includes(" ") ? "" : " ");
+      else if (opts.length) print(esc(opts.join("  ")), "dim");
+    }
+  });
+  out.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) { const r = findRepo(b.dataset.open); if (r) openWin(r, b); } });
+  term.querySelector(".term-x").addEventListener("click", closeTerm);
+
+  // o prompt do topo vira botão do terminal
+  const promptEl = document.querySelector(".prompt");
+  promptEl.setAttribute("role", "button"); promptEl.tabIndex = 0;
+  promptEl.title = T.openTerm; promptEl.setAttribute("aria-label", T.openTerm);
+  promptEl.insertAdjacentHTML("beforeend", ' <kbd aria-hidden="true">~</kbd>');
+  promptEl.addEventListener("click", openTerm);
+  promptEl.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openTerm(); } });
+
+  // tecla ~ (no ABNT2 é tecla morta) abre/fecha; Esc fecha a janela do topo
+  document.addEventListener("keydown", e => {
+    const typing = e.target.closest && e.target.closest("input, textarea, [contenteditable]");
+    if (!typing && (e.code === "Backquote" || e.key === "~" || e.key === "`" || (e.key === "Dead" && e.code === "Quote"))) {
+      e.preventDefault(); term.hidden ? openTerm() : closeTerm(); return;
+    }
+    if (e.key === "Escape" && !typing) {
+      const top = [...wins.values()].sort((a, b) => b.style.zIndex - a.style.zIndex)[0];
+      if (top) closeWin(top); else if (!term.hidden) closeTerm();
+    }
+  });
+
+  /* ---------- cabos do WIRED boy (física de corda simples) ---------- */
+  function cables(host, layout, rim, mount) {
+    const cv = document.createElement("canvas");
+    cv.className = "cables"; cv.setAttribute("aria-hidden", "true");
+    mount(cv);
+    const ctx = cv.getContext("2d"), N = 26;
+    let W = 0, H = 0, ropes = [], vis = true, raf = 0, t = 0, lastY = scrollY;
+    function step(sv) {
+      t += .016;
+      const r = cv.getBoundingClientRect(), mx = ptrX - r.left, my = ptrY - r.top;
+      for (const rp of ropes) {
+        const p = rp.pts;
+        for (let i = 1; i < N - 1; i++) {
+          const q = p[i], vx = (q.x - q.px) * .985, vy = (q.y - q.py) * .985;
+          q.px = q.x; q.py = q.y;
+          q.x += vx + Math.sin(t * .9 + i * .35 + rp.w) * .03 + sv * .05 * (i / N);
+          q.y += vy + .32;
+          if (fine) {
+            const dx = q.x - mx, dy = q.y - my, d = Math.hypot(dx, dy);
+            if (d > 0 && d < 110) { const f = (110 - d) / 110 * 2.2; q.x += dx / d * f; q.y += dy / d * f; }
+          }
+        }
+        for (let k = 0; k < 6; k++) for (let i = 0; i < N - 1; i++) {
+          const a = p[i], b = p[i + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+          const ma = i > 0, mb = i + 1 < N - 1, c = (d - rp.len) / d * (ma && mb ? .5 : 1);
+          if (ma) { a.x += dx * c; a.y += dy * c; }
+          if (mb) { b.x -= dx * c; b.y -= dy * c; }
+        }
+      }
+    }
+    function path(p) {
+      ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y);
+      for (let i = 1; i < N - 1; i++) ctx.quadraticCurveTo(p[i].x, p[i].y, (p[i].x + p[i + 1].x) / 2, (p[i].y + p[i + 1].y) / 2);
+      ctx.lineTo(p[N - 1].x, p[N - 1].y);
+    }
+    function draw() {
+      ctx.clearRect(0, 0, W, H); ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (const rp of ropes) {
+        if (rim) { path(rp.pts); ctx.lineWidth = rp.w + 3; ctx.strokeStyle = "rgba(169,155,255,.28)"; ctx.stroke(); }
+        path(rp.pts); ctx.lineWidth = rp.w; ctx.strokeStyle = "#07070b"; ctx.stroke();
+        ctx.save(); ctx.translate(-rp.w * .16, -rp.w * .22);
+        path(rp.pts); ctx.lineWidth = rp.w * .32; ctx.strokeStyle = "rgba(220,222,235,.3)"; ctx.stroke();
+        path(rp.pts); ctx.lineWidth = Math.max(1, rp.w * .09); ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.stroke();
+        ctx.restore();
+      }
+    }
+    function build() {
+      W = host.clientWidth; H = host.clientHeight;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ropes = layout(W, H).map(([ax, ay, bx, by, w, slack]) => ({
+        w, len: Math.hypot(bx - ax, by - ay) * slack / (N - 1),
+        pts: Array.from({ length: N }, (_, i) => { const x = ax + (bx - ax) * i / (N - 1), y = ay + (by - ay) * i / (N - 1); return { x, y, px: x, py: y }; })
+      }));
+      for (let i = 0; i < 220; i++) step(0);  // assenta antes de mostrar
+      draw();
+    }
+    function loop() {
+      const sv = scrollY - lastY; lastY = scrollY;
+      step(sv); draw();
+      raf = vis && !document.hidden ? requestAnimationFrame(loop) : 0;
+    }
+    build();
+    document.fonts?.ready.then(build);
+    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(build, 150); });
+    if (reduceMotion) return;  // cabos parados
+    new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (vis && !raf) raf = requestAnimationFrame(loop); }).observe(host);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && vis && !raf) raf = requestAnimationFrame(loop); });
+  }
+  const hero = document.querySelector(".hero"), about = document.querySelector(".about");
+  cables(hero, (W, H) => [[W * .58, -30, W + 40, H * .7, 15, 1.1], [-40, H * .12, W * .38, -30, 10, 1.45], [-40, H * .78, W * .7, H + 40, 18, 1.08]],
+    true, cv => hero.prepend(cv));
+  cables(about, (W, H) => [[-40, H * .08, W + 40, H * .22, 18, 1.15], [W * .62, -30, W * .9, H + 40, 12, 1.05]],
+    false, cv => about.querySelector(".ghost-blob").after(cv));
+
+  /* ---------- glitch e CRT ---------- */
+  if (reduceMotion) return;
+  // o clip-path tira o título de baixo do cursor e dispara pointerenter de novo: 1 glitch a cada 1,5 s no máximo
+  const glitch = el => {
+    if (Date.now() - (el._g || 0) < 1500) return;
+    el._g = Date.now(); el.classList.remove("glitch"); void el.offsetWidth; el.classList.add("glitch");
+  };
+  document.querySelectorAll(".about h2, .proj-head h2, .contact h2, .nav .mark").forEach(el => {
+    el.addEventListener("pointerenter", () => glitch(el));
+    el.addEventListener("animationend", e => { if (e.animationName === "glitch") el.classList.remove("glitch"); });
+  });
+  const crtIO = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    crtIO.unobserve(e.target);
+    const f = document.createElement("span");
+    f.className = "crt-flash"; f.setAttribute("aria-hidden", "true");
+    f.addEventListener("animationend", () => f.remove());
+    e.target.appendChild(f);
+    const h = e.target.querySelector("h2");
+    if (h) setTimeout(() => glitch(h), 500);
+  }), { threshold: .2 });
+  document.querySelectorAll(".about, .projects, .contact").forEach(s => crtIO.observe(s));
+  document.querySelector(".slots").addEventListener("click", e => {
+    if (!e.target.closest(".slot-tab")) return;
+    requestAnimationFrame(() => {
+      const p = document.querySelector(".saves:not([hidden])");
+      p.classList.remove("crt-in"); void p.offsetWidth; p.classList.add("crt-in");
+    });
+  });
 })();
 </script>
 </body>
