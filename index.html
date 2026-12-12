@@ -835,9 +835,23 @@ tabs.forEach((t, i) => {
   });
 });
 
+/* API ao vivo primeiro; se o GitHub limitar, usa a cópia que a Action
+   salva a cada 3 horas em data/repos.json (.github/workflows/repos.yml) */
+async function getData() {
+  try {
+    const [user, main, wip] = await Promise.all([gh(`users/${MAIN}`), gh(`users/${MAIN}/repos?per_page=100`), gh(`users/${WIP}/repos?per_page=100`)]);
+    return { user, main, wip, when: new Date() };
+  } catch (e) {
+    const r = await fetch("data/repos.json", { cache: "no-cache" }).catch(() => null);
+    if (!r || !r.ok) throw e;
+    const d = await r.json();
+    return { user: d.user, main: d.main, wip: d.wip, when: new Date(d.updated) };
+  }
+}
+
 async function load() {
   try {
-    const [user, mainRepos] = await Promise.all([gh(`users/${MAIN}`), gh(`users/${MAIN}/repos?per_page=100`)]);
+    const { user, main: mainRepos, wip: wipRepos, when } = await getData();
     if (user.avatar_url) { const av = document.getElementById("avatar"); av.src = user.avatar_url; av.hidden = false; }
     if (safeUrl(user.blog)) {
       const li = document.createElement("li");
@@ -847,12 +861,10 @@ async function load() {
     data.main = visible(mainRepos, MAIN);
     fill("main", data.main);
     meter("main");
-    try {
-      const names = new Set(data.main.map(r => r.name.toLowerCase()));
-      data.wip = visible(await gh(`users/${WIP}/repos?per_page=100`), WIP).filter(r => !names.has(r.name.toLowerCase()));
-      fill("wip", data.wip);
-    } catch (e) { document.getElementById("panel-wip").innerHTML = `<p class="state">${esc(e.message)}</p>`; }
-    document.getElementById("updated").textContent = `${T.updated} ${new Date().toLocaleString(LOCALE)}.`;
+    const names = new Set(data.main.map(r => r.name.toLowerCase()));
+    data.wip = visible(wipRepos, WIP).filter(r => !names.has(r.name.toLowerCase()));
+    fill("wip", data.wip);
+    document.getElementById("updated").textContent = `${T.updated} ${when.toLocaleString(LOCALE)}.`;
   } catch (e) {
     document.getElementById("panel-main").innerHTML = `<p class="state">${T.fail}${esc(e.message)}</p>`;
   }
