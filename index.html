@@ -75,6 +75,9 @@ img { display: block; max-width: 100%; }
   background: linear-gradient(180deg, #ffffff 20%, #d8d2ff 60%, #8c7cff 100%); -webkit-background-clip: text; background-clip: text; }
 .wordmark::before { content: attr(data-text); position: absolute; left: 0; top: 0; z-index: 0; color: var(--boot);
   filter: blur(28px); opacity: .95; transform: translateY(10%) scaleY(1.2); }
+/* rastros de luz que escorrem do "wabbe" e abrem com o scroll (pôster "soul") */
+.streaks { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; filter: blur(3px) saturate(1.25); mix-blend-mode: screen; }
+.wordmark > span:first-child { filter: drop-shadow(0 0 14px rgba(255,255,255,.55)) drop-shadow(0 0 40px rgba(210,120,255,.45)); }
 /* contraste de peso (pesada x fina) e estrela de 4 pontas, do pôster WIRED boy */
 .thin { font-weight: 200; }
 .star { display: inline-block; width: .3em; height: .78em; fill: currentColor; vertical-align: -0.04em; margin: 0 .04em; }
@@ -1911,6 +1914,72 @@ function crash(e) {
     });
     gb.after(s);
   }, { rootMargin: "600px" }).observe(gb);
+})();
+
+/* ============ rastros de luz: cada traço do "wabbe" escorre para baixo e abre em leque conforme o scroll ============ */
+(function streaks() {
+  const hero = document.querySelector(".hero"), word = document.querySelector(".wordmark > span:first-child");
+  if (!hero || !word) return;
+  const cv = document.createElement("canvas");
+  cv.className = "streaks"; cv.setAttribute("aria-hidden", "true");
+  hero.prepend(cv);
+  const g = cv.getContext("2d");
+  const K = .5;            // desenha em meia resolução: fica mais leve e o borrão sai de graça
+  let cols = [], base = 0, W = 0, H = 0, p = 0, visible = true;
+  function measure() {
+    W = hero.clientWidth; H = hero.clientHeight;
+    cv.width = Math.round(W * K); cv.height = Math.round(H * K);
+    const r = word.getBoundingClientRect(), cs = getComputedStyle(word);
+    // linha de base: um marcador de altura zero fica exatamente nela
+    const m = document.createElement("i"); m.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline";
+    word.appendChild(m); base = m.getBoundingClientRect().top - r.top; m.remove();
+    // desenha a palavra fora da tela e vê quais colunas têm tinta perto da base
+    const off = document.createElement("canvas"), ow = Math.ceil(r.width) + 40, B = Math.ceil(base) + 4;
+    off.width = ow; off.height = B + 8;
+    const o = off.getContext("2d", { willReadFrequently: true });
+    o.font = `800 ${cs.fontSize} ${cs.fontFamily}`; o.letterSpacing = cs.letterSpacing; o.textBaseline = "alphabetic";
+    o.fillText(word.textContent, 0, B);
+    const d = o.getImageData(0, 0, ow, off.height).data;
+    cols = [];
+    for (let x = 0; x < ow; x += 3) {
+      let ink = 0;
+      for (let y = B - 10; y <= B + 2; y++) ink += d[(y * ow + x) * 4 + 3];
+      if (ink > 400) cols.push({ x, k: Math.min(1, ink / 2400), ph: Math.random() * 6.28 });
+    }
+  }
+  function frame(t) {
+    requestAnimationFrame(frame);
+    if (!visible || document.hidden || !cols.length) return;
+    const target = Math.min(1, scrollY / (H * .7));
+    p += (target - p) * .12;
+    const hr = hero.getBoundingClientRect(), r = word.getBoundingClientRect();
+    const x0 = r.left - hr.left, y0 = r.top - hr.top + base - 6, cx = x0 + r.width / 2;
+    const L = (H - y0 + 60) * (.62 + .5 * p), spread = .35 + p * 2.4, ts = reduceMotion ? 0 : t / 1000;
+    g.setTransform(K, 0, 0, K, 0, 0);
+    g.clearRect(0, 0, W, H);
+    g.globalCompositeOperation = "lighter";
+    g.lineCap = "round";
+    for (const c of cols) {
+      const x = x0 + c.x, dx = (x - cx) * spread + Math.sin(ts * .8 + c.ph) * 6 * (1 + p * 3);
+      // roxo -> magenta -> laranja, em faixas que deslizam devagar
+      const hue = (268 + 125 * (.5 + .5 * Math.sin(c.x * .045 + ts * .25))) % 360;
+      const grad = g.createLinearGradient(0, y0, 0, y0 + L);
+      const al = c.k * (.62 + .38 * p);  // mais fraco parado, para o texto de cima continuar legível
+      grad.addColorStop(0, `hsla(${hue},100%,88%,${.55 * al})`);
+      grad.addColorStop(.18, `hsla(${hue},100%,62%,${.3 * al})`);
+      grad.addColorStop(1, `hsla(${hue},100%,55%,${.12 * al})`);
+      g.strokeStyle = grad;
+      g.lineWidth = 3.4 + p * 3;
+      g.beginPath();
+      g.moveTo(x, y0);
+      g.bezierCurveTo(x, y0 + L * .42, x + dx * .12, y0 + L * .74, x + dx, y0 + L);
+      g.stroke();
+    }
+  }
+  const start = () => { measure(); requestAnimationFrame(frame); };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(start);
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(measure, 150); });
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(hero);
 })();
 </script>
 </body>
