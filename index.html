@@ -457,7 +457,10 @@ html { overflow-x: clip; }  /* faixas inclinadas não alargam a tela no celular 
 .win-readme a { color: var(--boot-soft); }
 
 /* cabos do pôster WIRED boy */
-.cables { position: absolute; left: 0; top: 0; pointer-events: none; }
+.cables { position: absolute; left: 0; top: 0; pointer-events: none;
+  /* os cabos somem aos poucos na divisa entre as seções, em vez de serem cortados em linha reta */
+  -webkit-mask-image: linear-gradient(transparent, #000 90px, #000 calc(100% - 90px), transparent);
+  mask-image: linear-gradient(transparent, #000 90px, #000 calc(100% - 90px), transparent); }
 .hero .cables { z-index: 1; }
 .about .cables, .projects .cables, .contact .cables, .guest .cables { z-index: -1; }
 .contact, .guest { isolation: isolate; }
@@ -1108,7 +1111,7 @@ async function load() {
   try {
     const { user, main: mainRepos, wip: wipRepos, when } = await getData();
     if (user.avatar_url) { const av = document.getElementById("avatar"); av.src = user.avatar_url; av.hidden = false; }
-    if (safeUrl(user.blog)) {
+    if (safeUrl(user.blog) && !/^https?:\/\/(www\.)?github\.com\/(sudo-apt-wabbe|wabbe-flatpak)\/?$/i.test(user.blog)) {  // pula o blog quando ele é só uma das contas do GitHub, que já estão na lista
       const li = document.createElement("li");
       li.innerHTML = `<a href="${esc(user.blog)}" target="_blank" rel="noopener"><b>03</b>${esc(user.blog.replace(/^https?:\/\//, ""))}</a>`;
       document.getElementById("contact-links").appendChild(li);
