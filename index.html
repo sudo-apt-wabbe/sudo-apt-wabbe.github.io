@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wabbe.sh — portfólio</title>
+<meta name="description" content="Projetos do wabbe, puxados direto do GitHub.">
+<style>
+  :root {
+    --bg: #0d1014; --panel: #141920; --line: #232b36; --text: #d7dde5;
+    --muted: #7d8896; --accent: #7ee787; --accent2: #79c0ff; --warn: #e3b341;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent2); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 56px 24px 80px; }
+
+  header { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin-bottom: 56px; }
+  header img { width: 96px; height: 96px; border-radius: 50%; border: 2px solid var(--line); }
+  .prompt { font-family: var(--mono); color: var(--accent); font-size: 14px; margin: 0 0 6px; }
+  .prompt::after { content: "▍"; animation: blink 1.1s steps(1) infinite; margin-left: 2px; }
+  @keyframes blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .prompt::after { animation: none; } }
+  h1 { margin: 0; font-size: clamp(28px, 5vw, 40px); letter-spacing: -0.02em; }
+  .bio { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+  .links { margin-top: 10px; font-family: var(--mono); font-size: 14px; display: flex; gap: 16px; flex-wrap: wrap; }
+
+  h2 { font-family: var(--mono); font-size: 15px; font-weight: 600; color: var(--muted);
+    margin: 48px 0 16px; display: flex; align-items: baseline; gap: 10px; }
+  h2 b { color: var(--text); }
+  h2 small { font-weight: 400; }
+
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 10px;
+    transition: border-color .15s, transform .15s; }
+  .card:hover { border-color: #3a4757; transform: translateY(-2px); }
+  .card h3 { margin: 0; font-size: 17px; font-family: var(--mono); word-break: break-word; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; flex: 1; }
+  .card p.empty { font-style: italic; opacity: .7; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-family: var(--mono); font-size: 11.5px; padding: 2px 8px; border-radius: 99px;
+    background: #1b2430; color: var(--accent2); }
+  .meta { display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
+    font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: -1px; }
+  .actions { display: flex; gap: 14px; font-family: var(--mono); font-size: 13.5px;
+    border-top: 1px solid var(--line); padding-top: 10px; }
+  .wip .card { border-style: dashed; }
+  .wip h2 b { color: var(--warn); }
+
+  .status { font-family: var(--mono); color: var(--muted); font-size: 14px; }
+  footer { margin-top: 64px; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img id="avatar" alt="" hidden>
+    <div>
+      <p class="prompt">~$ sudo apt install wabbe</p>
+      <h1 id="name">wabbe.sh</h1>
+      <p class="bio" id="bio"></p>
+      <div class="links" id="links"></div>
+    </div>
+  </header>
+
+  <section id="main">
+    <h2><b>projetos</b> <small id="main-count"></small></h2>
+    <div class="grid" id="main-grid"><p class="status">carregando do GitHub…</p></div>
+  </section>
+
+  <section id="wip" class="wip">
+    <h2><b>em andamento</b> <small id="wip-count"></small></h2>
+    <div class="grid" id="wip-grid"><p class="status">carregando…</p></div>
+  </section>
+
+  <footer id="footer">lista atualizada automaticamente a partir do GitHub.</footer>
+</div>
+
+<script>
+// Contas: MAIN = coisas prontas, WIP = em andamento.
+const MAIN = "sudo-apt-wabbe";
+const WIP = "wabbe-flatpak";
+// Repos com o tópico "hide" (ou forks / repo de perfil) não aparecem.
+const HIDE_TOPIC = "hide";
+
+const LANG_COLORS = { JavaScript:"#f1e05a", TypeScript:"#3178c6", HTML:"#e34c26", CSS:"#663399",
+  Python:"#3572A5", Lua:"#000080", Luau:"#00A2FF", Java:"#b07219", "C#":"#178600", "C++":"#f34b7d",
+  C:"#555555", Rust:"#dea584", Go:"#00ADD8", Shell:"#89e051", PowerShell:"#012456", GDScript:"#355570" };
+
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "";
+const fmtDate = d => new Date(d).toLocaleDateString("pt-BR", { day:"2-digit", month:"short", year:"numeric" });
+
+async function gh(path) {
+  const key = "gh:" + path;
+  let cached = null;
+  try { cached = JSON.parse(sessionStorage.getItem(key) || "null"); } catch {}
+  if (cached && Date.now() - cached.t < 10 * 60 * 1000) return cached.d;
+  const r = await fetch("https://api.github.com/" + path, { headers: { Accept: "application/vnd.github+json" } });
+  if (!r.ok) throw new Error(r.status === 403 ? "limite da API do GitHub atingido, tente em alguns minutos" : "GitHub respondeu " + r.status);
+  const d = await r.json();
+  try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
+  return d;
+}
+
+function visible(repos, owner) {
+  return repos
+    .filter(r => !r.fork && !r.archived && r.name.toLowerCase() !== owner.toLowerCase()
+      && !(r.topics || []).includes(HIDE_TOPIC))
+    .sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at));
+}
+
+function card(r) {
+  const site = safeUrl(r.homepage) || (r.has_pages ? `https://${r.owner.login}.github.io/${r.name}/` : "");
+  const lang = r.language ? `<span><span class="dot" style="background:${LANG_COLORS[r.language] || "#8b949e"}"></span>${esc(r.language)}</span>` : "";
+  const stars = r.stargazers_count ? `<span>★ ${r.stargazers_count}</span>` : "";
+  const tags = (r.topics || []).slice(0, 5).map(t => `<span class="tag">${esc(t)}</span>`).join("");
+  return `<article class="card">
+    <h3>${esc(r.name)}</h3>
+    ${r.description ? `<p>${esc(r.description)}</p>` : `<p class="empty">sem descrição (ainda)</p>`}
+    ${tags ? `<div class="tags">${tags}</div>` : ""}
+    <div class="meta">${lang}${stars}<span>atualizado ${fmtDate(r.pushed_at)}</span></div>
+    <div class="actions">
+      ${site ? `<a href="${esc(site)}" target="_blank" rel="noopener">▶ abrir</a>` : ""}
+      <a href="${esc(r.html_url)}" target="_blank" rel="noopener">código</a>
+    </div>
+  </article>`;
+}
+
+function fill(id, repos) {
+  document.getElementById(id + "-grid").innerHTML = repos.length
+    ? repos.map(card).join("") : `<p class="status">nada por aqui ainda.</p>`;
+  document.getElementById(id + "-count").textContent = `(${repos.length})`;
+}
+
+async function load() {
+  try {
+    const [user, mainRepos] = await Promise.all([gh(`users/${MAIN}`), gh(`users/${MAIN}/repos?per_page=100`)]);
+    document.getElementById("name").textContent = user.name || user.login;
+    document.getElementById("bio").textContent = user.bio || "";
+    const av = document.getElementById("avatar"); av.src = user.avatar_url; av.hidden = false;
+    const links = [`<a href="${esc(user.html_url)}" target="_blank" rel="noopener">github/${esc(user.login)}</a>`];
+    if (safeUrl(user.blog)) links.push(`<a href="${esc(user.blog)}" target="_blank" rel="noopener">${esc(user.blog.replace(/^https?:\/\//, ""))}</a>`);
+    document.getElementById("links").innerHTML = links.join("");
+    const main = visible(mainRepos, MAIN);
+    fill("main", main);
+
+    try {
+      const names = new Set(main.map(r => r.name.toLowerCase()));
+      const wip = visible(await gh(`users/${WIP}/repos?per_page=100`), WIP).filter(r => !names.has(r.name.toLowerCase()));
+      fill("wip", wip);
+    } catch (e) { document.getElementById("wip-grid").innerHTML = `<p class="status">${esc(e.message)}</p>`; }
+
+    document.getElementById("footer").textContent = `lista atualizada automaticamente a partir do GitHub · ${new Date().toLocaleString("pt-BR")}`;
+  } catch (e) {
+    document.getElementById("main-grid").innerHTML = `<p class="status">não deu pra carregar: ${esc(e.message)}</p>`;
+    document.getElementById("wip-grid").innerHTML = "";
+  }
+}
+load();
+</script>
+</body>
+</html>
