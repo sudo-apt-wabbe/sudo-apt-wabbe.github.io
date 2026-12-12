@@ -457,10 +457,7 @@ html { overflow-x: clip; }  /* faixas inclinadas não alargam a tela no celular 
 .win-readme a { color: var(--boot-soft); }
 
 /* cabos do pôster WIRED boy */
-.cables { position: absolute; left: 0; top: 0; pointer-events: none;
-  /* os cabos somem aos poucos na divisa entre as seções, em vez de serem cortados em linha reta */
-  -webkit-mask-image: linear-gradient(transparent, #000 90px, #000 calc(100% - 90px), transparent);
-  mask-image: linear-gradient(transparent, #000 90px, #000 calc(100% - 90px), transparent); }
+.cables { position: absolute; left: 0; top: 0; pointer-events: none; }
 .hero .cables { z-index: 1; }
 .about .cables, .projects .cables, .contact .cables, .guest .cables { z-index: -1; }
 .contact, .guest { isolation: isolate; }
@@ -1703,7 +1700,7 @@ function crash(e) {
             if (ma) { a.x += dx * c; a.y += dy * c; }
             if (mb) { b.x -= dx * c; b.y -= dy * c; }
           }
-          for (let i = 1; i < N - 1; i++) collide(p[i]);
+          for (let i = 1; i < N - 1; i++) { const q = p[i]; collide(q); q.y = Math.max(rp.w, Math.min(H - rp.w, q.y)); }  // não passa da seção
         }
       }
     }
@@ -1757,23 +1754,23 @@ function crash(e) {
     document.addEventListener("visibilitychange", () => { if (!document.hidden && vis && !raf) raf = requestAnimationFrame(loop); });
   }
   const $ = s => document.querySelector(s);
-  // [x1, y1, x2, y2, grossura, folga]: as pontas ficam fora da tela
+  // [y esquerda, y direita, grossura, folga] em fração da altura: as pontas ficam fora da tela, nas laterais,
+  // então o cabo aparece inteiro e nunca é cortado na divisa entre seções
+  const side = rows => (W, H) => rows.map(([y1, y2, w, sl]) => [-60, H * y1, W + 60, H * y2, w, sl]);
   cables($(".hero"), ".nav, .prompt, .wordmark, .intro, .actions, .stage .micro, .stage figcaption, .hero-foot > *", true,
-    (W, H) => [[W * .56, -30, W + 40, H * .6, 14, 1.1], [-40, H * .86, W * .75, H + 40, 16, 1.05], [-40, H * .1, W * .4, -30, 9, 1.3],
-      [W * .35, H + 40, W + 40, H * .82, 11, 1.08], [W + 40, H * .2, W * .8, -30, 7, 1.45]],
+    side([[.16, .03, 9, 1.03], [.9, .72, 16, 1.03], [.5, .93, 11, 1.025], [.06, .42, 14, 1.03], [.97, .84, 7, 1.02]]),
     cv => $(".hero").prepend(cv));
   cables($(".about"), ".about h2, .about p, .specs, .contrib, .figure", false,
-    (W, H) => [[-40, H * .03, W + 40, H * .07, 16, 1.015], [-40, H * .96, W + 40, H * .93, 18, 1.01], [W * .78, -30, W + 40, H * .35, 10, 1.2]],
+    side([[.03, .07, 16, 1.015], [.96, .93, 18, 1.01], [.12, .4, 10, 1.03]]),
     cv => $(".about .ghost-blob").after(cv));
   cables($(".projects"), ".proj-head h2, .proj-head p, .meter, .slot-tab", true,
-    (W, H) => [[W + 40, H * .1, W * .5, H + 40, 14, 1.04], [-40, H * .04, W * .45, -30, 10, 1.3], [-40, H * .6, W * .3, H + 40, 12, 1.08],
-      [W * .7, H + 40, W + 40, H * .75, 9, 1.2]],
+    side([[.04, .2, 10, 1.03], [.62, .95, 12, 1.03], [.9, .7, 9, 1.02], [.3, .08, 14, 1.025]]),
     cv => $(".projects").prepend(cv));
   cables($(".contact"), ".contact h2, .contact > .wrap > p, .player", true,
-    (W, H) => [[W * .62, -30, W + 40, H * .55, 12, 1.12], [-40, H * .85, W * .55, H + 40, 10, 1.08], [-40, H * .15, W * .25, -30, 8, 1.3]],
+    side([[.08, .5, 12, 1.03], [.9, .7, 10, 1.03], [.3, .06, 8, 1.03]]),
     cv => $(".contact").prepend(cv));
   cables($(".guest"), ".guest-win", true,
-    (W, H) => [[W + 40, H * .2, W * .72, H + 40, 13, 1.06], [-40, H * .9, W * .3, H + 40, 9, 1.1]],
+    side([[.15, .5, 13, 1.03], [.92, .8, 9, 1.03]]),
     cv => $(".guest").prepend(cv));
 
   /* ---------- glitch e CRT ---------- */
