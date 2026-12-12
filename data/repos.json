@@ -1,215 +1,215 @@
 {
- "user": {
-  "avatar_url": "https://avatars.githubusercontent.com/u/164413398?v=4",
-  "bio": "Rn, im just trying to get better at programming, build projects that dont explode on the first run, and slowly turn my profile into something good to look.",
-  "blog": "https://github.com/wabbe-flatpak",
-  "html_url": "https://github.com/sudo-apt-wabbe",
-  "login": "sudo-apt-wabbe",
-  "name": "wabbe.sh"
- },
- "main": [
-  {
-   "archived": false,
-   "description": "Site de estudos de Farmácia: resumos, flashcards, simulados com níveis, agenda de provas, glossário e corpo humano interativo.",
-   "fork": false,
-   "has_pages": true,
-   "homepage": "https://sudo-apt-wabbe.github.io/estudos-farmacia/",
-   "html_url": "https://github.com/sudo-apt-wabbe/estudos-farmacia",
-   "language": "JavaScript",
-   "name": "estudos-farmacia",
-   "owner": {
-    "login": "sudo-apt-wabbe"
-   },
-   "pushed_at": "2026-12-10T00:58:18Z",
-   "size": 735,
-   "stargazers_count": 0,
-   "topics": [
-    "estudos",
-    "farmacia",
-    "html",
-    "javascript",
-    "simulado"
-   ]
+  "user": {
+    "avatar_url": "https://avatars.githubusercontent.com/u/164413398?v=4",
+    "bio": "Rn, im just trying to get better at programming, build projects that dont explode on the first run, and slowly turn my profile into something good to look.",
+    "blog": "https://github.com/wabbe-flatpak",
+    "html_url": "https://github.com/sudo-apt-wabbe",
+    "login": "sudo-apt-wabbe",
+    "name": "wabbe.sh"
   },
-  {
-   "archived": false,
-   "description": null,
-   "fork": false,
-   "has_pages": false,
-   "homepage": "",
-   "html_url": "https://github.com/sudo-apt-wabbe/MERCADO-NEGRO",
-   "language": "HTML",
-   "name": "MERCADO-NEGRO",
-   "owner": {
-    "login": "sudo-apt-wabbe"
-   },
-   "pushed_at": "2026-12-03T23:26:04Z",
-   "size": 8902,
-   "stargazers_count": 0,
-   "topics": []
-  },
-  {
-   "archived": false,
-   "description": null,
-   "fork": false,
-   "has_pages": false,
-   "homepage": null,
-   "html_url": "https://github.com/sudo-apt-wabbe/orbe-showdown",
-   "language": null,
-   "name": "orbe-showdown",
-   "owner": {
-    "login": "sudo-apt-wabbe"
-   },
-   "pushed_at": "2026-12-10T13:36:08Z",
-   "size": 0,
-   "stargazers_count": 0,
-   "topics": []
-  },
-  {
-   "archived": false,
-   "description": "a little bit about me",
-   "fork": false,
-   "has_pages": false,
-   "homepage": "",
-   "html_url": "https://github.com/sudo-apt-wabbe/sudo-apt-wabbe",
-   "language": null,
-   "name": "sudo-apt-wabbe",
-   "owner": {
-    "login": "sudo-apt-wabbe"
-   },
-   "pushed_at": "2026-12-09T09:18:18Z",
-   "size": 125,
-   "stargazers_count": 0,
-   "topics": []
-  },
-  {
-   "archived": false,
-   "description": "Portfólio que se atualiza sozinho com meus projetos do GitHub",
-   "fork": false,
-   "has_pages": true,
-   "homepage": "https://sudo-apt-wabbe.github.io",
-   "html_url": "https://github.com/sudo-apt-wabbe/sudo-apt-wabbe.github.io",
-   "language": "HTML",
-   "name": "sudo-apt-wabbe.github.io",
-   "owner": {
-    "login": "sudo-apt-wabbe"
-   },
-   "pushed_at": "2026-12-12T03:33:24Z",
-   "size": 4,
-   "stargazers_count": 0,
-   "topics": [
-    "hide"
-   ]
-  },
-  {
-   "archived": false,
-   "description": "Tales of SG, o melhor pior jogo de todos os tempos.",
-   "fork": false,
-   "has_pages": false,
-   "homepage": "",
-   "html_url": "https://github.com/sudo-apt-wabbe/tales-of-sg",
-   "language": "Python",
-   "name": "tales-of-sg",
-   "owner": {
-    "login": "sudo-apt-wabbe"
-   },
-   "pushed_at": "2026-06-10T03:26:44Z",
-   "size": 18,
-   "stargazers_count": 0,
-   "topics": []
-  }
- ],
- "wip": [
-  {
-   "archived": false,
-   "description": "aplicativo útil para coisas inúteis.",
-   "fork": false,
-   "has_pages": false,
-   "homepage": null,
-   "html_url": "https://github.com/wabbe-flatpak/Ghost-Desktop",
-   "language": "Python",
-   "name": "Ghost-Desktop",
-   "owner": {
-    "login": "wabbe-flatpak"
-   },
-   "pushed_at": "2026-10-24T01:29:37Z",
-   "size": 1068,
-   "stargazers_count": 0,
-   "topics": []
-  },
-  {
-   "archived": false,
-   "description": "Pokémon Showdown, but it went to therapy and got a skincare routine. New UI + competitive tools. Your ladder losses remain authentic.",
-   "fork": false,
-   "has_pages": true,
-   "homepage": "https://wabbe-flatpak.github.io/orbe-showdown/",
-   "html_url": "https://github.com/wabbe-flatpak/orbe-showdown",
-   "language": "HTML",
-   "name": "orbe-showdown",
-   "owner": {
-    "login": "wabbe-flatpak"
-   },
-   "pushed_at": "2026-12-11T20:24:16Z",
-   "size": 1367,
-   "stargazers_count": 0,
-   "topics": [
-    "competitive",
-    "liquid-glass",
-    "pokemon",
-    "pokemon-showdown"
-   ]
-  },
-  {
-   "archived": false,
-   "description": "⚡ Modpack de Cobblemon (Fabric 1.21.1): Megas, ginásios, modo história até o Arceus, exploração, construção e shaders. PT-BR.",
-   "fork": false,
-   "has_pages": false,
-   "homepage": null,
-   "html_url": "https://github.com/wabbe-flatpak/PokeAventura",
-   "language": "Python",
-   "name": "PokeAventura",
-   "owner": {
-    "login": "wabbe-flatpak"
-   },
-   "pushed_at": "2026-11-29T22:47:41Z",
-   "size": 366,
-   "stargazers_count": 0,
-   "topics": []
-  },
-  {
-   "archived": false,
-   "description": "Jogo 3D de navegador: limpe o mar a bordo de um iate. Online sem conta, por código de sala.",
-   "fork": false,
-   "has_pages": true,
-   "homepage": "https://wabbe-flatpak.github.io/servicos-limpeza-bico/",
-   "html_url": "https://github.com/wabbe-flatpak/servicos-limpeza-bico",
-   "language": "HTML",
-   "name": "servicos-limpeza-bico",
-   "owner": {
-    "login": "wabbe-flatpak"
-   },
-   "pushed_at": "2026-12-11T22:16:29Z",
-   "size": 4437,
-   "stargazers_count": 0,
-   "topics": []
-  },
-  {
-   "archived": false,
-   "description": "sabour repositório",
-   "fork": false,
-   "has_pages": false,
-   "homepage": null,
-   "html_url": "https://github.com/wabbe-flatpak/wabbe-flatpak",
-   "language": null,
-   "name": "wabbe-flatpak",
-   "owner": {
-    "login": "wabbe-flatpak"
-   },
-   "pushed_at": "2026-06-10T01:46:31Z",
-   "size": 5,
-   "stargazers_count": 0,
-   "topics": []
-  }
- ],
- "updated": "2026-12-12T03:35:19Z"
+  "main": [
+    {
+      "archived": false,
+      "description": "Site de estudos de Farmácia: resumos, flashcards, simulados com níveis, agenda de provas, glossário e corpo humano interativo.",
+      "fork": false,
+      "has_pages": true,
+      "homepage": "https://sudo-apt-wabbe.github.io/estudos-farmacia/",
+      "html_url": "https://github.com/sudo-apt-wabbe/estudos-farmacia",
+      "language": "JavaScript",
+      "name": "estudos-farmacia",
+      "owner": {
+        "login": "sudo-apt-wabbe"
+      },
+      "pushed_at": "2026-12-10T00:58:18Z",
+      "size": 735,
+      "stargazers_count": 0,
+      "topics": [
+        "estudos",
+        "farmacia",
+        "html",
+        "javascript",
+        "simulado"
+      ]
+    },
+    {
+      "archived": false,
+      "description": null,
+      "fork": false,
+      "has_pages": false,
+      "homepage": "",
+      "html_url": "https://github.com/sudo-apt-wabbe/MERCADO-NEGRO",
+      "language": "HTML",
+      "name": "MERCADO-NEGRO",
+      "owner": {
+        "login": "sudo-apt-wabbe"
+      },
+      "pushed_at": "2026-12-03T23:26:04Z",
+      "size": 8902,
+      "stargazers_count": 0,
+      "topics": []
+    },
+    {
+      "archived": false,
+      "description": null,
+      "fork": false,
+      "has_pages": false,
+      "homepage": null,
+      "html_url": "https://github.com/sudo-apt-wabbe/orbe-showdown",
+      "language": null,
+      "name": "orbe-showdown",
+      "owner": {
+        "login": "sudo-apt-wabbe"
+      },
+      "pushed_at": "2026-12-10T13:36:08Z",
+      "size": 0,
+      "stargazers_count": 0,
+      "topics": []
+    },
+    {
+      "archived": false,
+      "description": "a little bit about me",
+      "fork": false,
+      "has_pages": false,
+      "homepage": "",
+      "html_url": "https://github.com/sudo-apt-wabbe/sudo-apt-wabbe",
+      "language": null,
+      "name": "sudo-apt-wabbe",
+      "owner": {
+        "login": "sudo-apt-wabbe"
+      },
+      "pushed_at": "2026-12-09T09:18:18Z",
+      "size": 125,
+      "stargazers_count": 0,
+      "topics": []
+    },
+    {
+      "archived": false,
+      "description": "Portfólio que se atualiza sozinho com meus projetos do GitHub",
+      "fork": false,
+      "has_pages": true,
+      "homepage": "https://sudo-apt-wabbe.github.io",
+      "html_url": "https://github.com/sudo-apt-wabbe/sudo-apt-wabbe.github.io",
+      "language": "HTML",
+      "name": "sudo-apt-wabbe.github.io",
+      "owner": {
+        "login": "sudo-apt-wabbe"
+      },
+      "pushed_at": "2026-12-12T03:43:46Z",
+      "size": 4,
+      "stargazers_count": 0,
+      "topics": [
+        "hide"
+      ]
+    },
+    {
+      "archived": false,
+      "description": "Tales of SG, o melhor pior jogo de todos os tempos.",
+      "fork": false,
+      "has_pages": false,
+      "homepage": "",
+      "html_url": "https://github.com/sudo-apt-wabbe/tales-of-sg",
+      "language": "Python",
+      "name": "tales-of-sg",
+      "owner": {
+        "login": "sudo-apt-wabbe"
+      },
+      "pushed_at": "2026-06-10T03:26:44Z",
+      "size": 18,
+      "stargazers_count": 0,
+      "topics": []
+    }
+  ],
+  "wip": [
+    {
+      "archived": false,
+      "description": "aplicativo útil para coisas inúteis.",
+      "fork": false,
+      "has_pages": false,
+      "homepage": null,
+      "html_url": "https://github.com/wabbe-flatpak/Ghost-Desktop",
+      "language": "Python",
+      "name": "Ghost-Desktop",
+      "owner": {
+        "login": "wabbe-flatpak"
+      },
+      "pushed_at": "2026-10-24T01:29:37Z",
+      "size": 1068,
+      "stargazers_count": 0,
+      "topics": []
+    },
+    {
+      "archived": false,
+      "description": "Pokémon Showdown, but it went to therapy and got a skincare routine. New UI + competitive tools. Your ladder losses remain authentic.",
+      "fork": false,
+      "has_pages": true,
+      "homepage": "https://wabbe-flatpak.github.io/orbe-showdown/",
+      "html_url": "https://github.com/wabbe-flatpak/orbe-showdown",
+      "language": "HTML",
+      "name": "orbe-showdown",
+      "owner": {
+        "login": "wabbe-flatpak"
+      },
+      "pushed_at": "2026-12-11T20:24:16Z",
+      "size": 1367,
+      "stargazers_count": 0,
+      "topics": [
+        "competitive",
+        "liquid-glass",
+        "pokemon",
+        "pokemon-showdown"
+      ]
+    },
+    {
+      "archived": false,
+      "description": "⚡ Modpack de Cobblemon (Fabric 1.21.1): Megas, ginásios, modo história até o Arceus, exploração, construção e shaders. PT-BR.",
+      "fork": false,
+      "has_pages": false,
+      "homepage": null,
+      "html_url": "https://github.com/wabbe-flatpak/PokeAventura",
+      "language": "Python",
+      "name": "PokeAventura",
+      "owner": {
+        "login": "wabbe-flatpak"
+      },
+      "pushed_at": "2026-11-29T22:47:41Z",
+      "size": 366,
+      "stargazers_count": 0,
+      "topics": []
+    },
+    {
+      "archived": false,
+      "description": "Jogo 3D de navegador: limpe o mar a bordo de um iate. Online sem conta, por código de sala.",
+      "fork": false,
+      "has_pages": true,
+      "homepage": "https://wabbe-flatpak.github.io/servicos-limpeza-bico/",
+      "html_url": "https://github.com/wabbe-flatpak/servicos-limpeza-bico",
+      "language": "HTML",
+      "name": "servicos-limpeza-bico",
+      "owner": {
+        "login": "wabbe-flatpak"
+      },
+      "pushed_at": "2026-12-11T22:16:29Z",
+      "size": 4437,
+      "stargazers_count": 0,
+      "topics": []
+    },
+    {
+      "archived": false,
+      "description": "sabour repositório",
+      "fork": false,
+      "has_pages": false,
+      "homepage": null,
+      "html_url": "https://github.com/wabbe-flatpak/wabbe-flatpak",
+      "language": null,
+      "name": "wabbe-flatpak",
+      "owner": {
+        "login": "wabbe-flatpak"
+      },
+      "pushed_at": "2026-06-10T01:46:31Z",
+      "size": 5,
+      "stargazers_count": 0,
+      "topics": []
+    }
+  ],
+  "updated": "2026-12-12T03:43:55Z"
 }
