@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>wabbe.sh — dashboard</title>
+<meta name="description" content="Portfólio do wabbe: jogos, ferramentas pro Windows e sites, puxados direto do GitHub.">
+<meta name="theme-color" content="#0a0a0d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,600;1,700;1,800;1,900&family=Open+Sans:wght@400;600;700&family=Manrope:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   wabbe.sh · dashboard
+   Visual de painel de console dos anos 2000: cards cromados
+   em carrossel, orbes de vidro, texto itálico com reflexo,
+   cartão de perfil e dicas de botão. Tudo desenhado aqui,
+   sem logo nem marca de console nenhum.
+   Tipos: Exo 2 itálico (menus), Manrope (texto), VT323 (LCD).
+   ========================================================= */
+:root {
+  --bg: #0a0a0d;
+  --text: #ecebf3;
+  --muted: #8e8c9c;
+  --boot: #5b3df5;
+  --boot-soft: #a99bff;
+  --lcd: #8ff3ff;
+  --chrome: linear-gradient(180deg, #fbfbfd 0%, #d4d6df 38%, #9a9dab 52%, #c9ccd6 70%, #eef0f5 100%);
+  --ital: "Exo 2", "Arial Black", sans-serif;
+  --body: "Manrope", system-ui, sans-serif;
+  --lcd-font: "VT323", ui-monospace, monospace;
+  --ui: "Segoe UI", "Open Sans", system-ui, sans-serif;
+  --ka: #5fbf3a; --kb: #e0453c; --kx: #3b7de0; --ky: #e8c22e;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 16px/1.5 var(--body); overflow: hidden; }
+a { color: inherit; }
+button { font: inherit; color: inherit; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- fundo: fumaça, faixa cromada com bolhas, globo de arame ---------- */
+.bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: #2a2b30; }
+.bg svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#globe { display: none; position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%); width: min(92vmin, 900px); height: min(92vmin, 900px); opacity: .9; }
+.grain { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: .18; mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+/* ---------- HUD: widgets, data e cartão de perfil ---------- */
+.hud { position: fixed; z-index: 5; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 18px 26px; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.sys { display: grid; gap: 8px; }
+.box { position: relative; min-width: 168px; padding: 6px 40px 8px 12px; border-radius: 3px; font: 600 13px/1.45 var(--ui); color: #e4e5ea;
+  background: linear-gradient(rgba(60,61,68,.8), rgba(22,22,26,.85)); border: 1px solid rgba(255,255,255,.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 8px 24px rgba(0,0,0,.5); }
+.box b { font-weight: 600; color: #fff; }
+.box svg { position: absolute; right: 8px; top: 8px; width: 22px; height: 22px; }
+.datetime { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); white-space: nowrap;
+  font: 600 20px var(--ui); color: #e9eaf0; letter-spacing: .02em; text-shadow: 0 1px 0 #000, 0 0 12px rgba(255,255,255,.25); }
+.gcard { width: 272px; border-radius: 3px; overflow: hidden; background: linear-gradient(#2c2c33, #131318);
+  border: 1px solid rgba(255,255,255,.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 12px 30px rgba(0,0,0,.6); }
+.gcard .name { padding: 3px 10px; font: 700 14px var(--ui); color: #1b1b1f; letter-spacing: .01em;
+  background: linear-gradient(180deg, #fff3a8, #e8c22e 55%, #b08d12); text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.gcard .row { display: flex; gap: 10px; padding: 8px; }
+.gcard .av { width: 66px; height: 66px; flex: none; border-radius: 4px; object-fit: cover; background: #000; border: 1px solid rgba(255,255,255,.2); image-rendering: pixelated; }
+.gcard dl { flex: 1; margin: 0; align-self: center; display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; font: 600 12.5px var(--ui); color: #e4e5ea; }
+.gcard dt { color: var(--muted); }
+.gcard dd { margin: 0; text-align: right; }
+.gcard .stars { color: #fff; letter-spacing: .08em; }
+.snd { width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 0; border-top: 1px solid rgba(255,255,255,.1);
+  background: rgba(255,255,255,.04); color: #e4e5ea; font: 600 12.5px var(--ui); cursor: pointer; text-align: left; }
+.snd:hover { background: rgba(255,255,255,.09); }
+.snd[aria-pressed="true"] { color: var(--lcd); }
+
+/* ---------- botões estilo controle (A B X Y) ---------- */
+.k { width: 24px; height: 24px; flex: none; border-radius: 50%; display: inline-grid; place-items: center; font: 800 12.5px var(--body); color: #fff;
+  text-shadow: 0 1px 0 rgba(0,0,0,.5); font-style: normal;
+  background: radial-gradient(circle at 35% 28%, rgba(255,255,255,.85) 0 9%, var(--c) 42%, color-mix(in srgb, var(--c), #000 50%) 100%);
+  box-shadow: inset 0 -2px 3px rgba(0,0,0,.35), 0 1px 2px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.4); }
+.k.a { --c: var(--ka); } .k.b { --c: var(--kb); } .k.x { --c: var(--kx); } .k.y { --c: var(--ky); }
+.prompts { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 22px; padding: 14px 28px 18px; pointer-events: none; }
+.pbtn { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 4px; border: 0; border-radius: 99px; background: none;
+  color: #e4e5ea; font: 400 15px var(--ui); cursor: pointer; text-shadow: 0 1px 2px #000; }
+.pbtn:hover { background: rgba(255,255,255,.07); }
+.pbtn:focus-visible, .cbtn:focus-visible, .chips button:focus-visible, .snd:focus-visible { outline: 3px solid var(--lcd); outline-offset: 3px; }
+/* nos cards, itens e orbes o foco é sempre o selecionado, e o brilho de seleção já mostra onde ele está */
+.blade:focus, .item:focus, .node:focus { outline: none; }
+.loc { pointer-events: auto; margin-left: auto; padding: 4px 12px; border-radius: 3px; font: 600 13px var(--ui); color: #e4e5ea;
+  background: linear-gradient(rgba(60,61,68,.8), rgba(22,22,26,.85)); border: 1px solid rgba(255,255,255,.28); }
+
+/* ---------- palco ---------- */
+.stage { position: fixed; z-index: 3; left: 0; right: 0; top: 150px; bottom: 74px; }
+.view { position: absolute; inset: 0; }
+
+/* carrossel de cards cromados */
+.blades { --bw: 340px; --bh: 320px; touch-action: pan-y; position: absolute; left: max(5vw, 24px); right: 0; top: calc(50% - var(--bh) / 2 - 30px); height: var(--bh); perspective: 1600px; }
+.blade { --x: 0px; --s: 1; --o: 1; --ry: 0deg; --br: 1; position: absolute; left: 0; top: 0; width: var(--bw); height: var(--bh); padding: 0; border: 1px solid #8d8e95; border-radius: 3px;
+  -webkit-box-reflect: below 3px linear-gradient(transparent 72%, rgba(255,255,255,.22));
+  cursor: pointer; color: #222; transform-origin: 0 50%; transform: translateX(var(--x)) rotateY(var(--ry)) scale(var(--s)); opacity: var(--o);
+  filter: brightness(var(--br)); transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .35s, filter .35s, box-shadow .35s;
+  background: linear-gradient(180deg, #fbfbfc 0%, #e6e7eb 40%, #cfd0d5 52%, #b4b5bb 53%, #c4c5cb 78%, #a9aab0 100%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.5), 18px 0 26px rgba(0,0,0,.45); }
+.blade.sel { box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.6), 0 0 0 1px #fff, 0 0 30px rgba(255,255,255,.35), 18px 0 26px rgba(0,0,0,.45); }
+.blade .tab { position: absolute; left: 12px; top: -15px; width: 62%; display: flex; align-items: center; gap: 8px; padding: 4px 14px 5px 8px; border-radius: 6px;
+  background: linear-gradient(#77787f, #4b4c52 50%, #3a3b40); border: 1px solid #222; color: #fff; font: 400 15px var(--ui); white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 3px 6px rgba(0,0,0,.4); }
+.blade .tab i { width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #9a9dab); }
+.blade.sel .tab i { background: radial-gradient(circle at 35% 30%, #fff, var(--lcd)); box-shadow: 0 0 6px var(--lcd); }
+.blade .art { position: absolute; inset: 24px 18px 18px; display: grid; place-items: center; }
+.blade .art canvas, .blade .art img { width: 62%; height: auto; image-rendering: pixelated; filter: drop-shadow(0 8px 10px rgba(0,0,0,.35)); }
+.blade .art svg { width: 76%; height: auto; filter: drop-shadow(0 8px 10px rgba(0,0,0,.3)); }
+.blade::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.75) 48%, transparent 60%); background-size: 260% 100%; }
+.motion .blade.sel::after { opacity: 1; animation: shine 3.2s ease-in-out infinite; }
+@keyframes shine { 0%, 35% { background-position: 130% 0; } 75%, 100% { background-position: -40% 0; } }
+.home-cap { clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; position: absolute; left: max(5vw, 24px); bottom: 0; margin: 0; font: italic 800 clamp(24px, 3vw, 36px)/1.05 var(--ital); color: #fff;
+  text-shadow: 0 0 18px rgba(255,255,255,.35); -webkit-box-reflect: below -4px linear-gradient(transparent 35%, rgba(255,255,255,.22)); }
+.home-cap small { display: block; margin-top: 4px; font: 600 15px/1.3 var(--body); color: var(--muted); text-shadow: none; }
+
+/* lista de orbes */
+.list { position: absolute; inset: 0 3vw 0 max(3vw, 20px); display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 3vw; }
+.items { position: relative; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 14%, #000 86%, transparent); }
+.items ul { list-style: none; margin: 0; padding: 0; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+.item { position: relative; width: 100%; display: flex; align-items: center; gap: 22px; padding: 6px 0 6px 42px; border: 0; background: none; cursor: pointer;
+  text-align: left; color: rgba(255,255,255,.24); }
+.item .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 6px 4px 0;
+  font: italic 800 26px/1.15 var(--ital); letter-spacing: -.01em; transform: rotate(-2deg); transition: font-size .3s, color .3s; }
+.item .orb { width: 70px; height: 70px; transition: width .3s, height .3s, box-shadow .3s; }
+.item.sel { color: #fff; }
+.item.sel .orb { width: 116px; height: 116px; }
+.item.sel .lbl { font-size: clamp(26px, 3vw, 42px); text-shadow: 0 0 14px rgba(255,255,255,.55); -webkit-box-reflect: below -10px linear-gradient(transparent 45%, rgba(255,255,255,.3)); }
+.item.sel::before { content: ""; position: absolute; left: 0; top: 50%; width: 32px; height: 58px; transform: translateY(-50%);
+  background: linear-gradient(90deg, #fff, #8f93a3); clip-path: polygon(0 0, 100% 50%, 0 100%, 30% 50%); filter: drop-shadow(0 0 8px rgba(255,255,255,.6)); }
+.state { font: 24px var(--lcd-font); color: var(--lcd); padding: 24px 42px; }
+
+/* orbe de vidro */
+.orb { position: relative; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 118%, rgba(255,255,255,.4), transparent 52%),
+              radial-gradient(circle at 36% 26%, #fafafd 0 5%, #b9bcc7 28%, #4b4d56 66%, #17181c 100%);
+  box-shadow: inset 0 -6px 14px rgba(0,0,0,.55), inset 0 4px 8px rgba(255,255,255,.4), 0 0 0 3px rgba(16,16,20,.95), 0 0 0 4px rgba(255,255,255,.2), 0 10px 24px rgba(0,0,0,.6); }
+.orb::after { content: ""; position: absolute; left: 18%; top: 7%; width: 64%; height: 38%; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(rgba(255,255,255,.7), rgba(255,255,255,0)); }
+.orb canvas, .orb img { width: 60%; height: 60%; image-rendering: pixelated; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
+.orb svg { width: 56%; height: 56%; }
+.orb .glyph { font: italic 900 1.5em/1 var(--ital); color: #1a1b20; text-shadow: 0 1px 0 rgba(255,255,255,.6); }
+.sel > .orb, .node.sel .orb { box-shadow: inset 0 -6px 14px rgba(0,0,0,.55), inset 0 4px 8px rgba(255,255,255,.4), 0 0 0 3px rgba(16,16,20,.95), 0 0 0 4px rgba(255,255,255,.55), 0 0 34px rgba(255,255,255,.4); }
+
+/* painel de detalhes */
+.detail { align-self: center; max-height: 100%; overflow-y: auto; padding: 24px 28px; border-radius: 14px; scrollbar-width: thin;
+  background: linear-gradient(rgba(38,38,46,.84), rgba(14,14,18,.88)); border: 1px solid rgba(255,255,255,.18);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 1px 0 rgba(255,255,255,.15), 0 30px 70px rgba(0,0,0,.6); }
+.detail h2 { margin: 0; font: italic 800 clamp(26px, 2.8vw, 38px)/1.08 var(--ital); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.detail p { margin: 10px 0 0; color: #d2d0de; }
+.detail .empty { font-style: italic; color: var(--muted); }
+.meta { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13.5px; color: var(--muted); }
+.meta .dot { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; }
+.chips { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.chips span, .chips button { padding: 2px 10px; border-radius: 99px; font: 600 12.5px var(--body); color: #cfcde0; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); }
+.chips button { cursor: pointer; }
+.chips button:hover { border-color: var(--boot-soft); }
+.btns { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; }
+.cbtn { display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px 6px 6px; border: 0; border-radius: 99px; cursor: pointer; text-decoration: none;
+  font: italic 700 15px var(--ital); color: #15161b; background: var(--chrome); box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0,0,0,.25), 0 6px 14px rgba(0,0,0,.4); }
+.cbtn:hover { filter: brightness(1.08); }
+.cbtn .k { width: 22px; height: 22px; }
+.readme { margin-top: 20px; padding-top: 14px; border-top: 1px dashed rgba(143,243,255,.25); font-size: 15px; color: #c9c7d6; }
+.readme .label { display: block; margin-bottom: 6px; font: 18px var(--lcd-font); color: var(--lcd); }
+.readme h3, .readme h4, .readme h5 { margin: 16px 0 6px; font: italic 700 18px var(--ital); color: #fff; }
+.readme p { margin: 6px 0; }
+.readme ul { margin: 6px 0; padding-left: 20px; }
+.readme code { font: 18px var(--lcd-font); color: var(--lcd); }
+.readme pre { margin: 10px 0; padding: 10px 12px; border-radius: 8px; background: #05070d; overflow-x: auto; }
+.readme a { color: var(--boot-soft); }
+
+/* hub de orbes ligados por correntes (Sobre) */
+.hub { position: relative; min-height: 0; }
+.hub svg.chains { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.node { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; padding: 0; border: 0; background: none; cursor: pointer; }
+.node .orb { width: 92px; height: 92px; font-size: 22px; }
+.node.center .orb { width: 168px; height: 168px; }
+.node .lbl { font: italic 800 21px var(--ital); color: rgba(255,255,255,.55); text-shadow: 0 2px 0 #000, 0 0 10px #000; white-space: nowrap; transition: color .25s; }
+.node.sel .lbl { color: #fff; text-shadow: 0 0 14px rgba(255,255,255,.6), 0 2px 0 #000; }
+
+/* contribuições em LCD */
+.contrib { margin-top: 18px; padding: 12px 14px 14px; border-radius: 12px; background: #06070d; border: 1px solid rgba(143,243,255,.18); box-shadow: inset 0 0 24px rgba(143,243,255,.06); }
+.contrib .label { display: flex; justify-content: space-between; align-items: center; gap: 12px; font: 20px/1 var(--lcd-font); color: var(--lcd); text-shadow: 0 0 8px rgba(143,243,255,.45); }
+.contrib .legend { display: flex; align-items: center; gap: 3px; font-size: 16px; color: rgba(143,243,255,.6); }
+.contrib .legend i { width: 9px; height: 9px; border-radius: 1px; }
+.contrib .grid { margin-top: 10px; display: grid; grid-template-rows: repeat(7, auto); grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }
+.contrib .grid i { aspect-ratio: 1; border-radius: 1px; }
+.contrib i.l0 { background: rgba(143,243,255,.08); }
+.contrib i.l1 { background: rgba(143,243,255,.3); }
+.contrib i.l2 { background: rgba(143,243,255,.52); }
+.contrib i.l3 { background: rgba(143,243,255,.76); box-shadow: 0 0 4px rgba(143,243,255,.4); }
+.contrib i.l4 { background: var(--lcd); box-shadow: 0 0 6px rgba(143,243,255,.75); }
+.contrib .grid i.pad { background: none; box-shadow: none; }
+.credits { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+
+/* livro de visitas */
+.guest { position: absolute; inset: 0 max(4vw, 20px); display: grid; place-items: center; }
+.guest .detail { width: min(860px, 100%); max-height: 100%; align-self: stretch; }
+.giscus { min-height: 140px; margin-top: 16px; }
+
+/* ---------- terminal ---------- */
+.term { position: fixed; z-index: 10000; left: 50%; bottom: 24px; width: min(760px, calc(100vw - 24px)); height: min(440px, 62vh);
+  transform: translateX(-50%); display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
+  background: rgba(6,7,12,.86); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid rgba(255,255,255,.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 30px 80px rgba(0,0,0,.7);
+  font: 21px/1.25 var(--lcd-font); color: #b8ffc0; }
+.motion .term:not([hidden]) { animation: termin .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes termin { from { opacity: 0; transform: translate(-50%, 24px) scale(.97); filter: blur(8px); } }
+.term-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 14px;
+  background: linear-gradient(#64656d, #2b2c32); color: #fff; font: italic 700 14px var(--ital); }
+.term-x { width: 24px; height: 24px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center; font: 700 13px/1 var(--body); color: #22232e;
+  background: radial-gradient(circle at 35% 30%, #fff 0 10%, #d8dae3 40%, #8f93a3 100%); box-shadow: inset 0 -2px 3px rgba(0,0,0,.35); }
+.term-out { flex: 1; overflow-y: auto; padding: 12px 16px 4px; white-space: pre-wrap; word-break: break-word; scrollbar-width: thin; }
+.term-out .dim { color: rgba(184,255,192,.55); }
+.term-out .acc { color: var(--lcd); }
+.term-out .err { color: #ff7a93; }
+.term-out button { font: inherit; color: var(--lcd); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted; }
+.term-out .bit-row { display: flex; align-items: flex-end; gap: 14px; }
+.term-in { display: flex; gap: 10px; align-items: center; padding: 6px 16px 12px; }
+.term-in .ps { color: #7ee787; white-space: nowrap; }
+.term-in input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; font: inherit; color: #eaffea; caret-color: #7ee787; }
+
+/* ---------- aviso de erro (API e cópia salva falharam) ---------- */
+.crash { position: fixed; z-index: 10001; width: min(420px, calc(100vw - 24px)); border-radius: 12px; overflow: hidden; outline: none;
+  background: linear-gradient(rgba(38,38,46,.94), rgba(14,14,18,.96)); border: 1px solid rgba(255,255,255,.25); box-shadow: 0 30px 80px rgba(0,0,0,.7); }
+.crash .bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 12px; font: italic 700 14px var(--ital); color: #fff;
+  background: linear-gradient(180deg, #ff7a8c, #d8203c 55%, #8a0f22); }
+.crash .body { display: flex; gap: 16px; padding: 18px 20px; }
+.crash .body p { margin: 0; }
+.crash .ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 800 22px/1 var(--body); color: #fff;
+  background: radial-gradient(circle at 35% 30%, #ff9aa8, #e0243f 55%, #8a0f22); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+.crash .why { margin-top: 8px !important; font: 17px var(--lcd-font); color: var(--muted); }
+.crash .foot { display: flex; justify-content: flex-end; gap: 8px; padding: 0 20px 18px; }
+
+/* ---------- Bit, a mascote em pixel art ---------- */
+.bit { image-rendering: pixelated; }
+.bit-peek { position: fixed; z-index: 80; left: 18px; bottom: 60px; pointer-events: none; display: none; }
+html.lain .bit-peek { display: block; }
+.motion.lain .bit-peek { animation: peek .7s cubic-bezier(.2,.9,.25,1.2); }
+@keyframes peek { from { transform: translateY(140%); } }
+/* modo Lain (código Konami): o filtro no <html> não quebra os elementos fixos */
+html.lain { filter: grayscale(1) contrast(1.15); }
+
+/* ---------- celular: vira uma página que rola ---------- */
+@media (max-width: 760px), (max-height: 560px) {
+  html, body { height: auto; overflow-x: clip; overflow-y: auto; }
+  .hud { position: relative; flex-wrap: wrap; gap: 10px; padding: 12px 14px 0; }
+  .sys { display: none; }
+  .datetime { position: static; transform: none; order: -1; width: 100%; text-align: center; font-size: 15px; }
+  .gcard { width: 100%; }
+  .stage { position: relative; top: auto; bottom: auto; margin: 28px 0 90px; }
+  .view { position: relative; inset: auto; }
+  #home { height: calc(var(--bh, 300px) + 150px); }
+  .blades { top: 22px; left: 16px; }
+  .home-cap { left: 16px; }
+  .list, .guest { position: relative; inset: auto; display: block; padding: 0 14px; }
+  .items { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .items ul { transform: none !important; }
+  .item { padding-left: 34px; gap: 14px; }
+  .item .orb { width: 50px; height: 50px; }
+  .item.sel .orb { width: 70px; height: 70px; }
+  .item .lbl { font-size: 19px; }
+  .item.sel .lbl { font-size: 25px; }
+  .item.sel::before { width: 22px; height: 40px; }
+  .detail { margin-top: 16px; max-height: none; }
+  .hub { height: 380px; margin-bottom: 8px; }
+  .node .orb { width: 64px; height: 64px; font-size: 16px; }
+  .node.center .orb { width: 112px; height: 112px; }
+  .node .lbl { font-size: 15px; }
+  .prompts { position: fixed; gap: 4px; padding: 8px 8px 10px; flex-wrap: wrap; justify-content: center; background: linear-gradient(transparent, rgba(0,0,0,.92) 35%); }
+  .pbtn { font-size: 13px; }
+  .loc { display: none; }
+}
+</style>
+</head>
+<body>
+<h1 class="sr">wabbe.sh</h1>
+
+<!-- fundo -->
+<div class="bg" aria-hidden="true">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e6f75"/><stop offset=".42" stop-color="#b9bac0"/><stop offset=".62" stop-color="#7d7e84"/><stop offset=".63" stop-color="#4a4b50"/><stop offset="1" stop-color="#1c1d21"/></linearGradient>
+      <linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#050506"/><stop offset=".55" stop-color="#141417"/><stop offset="1" stop-color="#2a2b30"/></linearGradient>
+      <linearGradient id="tube" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#d9dbe2"/><stop offset=".55" stop-color="#6c6e78"/><stop offset="1" stop-color="#c8cad2"/></linearGradient>
+      <linearGradient id="blade" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#8a8d99" stop-opacity=".7"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient>
+      <radialGradient id="fadeR" cx=".7" cy=".35" r=".5"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#fff" stop-opacity=".6"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <mask id="bubmask"><rect width="1600" height="900" fill="url(#fadeR)"/></mask>
+      <pattern id="bubbles" width="170" height="130" patternUnits="userSpaceOnUse">
+        <circle cx="22" cy="24" r="15" fill="#0b0b0e"/><circle cx="76" cy="14" r="7" fill="#0b0b0e"/><circle cx="124" cy="44" r="21" fill="#0b0b0e"/>
+        <circle cx="50" cy="72" r="11" fill="none" stroke="#0b0b0e" stroke-width="2.5"/><circle cx="100" cy="100" r="8" fill="#0b0b0e"/><circle cx="18" cy="108" r="18" fill="none" stroke="#0b0b0e" stroke-width="2.5"/>
+        <circle cx="152" cy="108" r="6" fill="#0b0b0e"/><circle cx="78" cy="48" r="4" fill="#0b0b0e"/><circle cx="150" cy="8" r="9" fill="none" stroke="#0b0b0e" stroke-width="2"/>
+      </pattern>
+    </defs>
+    <rect width="1600" height="900" fill="url(#base)"/>
+    <rect width="1600" height="560" fill="url(#bubbles)" mask="url(#bubmask)" opacity=".85"/>
+    <path d="M-50 -50 H 1180 C 900 70, 420 150, -50 330 Z" fill="#08080a"/>
+    <path d="M-50 330 C 420 150, 900 70, 1180 -50 H 1450 C 1150 120, 600 250, -50 520 Z" fill="url(#band)"/>
+    <path d="M-50 520 C 600 250, 1150 120, 1450 -50" fill="none" stroke="url(#tube)" stroke-width="16" stroke-linecap="round"/>
+    <path d="M-50 520 C 600 250, 1150 120, 1450 -50" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="3" transform="translate(0,-5)"/>
+    <path d="M-50 330 C 420 150, 900 70, 1180 -50" fill="none" stroke="#9a9ca5" stroke-opacity=".5" stroke-width="3"/>
+    <path d="M1120 -30 C 1270 180, 1440 330, 1660 380" fill="none" stroke="url(#blade)" stroke-width="34" stroke-linecap="round" opacity=".75"/>
+    <path d="M1100 -30 C 1250 180, 1420 330, 1660 364" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2.5"/>
+    <path d="M-50 568 H 1650" stroke="#000" stroke-opacity=".35" stroke-width="2"/>
+  </svg>
+  <canvas id="globe"></canvas>
+</div>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- cromado dos ícones -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".48" stop-color="#cdd0d9"/><stop offset=".52" stop-color="#9a9dab"/><stop offset="1" stop-color="#eef0f5"/></linearGradient>
+    <linearGradient id="chain" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#9da0ad"/><stop offset=".55" stop-color="#55575f"/><stop offset="1" stop-color="#e2e4ea"/></linearGradient>
+  </defs>
+</svg>
+
+<!-- HUD -->
+<header class="hud">
+  <div class="sys" aria-label="Sistema">
+    <div class="box" id="sys-a">REPOS <b>--</b><br>COMMITS <b>--</b><br>UPTIME <b>0 min</b></div>
+    <div class="box" id="sys-b">MC1 <b>--</b><br>MC2 <b>--</b></div>
+  </div>
+  <div class="datetime" id="clock">--</div>
+  <div class="gcard">
+    <div class="name">wabbe.sh</div>
+    <div class="row">
+      <img class="av" id="avatar" alt="">
+      <dl>
+        <dt>Rep</dt><dd class="stars">★★★★★</dd>
+        <dt>Commits</dt><dd id="g-commits">--</dd>
+        <dt id="g-zone-t">Zona</dt><dd>São Gonçalo</dd>
+      </dl>
+    </div>
+    <button type="button" class="snd" id="snd" aria-pressed="false"><span class="k y" aria-hidden="true">Y</span><span id="snd-t">Som desligado</span></button>
+  </div>
+</header>
+
+<!-- palco -->
+<main class="stage" id="stage">
+  <section class="view" id="home" aria-label="Seções">
+    <nav class="blades" id="blades" aria-label="Seções"></nav>
+    <p class="home-cap" id="home-cap" aria-live="polite"></p>
+  </section>
+  <section class="view" id="sec" hidden></section>
+</main>
+
+<!-- dicas de botão -->
+<footer class="prompts">
+  <button type="button" class="pbtn" data-press="a" title="Enter"><span class="k a" aria-hidden="true">A</span><span id="p-a">Escolher seção</span></button>
+  <button type="button" class="pbtn" data-press="b" title="Esc" id="p-b-btn"><span class="k b" aria-hidden="true">B</span><span id="p-b">Voltar</span></button>
+  <button type="button" class="pbtn" data-press="x" title="~"><span class="k x" aria-hidden="true">X</span><span>Terminal</span></button>
+  <button type="button" class="pbtn" data-press="y"><span class="k y" aria-hidden="true">Y</span><span id="p-y">Som</span></button>
+  <span class="loc" id="loc">LOC: São Gonçalo, RJ</span>
+</footer>
+
+<noscript><p style="position:fixed;inset:40% 0 auto;text-align:center">wabbe.sh · <a href="https://github.com/sudo-apt-wabbe">github.com/sudo-apt-wabbe</a></p></noscript>
+
+<script>
+/* ============ CONFIG: edite aqui ============ */
+const MAIN = "sudo-apt-wabbe";   // conta com os projetos prontos
+const WIP = "wabbe-flatpak";     // conta com os projetos em andamento
+const HIDE_TOPIC = "hide";       // repos com esse tópico não aparecem
+
+const LANG_COLORS = { JavaScript:"#f1e05a", TypeScript:"#3178c6", HTML:"#e34c26", CSS:"#663399",
+  Python:"#3572A5", Lua:"#000080", Luau:"#00A2FF", Java:"#b07219", "C#":"#178600", "C++":"#f34b7d",
+  C:"#555555", Rust:"#dea584", Go:"#00ADD8", Shell:"#89e051", PowerShell:"#012456", GDScript:"#355570" };
+
+/* ============ idioma ============ */
+const LANG = (navigator.languages?.[0] || navigator.language || "en").toLowerCase().startsWith("pt") ? "pt" : "en";
+const LOCALE = LANG === "pt" ? "pt-BR" : "en-US";
+const T = {
+  pt: {
+    title: "wabbe.sh — portfólio", desc: "Portfólio do wabbe: jogos, ferramentas pro Windows e sites, puxados direto do GitHub.",
+    sec: { projects: "Projetos", wip: "Em andamento", about: "Sobre", contact: "Contato", guest: "Livro de visitas", term: "Terminal" },
+    cap: {
+      projects: n => n == null ? "Lendo memory card…" : `${n} projetos prontos`, wip: n => n == null ? "Lendo memory card…" : `${n} projetos em andamento`,
+      about: () => "Quem é o wabbe", contact: () => "Onde me achar", guest: () => "Deixa um recado", term: () => "Linha de comando · tecla ~"
+    },
+    pA: "Escolher seção", pOpen: "Abrir", pB: "Voltar", pSite: "Voltar ao site", pY: "Som", sndOn: "Som ligado", sndOff: "Som desligado", zone: "Zona",
+    loc: "LOC: São Gonçalo, RJ", visit: n => `VISITA ${n}`,
+    intro: "Estudante de desenvolvimento de sistemas em São Gonçalo, RJ. Faço jogos, ferramentas pro Windows e sites, quase sempre em Python e JavaScript.",
+    aboutTitle: "Cresci salvando jogo em memory card. Hoje eu salvo código.",
+    aboutText: "Estudo desenvolvimento de sistemas no SENAI e gosto de fazer as coisas que eu queria ter quando era criança: um RPG de terminal sobre o meu bairro, um campo minado com professora de anime, um programa que deixa a área de trabalho limpa.",
+    skills: {
+      py: "A linguagem que eu mais uso: jogos de terminal, ferramentas pro Windows e scripts.",
+      js: "Sites e interfaces, incluindo este portfólio.",
+      java: "Começando agora, no curso do SENAI.",
+      web: "HTML, CSS, React e Django REST.",
+      tools: "C++, Git e VS Code."
+    },
+    skillTools: "Ferramentas", inLang: (n, l) => n ? `${n} ${n > 1 ? "projetos" : "projeto"} em ${l}:` : "",
+    contactText: "O jeito mais rápido é pelo GitHub. Os projetos em andamento ficam na outra conta.",
+    contactMain: "Projetos prontos, com site e código.", contactWip: "Projetos em andamento e testes.", contactBlog: "Site pessoal.",
+    guestText: "Deixa um recado. Os comentários ficam no GitHub Discussions, então precisa entrar com uma conta do GitHub.",
+    readmeLoading: "Lendo README…", noReadme: "Esse projeto não tem README.",
+    loading: "Lendo memory card…", empty: "Nenhum projeto aqui ainda.", noDesc: "Sem descrição ainda.", saved: "Salvo em",
+    openSite: "Abrir site", code: "Ver código", open: "Abrir",
+    rate: "O GitHub limitou as consultas por agora. Recarregue a página em alguns minutos.",
+    status: "o GitHub respondeu com erro ", fail: "Não consegui ler o memory card: ",
+    contrib: n => `${n} contribuições em 12 meses`, contribAria: n => `Gráfico de contribuições no GitHub: ${n} nos últimos 12 meses`,
+    crashTitle: "wabbe.exe parou de responder.", crashText: "O GitHub limitou as consultas deste IP e a cópia salva também não carregou. Tenta de novo daqui a pouco.",
+    retry: "Tentar de novo", close: "Fechar", openTerm: "terminal",
+    credits: "Feito à mão em HTML, CSS e JavaScript. Os dados vêm direto do GitHub.", updated: "Lista atualizada em",
+    term: {
+      welcome: "wabbe.sh terminal v2026.12 · digite help e aperte Enter",
+      help: [["help", "mostra esta lista"], ["ls [prontos|andamento]", "lista os projetos"], ["open <projeto>", "abre o projeto no painel"],
+        ["cd <projetos|andamento|sobre|contato|guestbook|~>", "vai até a seção"], ["whoami", "quem é o wabbe"], ["neofetch", "informações do sistema"],
+        ["github", "abre o meu GitHub"], ["sudo apt install wabbe", "instala o wabbe"], ["bit", "chama a Bit"], ["clear", "limpa a tela"], ["exit", "fecha o terminal"]],
+      notFound: "comando não encontrado: ", noRepo: "projeto não encontrado: ", opening: "abrindo ", loading: "o memory card ainda está carregando…",
+      ready: "prontos", wip: "em andamento",
+      apt: ["Lendo listas de pacotes... Pronto", "Construindo árvore de dependências... Pronto", "Os pacotes a seguir serão instalados:",
+        "  wabbe python javascript café", "Desempacotando wabbe (2026.12) ...", "Configurando wabbe (2026.12) ...", "wabbe instalado. bem-vindo."],
+      lain: "present day. present time.",
+      bit: "oi. eu sou a Bit, a navegante do wabbe.sh. eu moro nos cabos."
+    }
+  },
+  en: {
+    title: "wabbe.sh — portfolio", desc: "wabbe's portfolio: games, Windows tools and websites, pulled straight from GitHub.",
+    sec: { projects: "Projects", wip: "In progress", about: "About", contact: "Contact", guest: "Guestbook", term: "Terminal" },
+    cap: {
+      projects: n => n == null ? "Reading memory card…" : `${n} finished projects`, wip: n => n == null ? "Reading memory card…" : `${n} projects in progress`,
+      about: () => "Who is wabbe", contact: () => "Where to find me", guest: () => "Leave a message", term: () => "Command line · ~ key"
+    },
+    pA: "Choose section", pOpen: "Open", pB: "Back", pSite: "Back to site", pY: "Sound", sndOn: "Sound on", sndOff: "Sound off", zone: "Zone",
+    loc: "LOC: São Gonçalo, BR", visit: n => `VISIT ${n}`,
+    intro: "Systems development student from São Gonçalo, Brazil. I make games, Windows tools and websites, mostly in Python and JavaScript.",
+    aboutTitle: "I grew up saving games on a memory card. Now I save code.",
+    aboutText: "I study systems development at SENAI and like building the things I wanted as a kid: a terminal RPG about my neighborhood, minesweeper with an anime teacher, a program that keeps the desktop clean.",
+    skills: {
+      py: "The language I use the most: terminal games, Windows tools and scripts.",
+      js: "Websites and interfaces, this portfolio included.",
+      java: "Just getting started, in the SENAI course.",
+      web: "HTML, CSS, React and Django REST.",
+      tools: "C++, Git and VS Code."
+    },
+    skillTools: "Tools", inLang: (n, l) => n ? `${n} ${n > 1 ? "projects" : "project"} in ${l}:` : "",
+    contactText: "GitHub is the fastest way. Work in progress lives on the other account.",
+    contactMain: "Finished projects, with site and code.", contactWip: "Work in progress and experiments.", contactBlog: "Personal site.",
+    guestText: "Leave a message. Comments live on GitHub Discussions, so you need a GitHub account to sign in.",
+    readmeLoading: "Reading README…", noReadme: "This project has no README.",
+    loading: "Reading memory card…", empty: "Nothing here yet.", noDesc: "No description yet.", saved: "Saved",
+    openSite: "Open site", code: "View code", open: "Open",
+    rate: "GitHub is limiting requests right now. Reload the page in a few minutes.",
+    status: "GitHub answered with error ", fail: "Couldn't read the memory card: ",
+    contrib: n => `${n} contributions in 12 months`, contribAria: n => `GitHub contribution chart: ${n} in the last 12 months`,
+    crashTitle: "wabbe.exe has stopped responding.", crashText: "GitHub limited requests from this IP and the saved copy didn't load either. Try again in a bit.",
+    retry: "Try again", close: "Close", openTerm: "terminal",
+    credits: "Handmade in HTML, CSS and JavaScript. Data comes straight from GitHub.", updated: "List updated",
+    term: {
+      welcome: "wabbe.sh terminal v2026.12 · type help and press Enter",
+      help: [["help", "shows this list"], ["ls [finished|wip]", "lists the projects"], ["open <project>", "opens a project in the dashboard"],
+        ["cd <projects|wip|about|contact|guestbook|~>", "jumps to a section"], ["whoami", "who is wabbe"], ["neofetch", "system info"],
+        ["github", "opens my GitHub"], ["sudo apt install wabbe", "installs wabbe"], ["bit", "calls Bit"], ["clear", "clears the screen"], ["exit", "closes the terminal"]],
+      notFound: "command not found: ", noRepo: "project not found: ", opening: "opening ", loading: "the memory card is still loading…",
+      ready: "finished", wip: "in progress",
+      apt: ["Reading package lists... Done", "Building dependency tree... Done", "The following packages will be installed:",
+        "  wabbe python javascript coffee", "Unpacking wabbe (2026.12) ...", "Setting up wabbe (2026.12) ...", "wabbe installed. welcome."],
+      lain: "present day. present time.",
+      bit: "hi. i'm Bit, wabbe.sh's navigator. i live in the cables."
+    }
+  }
+}[LANG];
+document.documentElement.lang = LOCALE;
+document.title = T.title;
+document.querySelector('meta[name="description"]').content = T.desc;
+document.getElementById("p-b").textContent = T.pB;
+document.getElementById("p-y").textContent = T.pY;
+document.getElementById("g-zone-t").textContent = T.zone;
+
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const fine = matchMedia("(hover: hover) and (pointer: fine)").matches;
+if (!reduceMotion) document.documentElement.classList.add("motion");
+const $ = s => document.querySelector(s);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const born = Date.now();
+
+/* ============ utilidades ============ */
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const safeUrl = u => /^https?:\/\//i.test(u || "") ? u : "";
+const fmtDate = d => new Date(d).toLocaleDateString(LOCALE, { day: "2-digit", month: "short", year: "numeric" });
+const fmtSize = kb => kb >= 1024 ? (kb / 1024).toLocaleString(LOCALE, { maximumFractionDigits: 1 }) + " MB" : kb + " KB";
+const siteOf = r => safeUrl(r.homepage) || (r.has_pages ? `https://${r.owner.login}.github.io/${r.name}/` : "");
+
+/* ============ renderizador low-poly estilo PS1/PS2 (vértice no pixel, dithering, paleta curta) ============ */
+const LP = (() => {
+  const prep = (v, f) => {
+    const n = v.map(p => { const l = Math.hypot(...p) || 1; return p.map(c => c / l); });
+    const faces = f.map(([a, b, c]) => {
+      const A = n[a], B = n[b], C = n[c];
+      const u = [B[0]-A[0], B[1]-A[1], B[2]-A[2]], w = [C[0]-A[0], C[1]-A[1], C[2]-A[2]];
+      const nn = [u[1]*w[2]-u[2]*w[1], u[2]*w[0]-u[0]*w[2], u[0]*w[1]-u[1]*w[0]];
+      const cen = [(A[0]+B[0]+C[0]), (A[1]+B[1]+C[1]), (A[2]+B[2]+C[2])];
+      return nn[0]*cen[0] + nn[1]*cen[1] + nn[2]*cen[2] < 0 ? [a, c, b] : [a, b, c];
+    });
+    return { v: n, f: faces };
+  };
+  const bipyramid = (sides, h) => {
+    const v = [[0, h, 0], [0, -h, 0]];
+    for (let i = 0; i < sides; i++) { const a = i * 2 * Math.PI / sides; v.push([Math.cos(a), 0, Math.sin(a)]); }
+    const f = [];
+    for (let i = 0; i < sides; i++) { const a = 2 + i, b = 2 + (i + 1) % sides; f.push([0, a, b], [1, a, b]); }
+    const m = prep(v, f); m.v = v.map(p => p.map(c => c / h)); return m;
+  };
+  const quads = (v, q) => prep(v, q.flatMap(([a, b, c, d]) => [[a, b, c], [a, c, d]]));
+  const cubeV = Array.from({ length: 8 }, (_, i) => [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1]);
+  const t = (1 + Math.sqrt(5)) / 2;
+  const MESHES = {
+    gem: bipyramid(6, 1.45),
+    spire: bipyramid(4, 1.8),
+    octa: prep([[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]], [[0,2,4],[0,4,3],[0,3,5],[0,5,2],[1,4,2],[1,3,4],[1,5,3],[1,2,5]]),
+    cube: quads(cubeV, [[0,2,6,4],[1,3,7,5],[0,1,5,4],[2,3,7,6],[0,1,3,2],[4,5,7,6]]),
+    ico: prep([[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]],
+      [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],
+       [3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]),
+    prism: quads([[1,1,0],[-.5,1,.87],[-.5,1,-.87],[1,-1,0],[-.5,-1,.87],[-.5,-1,-.87]], [[0,1,4,3],[1,2,5,4],[2,0,3,5]])
+  };
+  MESHES.prism.f.push(...prep(MESHES.prism.v, [[0,1,2],[3,5,4]]).f);
+  MESHES.prism = prep(MESHES.prism.v, MESHES.prism.f);
+  const CAM = 6;
+  const L = (() => { const l = [-.45, .75, .55], m = Math.hypot(...l); return l.map(c => c / m); })();
+  const H = (() => { const h = [L[0], L[1], L[2] + 1], m = Math.hypot(...h); return h.map(c => c / m); })();
+  const SKY = [200, 200, 215], BOUNCE = [91, 61, 245];
+  const BAYER = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v => (v + .5) / 16);
+  function draw(ctx, W, objs, zoom = 2.6) {
+    ctx.clearRect(0, 0, W, W);
+    const half = W / 2, tris = [];
+    for (const o of objs) {
+      const cy = Math.cos(o.ry), sy = Math.sin(o.ry), cx = Math.cos(o.rx), sx = Math.sin(o.rx);
+      const P = o.mesh.v.map(([x, y, z]) => {
+        const X = x * cy + z * sy, Z = -x * sy + z * cy, Y2 = y * cx - Z * sx, Z2 = y * sx + Z * cx;
+        return [X * o.s + o.x, Y2 * o.s + o.y, Z2 * o.s + o.z];
+      });
+      for (const [i, j, k] of o.mesh.f) {
+        const a = P[i], b = P[j], c = P[k];
+        const ux = b[0]-a[0], uy = b[1]-a[1], uz = b[2]-a[2], vx = c[0]-a[0], vy = c[1]-a[1], vz = c[2]-a[2];
+        let nx = uy*vz-uz*vy, ny = uz*vx-ux*vz, nz = ux*vy-uy*vx;
+        const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+        if (nx * -a[0] + ny * -a[1] + nz * (CAM - a[2]) <= 0) continue;
+        tris.push({ a, b, c, z: (a[2] + b[2] + c[2]) / 3, nx, ny, nz, col: o.color });
+      }
+    }
+    tris.sort((p, q) => p.z - q.z);
+    const proj = p => { const f = zoom / (CAM - p[2]); return [Math.round(half + p[0] * f * half), Math.round(half - p[1] * f * half)]; };
+    for (const tr of tris) {
+      const d = Math.max(0, tr.nx * L[0] + tr.ny * L[1] + tr.nz * L[2]);
+      const sp = Math.pow(Math.max(0, tr.nx * H[0] + tr.ny * H[1] + tr.nz * H[2]), 14);
+      const sky = Math.max(0, tr.ny) * .3, bounce = Math.max(0, -tr.ny) * .4;
+      const rgb = tr.col.map((c, i) => Math.min(255, c * (.26 + .74 * d) + 255 * sp * .85 + SKY[i] * sky + BOUNCE[i] * bounce));
+      const [A, B, C] = [proj(tr.a), proj(tr.b), proj(tr.c)];
+      ctx.fillStyle = `rgb(${rgb[0]|0},${rgb[1]|0},${rgb[2]|0})`;
+      ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.closePath(); ctx.fill();
+    }
+    const img = ctx.getImageData(0, 0, W, W), px = img.data, LV = 5;
+    for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4, th = BAYER[(y & 3) * 4 + (x & 3)];
+      if (px[i + 3] / 255 <= th) { px[i + 3] = 0; continue; }
+      px[i + 3] = 255;
+      for (let c = 0; c < 3; c++) { const v = px[i + c] / 255 * LV; px[i + c] = Math.min(LV, Math.floor(v + th)) / LV * 255; }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  return { MESHES, draw };
+})();
+const hexRgb = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+const lift = (rgb, k = .25) => rgb.map(c => Math.round(c + (255 - c) * k));
+const SHAPES = ["gem", "octa", "cube", "ico", "prism", "spire"];
+const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+// objeto 3D que gira quando está selecionado (o laço de animação fica lá embaixo)
+function spinner(size, mesh, color, zoom, ry0 = 0) {
+  const cv = document.createElement("canvas");
+  cv.width = cv.height = size; cv.setAttribute("aria-hidden", "true");
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  cv._ry = ry0;
+  cv._paint = () => LP.draw(ctx, size, [{ mesh, s: 1, x: 0, y: 0, z: 0, rx: .38, ry: cv._ry, color }], zoom);
+  cv._paint();
+  return cv;
+}
+const repoIcon = r => { const h = hash(r.name); return spinner(40, LP.MESHES[SHAPES[h % SHAPES.length]], lift(hexRgb(LANG_COLORS[r.language] || "#9b99ab"), .2), 4.7, (h % 628) / 100); };
+
+/* ============ Bit: mascote original em pixel art ============ */
+const BIT = [
+  ".....HHHHHH.....", "...HHHHHHHHHH...", "..HHHHHHHHHHHH..", ".PHHHHHHHHHHHHP.", ".PHHHHHHHHHHKHP.",
+  "PcHHhHHHHHHKKKcP", "PcHhSSSSSSSHKHcP", "PcHSSSSSSSSSSHcP", "PPHSeESSSSeESHPP", ".PHSEESSSSEESHPw",
+  "..HSSSSSSSSSSH.w", "..HHSSSSMSSSHH.w", "..HH.SSSSSS.HH.w", "..H...SSSS...H.w", ".....bbSSbb....w",
+  "...BBBbbbbBBB..w", "..BBBBBBBBBBBB.w", ".BBBBBBBBBBBBBBw", ".BBBBBBBBBBBBBBw", ".BBBBBBBBBBBBBBw"];
+const BIT_COL = { H: "#b9adff", h: "#6f58f0", S: "#f3dccf", E: "#8ff3ff", e: "#1a2a4a", P: "#15151d", c: "#d4d6df",
+  K: "#8ff3ff", B: "#14141e", b: "#d9dae0", M: "#c47a88", w: "#2a2a36" };
+const bitSrc = (() => {
+  const c = document.createElement("canvas"); c.width = 16; c.height = 20;
+  const g = c.getContext("2d");
+  BIT.forEach((row, y) => [...row].forEach((ch, x) => { if (BIT_COL[ch]) { g.fillStyle = BIT_COL[ch]; g.fillRect(x, y, 1, 1); } }));
+  return c.toDataURL();
+})();
+const bitImg = (cls, w) => `<img class="bit ${cls}" src="${bitSrc}" width="${w}" height="${w * 1.25}" alt="" aria-hidden="true">`;
+document.body.insertAdjacentHTML("beforeend", bitImg("bit-peek", 96));
+$("#avatar").src = bitSrc;  // até o avatar do GitHub chegar
+
+/* ============ ícones cromados (desenhados aqui) ============ */
+const ICON = {
+  pad: `<svg viewBox="0 0 160 110" aria-hidden="true"><path d="M44 14 C 60 10, 100 10, 116 14 C 140 18, 152 40, 156 70 C 159 92, 150 104, 136 102 C 124 100, 116 84, 104 78 C 92 74, 68 74, 56 78 C 44 84, 36 100, 24 102 C 10 104, 1 92, 4 70 C 8 40, 20 18, 44 14 Z" fill="url(#gch)" stroke="#111" stroke-width="7" stroke-linejoin="round"/><circle cx="46" cy="44" r="13" fill="#2a2b30" stroke="#111" stroke-width="3"/><circle cx="46" cy="44" r="7" fill="#6c6e78"/><path d="M52 62 h12 v-9 h8 v9 h12" fill="none"/><rect x="54" y="66" width="8" height="22" rx="2" fill="#2a2b30"/><rect x="47" y="73" width="22" height="8" rx="2" fill="#2a2b30"/><circle cx="100" cy="76" r="11" fill="#2a2b30" stroke="#111" stroke-width="3"/><circle cx="100" cy="76" r="5" fill="#6c6e78"/><circle cx="120" cy="32" r="7" fill="#e8c22e" stroke="#111" stroke-width="2"/><circle cx="108" cy="44" r="7" fill="#3b7de0" stroke="#111" stroke-width="2"/><circle cx="132" cy="44" r="7" fill="#e0453c" stroke="#111" stroke-width="2"/><circle cx="120" cy="56" r="7" fill="#5fbf3a" stroke="#111" stroke-width="2"/><rect x="72" y="38" width="16" height="6" rx="3" fill="#6c6e78"/></svg>`,
+  gears: `<svg viewBox="0 0 120 120" aria-hidden="true"><defs><pattern id="mesh" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#55575f"/><circle cx="3" cy="3" r="1.6" fill="#2a2b30"/></pattern></defs><rect x="8" y="8" width="104" height="104" rx="22" fill="url(#gch)" stroke="#111" stroke-width="5"/><rect x="18" y="18" width="84" height="84" rx="14" fill="url(#mesh)" stroke="#111" stroke-width="3"/><g fill="url(#gch)" stroke="#111" stroke-width="3"><path d="M60 30 l5 0 2 7 6 3 7-3 4 4-3 7 3 6 7 2 0 6-7 2-3 6 3 7-4 4-7-3-6 3-2 7-6 0-2-7-6-3-7 3-4-4 3-7-3-6-7-2 0-6 7-2 3-6-3-7 4-4 7 3 6-3 2-7z"/><circle cx="62" cy="58" r="8" fill="#2a2b30"/><path d="M86 74 l3 0 1 4 4 2 4-2 2 2-2 4 2 4 4 1 0 3-4 1-2 4 2 4-2 2-4-2-4 2-1 4-3 0-1-4-4-2-4 2-2-2 2-4-2-4-4-1 0-3 4-1 2-4-2-4 2-2 4 2 4-2z"/><circle cx="87.5" cy="88" r="4" fill="#2a2b30"/></g></svg>`,
+  plug: `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M14 104 C 40 104, 40 78, 62 78" fill="none" stroke="#1c1d22" stroke-width="10" stroke-linecap="round"/><rect x="58" y="46" width="42" height="52" rx="9" fill="url(#gch)" stroke="#1c1d22" stroke-width="5"/><rect x="66" y="24" width="26" height="24" rx="3" fill="url(#gch)" stroke="#1c1d22" stroke-width="5"/><path d="M73 29v11M79 29v11M85 29v11" stroke="#1c1d22" stroke-width="3"/></svg>`,
+  book: `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 34 C 46 26, 28 26, 14 32 V 96 C 28 90, 46 90, 60 98 C 74 90, 92 90, 106 96 V 32 C 92 26, 74 26, 60 34 Z" fill="url(#gch)" stroke="#1c1d22" stroke-width="5" stroke-linejoin="round"/><path d="M60 34 V 98" stroke="#1c1d22" stroke-width="4"/><path d="M26 48 h22 M26 60 h22 M26 72 h16 M72 48 h22 M72 60 h22" stroke="#5c5e68" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+  term: `<svg viewBox="0 0 120 120" aria-hidden="true"><rect x="12" y="18" width="96" height="70" rx="10" fill="url(#gch)" stroke="#1c1d22" stroke-width="5"/><rect x="23" y="29" width="74" height="48" rx="4" fill="#0b0d12"/><text x="31" y="62" font-family="VT323, monospace" font-size="28" fill="#8ff3ff">&gt;_</text><path d="M42 102 h36 M60 88 v14" stroke="#1c1d22" stroke-width="7" stroke-linecap="round"/></svg>`,
+  branch: `<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M38 38 V 84 M84 52 C 84 74, 38 66, 38 84" fill="none" stroke="#1c1d22" stroke-width="8" stroke-linecap="round"/><circle cx="38" cy="28" r="13" fill="url(#gch)" stroke="#1c1d22" stroke-width="5"/><circle cx="38" cy="92" r="13" fill="url(#gch)" stroke="#1c1d22" stroke-width="5"/><circle cx="84" cy="42" r="13" fill="url(#gch)" stroke="#1c1d22" stroke-width="5"/></svg>`,
+  globe: `<svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="40" fill="url(#gch)" stroke="#1c1d22" stroke-width="5"/><path d="M20 60 h80 M60 20 C 40 40, 40 80, 60 100 M60 20 C 80 40, 80 80, 60 100 M28 38 h64 M28 82 h64" fill="none" stroke="#1c1d22" stroke-width="3.5"/></svg>`
+};
+
+const ICON_T = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a2 2 0 0 1 4 0v10.5a4.5 4.5 0 1 1-4 0Z" fill="none" stroke="#e4e5ea" stroke-width="1.6"/><circle cx="12" cy="17.5" r="2.4" fill="#e4e5ea"/><path d="M12 15V8" stroke="#e4e5ea" stroke-width="1.6"/></svg>`;
+const ICON_D = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l4-4h12v10l-4 4H3Z" fill="none" stroke="#e4e5ea" stroke-width="1.6" stroke-linejoin="round"/><path d="M3 9h12v10M15 9l4-4" fill="none" stroke="#e4e5ea" stroke-width="1.6"/><circle cx="12" cy="16" r="1" fill="#e4e5ea"/></svg>`;
+/* ============ dados ============ */
+const data = { main: null, wip: null, user: null, when: null, contrib: null };
+async function gh(path) {
+  const key = "gh:" + path;
+  let cached = null;
+  try { cached = JSON.parse(sessionStorage.getItem(key) || "null"); } catch {}
+  if (cached && Date.now() - cached.t < 10 * 60 * 1000) return cached.d;
+  const r = await fetch("https://api.github.com/" + path, { headers: { Accept: "application/vnd.github+json" } });
+  if (!r.ok) throw new Error(r.status === 403 ? T.rate : T.status + r.status);
+  const d = await r.json();
+  try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), d })); } catch {}
+  return d;
+}
+function visible(repos, owner) {
+  return repos.filter(r => !r.fork && !r.archived && r.name.toLowerCase() !== owner.toLowerCase() && !(r.topics || []).includes(HIDE_TOPIC))
+    .sort((a, b) => new Date(b.pushed_at) - new Date(a.pushed_at));
+}
+/* API ao vivo primeiro; se o GitHub limitar, usa a cópia que a Action
+   salva a cada 3 horas em data/repos.json (.github/workflows/repos.yml) */
+async function getData() {
+  try {
+    const [user, main, wip] = await Promise.all([gh(`users/${MAIN}`), gh(`users/${MAIN}/repos?per_page=100`), gh(`users/${WIP}/repos?per_page=100`)]);
+    return { user, main, wip, when: new Date() };
+  } catch (e) {
+    const r = await fetch("data/repos.json", { cache: "no-cache" }).catch(() => null);
+    if (!r || !r.ok) throw e;
+    const d = await r.json();
+    return { user: d.user, main: d.main, wip: d.wip, when: new Date(d.updated) };
+  }
+}
+async function load() {
+  try {
+    const { user, main, wip, when } = await getData();
+    data.user = user; data.when = when;
+    data.main = visible(main, MAIN);
+    const names = new Set(data.main.map(r => r.name.toLowerCase()));
+    data.wip = visible(wip, WIP).filter(r => !names.has(r.name.toLowerCase()));
+    if (user.avatar_url) { const av = $("#avatar"); av.src = user.avatar_url; av.style.imageRendering = "auto"; }
+    widgets();
+    refresh();
+  } catch (e) {
+    data.main = data.main || []; data.wip = data.wip || [];
+    data.error = e;
+    refresh();
+    crash(e);
+  }
+}
+fetch("data/contrib.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(d => {
+  if (!d || !d.days || !d.days.length) return;
+  data.contrib = d; widgets(); refresh();
+}).catch(() => {});
+
+/* API e cópia salva falharam: aviso no estilo "parou de responder" */
+function crash(e) {
+  document.querySelector(".crash")?.remove();
+  const w = document.createElement("section");
+  w.className = "crash"; w.tabIndex = -1;
+  w.setAttribute("role", "alertdialog"); w.setAttribute("aria-labelledby", "crash-t"); w.setAttribute("aria-describedby", "crash-d");
+  w.innerHTML = `<div class="bar"><b id="crash-t">wabbe.exe</b><button type="button" class="term-x" data-x aria-label="${T.close}">×</button></div>
+    <div class="body"><span class="ico" aria-hidden="true">×</span>
+      <div><p id="crash-d"><b>${T.crashTitle}</b><br>${T.crashText}</p><p class="why">${esc(e.message)}</p></div></div>
+    <div class="foot"><button type="button" class="cbtn" data-retry><span class="k a" aria-hidden="true">A</span>${T.retry}</button><button type="button" class="cbtn" data-x><span class="k b" aria-hidden="true">B</span>OK</button></div>`;
+  document.body.appendChild(w);
+  w.style.left = Math.max(12, (innerWidth - w.offsetWidth) / 2) + "px";
+  w.style.top = Math.round(innerHeight * .26) + "px";
+  w.addEventListener("click", ev => {
+    if (ev.target.closest("[data-retry]")) { w.remove(); data.main = data.wip = null; data.error = null; refresh(); load(); }
+    else if (ev.target.closest("[data-x]")) w.remove();
+  });
+  w.addEventListener("keydown", ev => { if (ev.key === "Escape") { ev.stopPropagation(); w.remove(); } });
+  w.querySelector("[data-retry]").focus();
+  SFX.error();
+}
+
+/* ============ HUD: relógio, widgets, visitas ============ */
+(function clock() {
+  const fmt = new Intl.DateTimeFormat(LOCALE, { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" });
+  const tick = () => { $("#clock").textContent = fmt.format(new Date()); widgets(); };
+  tick(); setInterval(tick, 20000);
+})();
+function widgets() {
+  const mins = Math.max(0, Math.round((Date.now() - born) / 60000));
+  const n = data.main ? data.main.length + data.wip.length : "--";
+  const c = data.contrib ? data.contrib.total : "--";
+  const kb = list => list ? fmtSize(list.reduce((s, r) => s + (r.size || 0), 0)) : "--";
+  $("#sys-a").innerHTML = `REPOS: <b>${n}</b><br>COMMITS: <b>${c}</b><br>UPTIME: <b>${mins} min</b>${ICON_T}`;
+  $("#sys-b").innerHTML = `MC1: <b>${kb(data.main)}</b><br>MC2: <b>${kb(data.wip)}</b>${ICON_D}`;
+  $("#g-commits").textContent = c;
+}
+(function hits() {
+  let n = 1;
+  try { n = (parseInt(localStorage.getItem("hits") || "0", 10) || 0) + 1; localStorage.setItem("hits", n); } catch {}
+  $("#loc").textContent = `${T.loc} · ${T.visit(String(n).padStart(4, "0"))}`;
+})();
+
+/* ============ som (desligado por padrão, tudo gerado no navegador) ============ */
+const SFX = (() => {
+  let ac = null, on = false, last = 0;
+  try { on = localStorage.getItem("wabbe:snd") === "1"; } catch {}
+  const ctx = () => { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; };
+  const wake = () => { if (on) ctx(); };  // o áudio só nasce dentro de um gesto, senão o navegador bloqueia
+  addEventListener("pointerdown", wake, true); addEventListener("keydown", wake, true);
+  function tone(f, at, dur, type = "square", vol = .03, f2 = 0) {
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  function hiss(at, dur, vol, freq) {
+    const t = ac.currentTime + at, n = Math.floor(ac.sampleRate * dur), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 1.2;
+    g.gain.setValueAtTime(vol, t); g.gain.linearRampToValueAtTime(.0001, t + dur);
+    s.connect(f).connect(g).connect(ac.destination); s.start(t);
+  }
+  const ready = () => on && ac && ac.state !== "closed";
+  const S = {
+    get on() { return on; },
+    toggle() { on = !on; try { localStorage.setItem("wabbe:snd", on ? "1" : "0"); } catch {} if (on) { ctx(); S.click(); } return on; },
+    move() { const n = performance.now(); if (!ready() || n - last < 60) return; last = n; tone(1760, 0, .035, "square", .014); },
+    click() { if (!ready()) return; tone(660, 0, .05); tone(990, .05, .08); },
+    back() { if (!ready()) return; tone(990, 0, .05); tone(560, .05, .09); },
+    dial() {  // discada curta: tons DTMF, apito e chiado do handshake
+      if (!ready()) return;
+      [[697, 1209], [770, 1336], [852, 1477], [941, 1336]].forEach(([a, b], i) => { tone(a, i * .09, .07, "sine", .03); tone(b, i * .09, .07, "sine", .03); });
+      tone(2100, .42, .3, "sine", .025); hiss(.75, .55, .05, 1800); tone(1200, .75, .55, "square", .008, 2400);
+    },
+    error() { if (!ready()) return; tone(784, 0, .14, "triangle", .07); tone(523, .12, .32, "triangle", .07); },
+    chime() { if (!ready()) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .22, "triangle", .05)); }
+  };
+  return S;
+})();
+const paintSnd = () => { const b = $("#snd"); b.setAttribute("aria-pressed", SFX.on); $("#snd-t").textContent = SFX.on ? T.sndOn : T.sndOff; };
+paintSnd();
+
+/* ============ README em markdown mínimo e seguro (tags HTML são removidas) ============ */
+function inline(s) {
+  return esc(s)
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[\]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, (m, t, u) => { const url = safeUrl(u.replace(/&amp;/g, "&")); return url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${t}</a>` : t; })
+    .replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*\w])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>");
+}
+function md(src) {
+  src = src.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]*>/g, "").slice(0, 8000);
+  const out = []; let list = null, code = null;
+  const flush = () => { if (list) { out.push(`<ul>${list.join("")}</ul>`); list = null; } };
+  for (const line of src.split(/\r?\n/)) {
+    if (code) { if (/^\s*```/.test(line)) { out.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`); code = null; } else code.push(line); continue; }
+    if (/^\s*```/.test(line)) { flush(); code = []; continue; }
+    const h = line.match(/^(#{1,6})\s+(.*)/), li = line.match(/^\s*(?:[-*+]|\d+\.)\s+(.*)/);
+    if (h) { flush(); const n = Math.min(5, h[1].length + 2); out.push(`<h${n}>${inline(h[2])}</h${n}>`); }
+    else if (li) (list = list || []).push(`<li>${inline(li[1])}</li>`);
+    else if (!line.trim() || /^\s*(---|\*\*\*|___)\s*$/.test(line)) flush();
+    else { flush(); const t = inline(line.trim()); if (t.trim()) out.push(`<p>${t}</p>`); }
+  }
+  if (code) out.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`);
+  flush(); return out.join("");
+}
+const readmes = new Map();
+async function readme(repo) {
+  if (readmes.has(repo.name)) return readmes.get(repo.name);
+  let html = `<p>${T.noReadme}</p>`;
+  for (const f of ["README.md", "readme.md", "Readme.md"]) {
+    try {
+      const r = await fetch(`https://raw.githubusercontent.com/${repo.owner.login}/${repo.name}/HEAD/${f}`);
+      if (r.ok) { html = md(await r.text()) || html; break; }
+    } catch {}
+  }
+  readmes.set(repo.name, html);
+  return html;
+}
+
+/* =========================================================
+   PAINEL: carrossel de cards (início) e seções (lista de
+   orbes, hub do Sobre, livro de visitas). O endereço #seção
+   guarda onde você está, então o "voltar" do navegador funciona.
+   ========================================================= */
+const SECS = [
+  { id: "projetos", key: "projects", kind: "repos", src: "main" },
+  { id: "andamento", key: "wip", kind: "repos", src: "wip" },
+  { id: "sobre", key: "about", kind: "hub" },
+  { id: "contato", key: "contact", kind: "links" },
+  { id: "guestbook", key: "guest", kind: "guest" },
+  { id: "terminal", key: "term", kind: "term" }
+];
+const ALIAS = { projects: "projetos", wip: "andamento", about: "sobre", contact: "contato", livro: "guestbook" };
+let sel = 0, cur = null, item = 0, pending = null, fromHome = false;
+const home = $("#home"), secEl = $("#sec"), bladesEl = $("#blades");
+
+/* ---------- carrossel ---------- */
+const bladeArt = s => {
+  if (s.key === "projects") return Object.assign(document.createElement("span"), { innerHTML: ICON.pad }).firstChild;
+  if (s.key === "wip") return Object.assign(document.createElement("span"), { innerHTML: ICON.gears }).firstChild;
+  if (s.key === "about") return Object.assign(document.createElement("span"), { innerHTML: bitImg("", 160) }).firstChild;
+  return Object.assign(document.createElement("span"), { innerHTML: ICON[{ contact: "plug", guest: "book", term: "term" }[s.key]] }).firstChild;
+};
+const blades = SECS.map((s, i) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "blade"; b.dataset.i = i;
+  b.innerHTML = `<span class="tab"><i></i>${T.sec[s.key]}</span><span class="art"></span>`;
+  b.querySelector(".art").appendChild(bladeArt(s));
+  // sem seleção no hover: o carrossel anda e outro card passaria por baixo do mouse parado
+  b.addEventListener("click", () => { if (sel === i) open(i); else select(i); });
+  bladesEl.appendChild(b);
+  return b;
+});
+function layoutBlades() {
+  const W = home.clientWidth || innerWidth;
+  const bw = clamp(W * .27, 210, 360), bh = Math.round(bw * .94);
+  bladesEl.style.setProperty("--bw", bw + "px"); bladesEl.style.setProperty("--bh", bh + "px");
+  home.style.setProperty("--bh", bh + "px");
+  blades.forEach((b, i) => {
+    const d = i - sel;
+    let x, s, o, ry, br;
+    if (d === 0) { x = 0; s = 1; o = 1; ry = 12; br = 1; }
+    else if (d > 0) { x = bw * .9 + (d - 1) * bw * .8; s = .9; o = d > 4 ? 0 : 1; ry = 12; br = .93 - d * .035; }
+    else { x = -bw * .7; s = .7; o = 0; ry = 12; br = .5; }
+    b.style.setProperty("--x", x + "px"); b.style.setProperty("--s", s); b.style.setProperty("--o", o);
+    b.style.setProperty("--ry", ry + "deg"); b.style.setProperty("--br", br);
+    b.style.zIndex = 20 - Math.abs(d);
+    b.classList.toggle("sel", d === 0);
+    b.tabIndex = d === 0 ? 0 : -1;
+    b.setAttribute("aria-current", d === 0 ? "true" : "false");
+    b.style.pointerEvents = d < 0 ? "none" : "";
+  });
+  const s = SECS[sel], n = s.kind === "repos" ? (data[s.src] ? data[s.src].length : null) : 0;
+  $("#home-cap").innerHTML = `${esc(T.sec[s.key])}<small>${esc(T.cap[s.key](n))}</small>`;
+}
+function select(i, focus) {
+  i = (i + SECS.length) % SECS.length;
+  if (i === sel) return;
+  sel = i; layoutBlades(); SFX.move();
+  if (focus) blades[sel].focus({ preventScroll: true });
+}
+let dragging = false;
+(function swipe() {  // arrastar o carrossel no toque ou no mouse
+  let x0 = null;
+  bladesEl.addEventListener("pointerdown", e => { x0 = e.clientX; dragging = false; });
+  addEventListener("pointerup", e => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) { dragging = true; select(sel + (dx < 0 ? 1 : -1)); setTimeout(() => { dragging = false; }, 50); }
+  });
+  bladesEl.addEventListener("click", e => { if (dragging) { e.stopPropagation(); e.preventDefault(); } }, true);
+  let wheelT = 0;
+  home.addEventListener("wheel", e => {
+    if (Math.abs(e.deltaY) + Math.abs(e.deltaX) < 8) return;
+    e.preventDefault();
+    const now = performance.now(); if (now - wheelT < 220) return; wheelT = now;
+    select(sel + ((e.deltaY || e.deltaX) > 0 ? 1 : -1));
+  }, { passive: false });
+})();
+
+/* ---------- abrir e voltar ---------- */
+function open(i) {
+  const s = SECS[i];
+  SFX.click();
+  if (s.kind === "term") { TERM.open(); return; }
+  fromHome = !cur;
+  location.hash = s.id;
+}
+function back() {
+  if (!cur) return;
+  SFX.back();
+  if (fromHome) { fromHome = false; history.back(); }
+  else { history.pushState(null, "", location.pathname + location.search); route(); }
+}
+function route() {
+  const id = ALIAS[location.hash.slice(1)] || decodeURIComponent(location.hash.slice(1));
+  const i = SECS.findIndex(s => s.id === id && s.kind !== "term");
+  if (i < 0) {
+    cur = null; secEl.hidden = true; home.hidden = false; secEl.innerHTML = "";
+    layoutBlades(); blades[sel].focus({ preventScroll: true });
+    $("#p-a").textContent = T.pA; $("#p-b").textContent = T.pSite;
+  } else {
+    sel = i; cur = SECS[i]; item = pending ?? 0; pending = null;
+    home.hidden = true; secEl.hidden = false;
+    $("#p-a").textContent = T.pOpen; $("#p-b").textContent = T.pB;
+    renderSec(true);
+  }
+}
+addEventListener("hashchange", route);
+
+/* ---------- seções ---------- */
+function itemsOf(s) {
+  if (s.kind === "repos") return data[s.src];
+  if (s.kind === "links") {
+    const u = data.user;
+    const list = [
+      { name: "github/" + MAIN, url: "https://github.com/" + MAIN, icon: "branch", text: T.contactMain },
+      { name: "github/" + WIP, url: "https://github.com/" + WIP, icon: "branch", text: T.contactWip }];
+    const norm = s => s.toLowerCase().replace(/^https?:\/\/(www\.)?/, "").replace(/\/+$/, "");
+    if (u && safeUrl(u.blog) && !list.some(l => norm(l.url) === norm(u.blog))) list.push({ name: u.blog.replace(/^https?:\/\//, ""), url: u.blog, icon: "globe", text: T.contactBlog });
+    return list;
+  }
+  if (s.kind === "hub") return HUB;
+  return [];
+}
+const HUB = [
+  { k: "me", name: "wabbe", glyph: null },
+  { k: "py", name: "Python", glyph: ".py", lang: "Python" },
+  { k: "js", name: "JavaScript", glyph: ".js", lang: "JavaScript" },
+  { k: "tools", name: null, glyph: "C++", lang: "C++" },
+  { k: "web", name: "Web", glyph: "</>", lang: "HTML" },
+  { k: "java", name: "Java", glyph: ".java", lang: "Java" }
+];
+function renderSec(first) {
+  const s = cur;
+  if (!s) return;
+  if (s.kind === "guest") return renderGuest();
+  const list = itemsOf(s);
+  if (s.kind === "hub") return renderHub(first);
+  secEl.innerHTML = `<div class="list"><div class="items"><ul role="listbox" aria-label="${esc(T.sec[s.key])}"></ul></div><article class="detail" aria-live="polite"></article></div>`;
+  const ul = secEl.querySelector("ul");
+  if (!list) { ul.outerHTML = `<p class="state">${data.error ? esc(T.fail + data.error.message) : T.loading}</p>`; secEl.querySelector(".detail").hidden = true; return; }
+  if (!list.length) { ul.outerHTML = `<p class="state">${T.empty}</p>`; secEl.querySelector(".detail").hidden = true; return; }
+  item = clamp(item, 0, list.length - 1);
+  list.forEach((it, i) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "item"; b.setAttribute("role", "option");
+    b.innerHTML = `<span class="orb"></span><span class="lbl">${esc(it.name)}</span>`;
+    b.querySelector(".orb").appendChild(s.kind === "repos" ? repoIcon(it) : Object.assign(document.createElement("span"), { innerHTML: ICON[it.icon] }).firstChild);
+    b.addEventListener("click", () => { if (item === i) act(); else setItem(i, true); });
+    if (fine) b.addEventListener("pointerenter", () => { if (item !== i) setItem(i); });
+    li.appendChild(b); ul.appendChild(li);
+  });
+  setItem(item, first, true);
+}
+function setItem(i, focus, force) {
+  const list = itemsOf(cur);
+  if (!list || !list.length) return;
+  i = clamp(i, 0, list.length - 1);
+  if (i === item && !force) return;
+  if (!force) SFX.move();
+  item = i;
+  const btns = [...secEl.querySelectorAll(".item")];
+  btns.forEach((b, k) => { b.classList.toggle("sel", k === i); b.setAttribute("aria-selected", k === i); b.tabIndex = k === i ? 0 : -1; });
+  const ul = secEl.querySelector(".items ul"), box = secEl.querySelector(".items");
+  if (ul && innerWidth > 760 && innerHeight > 560) {  // a lista corre para manter o item escolhido no meio
+    requestAnimationFrame(() => {
+      const b = btns[i];
+      ul.style.transform = `translateY(${Math.round(box.clientHeight / 2 - (b.offsetTop + b.offsetHeight / 2))}px)`;
+    });
+  }
+  if (focus) btns[i].focus({ preventScroll: true });
+  detail(list[i]);
+}
+let readmeT = 0;
+function detail(it) {
+  const d = secEl.querySelector(".detail");
+  if (!d) return;
+  if (cur.kind === "links") {
+    d.innerHTML = `<h2>${esc(it.name)}</h2><p>${esc(it.text)}</p><p>${esc(T.contactText)}</p>
+      <div class="btns"><a class="cbtn" href="${esc(it.url)}" target="_blank" rel="noopener"><span class="k a" aria-hidden="true">A</span>${T.open}</a></div>`;
+    return;
+  }
+  const r = it, site = siteOf(r), color = LANG_COLORS[r.language] || "#9b99ab";
+  const topics = (r.topics || []).filter(t => t !== HIDE_TOPIC).slice(0, 6).map(t => `<span>${esc(t)}</span>`).join("");
+  d.innerHTML = `<h2>${esc(r.name)}</h2>
+    ${r.description ? `<p>${esc(r.description)}</p>` : `<p class="empty">${T.noDesc}</p>`}
+    <div class="meta">${r.language ? `<span><i class="dot" style="background:${color}"></i>${esc(r.language)}</span>` : ""}<span>${T.saved} ${fmtDate(r.pushed_at)}</span><span>${fmtSize(r.size || 0)}</span>${r.stargazers_count ? `<span>★ ${r.stargazers_count}</span>` : ""}</div>
+    ${topics ? `<div class="chips">${topics}</div>` : ""}
+    <div class="btns">${site ? `<a class="cbtn" href="${esc(site)}" target="_blank" rel="noopener"><span class="k a" aria-hidden="true">A</span>${T.openSite}</a>` : ""}<a class="cbtn" href="${esc(r.html_url)}" target="_blank" rel="noopener">${site ? "" : `<span class="k a" aria-hidden="true">A</span>`}${T.code}</a></div>
+    <div class="readme"><span class="label">README.TXT</span><div class="md"><p class="state" style="padding:0">${T.readmeLoading}</p></div></div>`;
+  clearTimeout(readmeT);
+  readmeT = setTimeout(async () => {  // espera um pouco: passar o cursor pela lista não dispara download
+    const html = await readme(r);
+    const box = d.querySelector(".md");
+    if (box && cur && itemsOf(cur)?.[item] === r) box.innerHTML = html;
+  }, readmes.has(r.name) ? 0 : 260);
+}
+function act() {  // botão A dentro de uma seção
+  if (!cur) return open(sel);
+  const a = secEl.querySelector(".detail .cbtn");
+  if (a) { SFX.click(); a.click(); }
+}
+
+/* ---------- Sobre: hub de orbes ligados por correntes ---------- */
+function renderHub(first) {
+  secEl.innerHTML = `<div class="list"><div class="hub"><svg class="chains" aria-hidden="true"></svg></div><article class="detail" aria-live="polite"></article></div>`;
+  const hub = secEl.querySelector(".hub");
+  HUB.forEach((n, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "node" + (i === 0 ? " center" : "");
+    b.innerHTML = `<span class="orb">${i === 0 ? bitImg("", 64) : `<span class="glyph">${esc(n.glyph)}</span>`}</span><span class="lbl">${esc(n.name || T.skillTools)}</span>`;
+    b.addEventListener("click", () => setNode(i, true));
+    if (fine) b.addEventListener("pointerenter", () => setNode(i));
+    hub.appendChild(b);
+  });
+  placeHub();
+  setNode(clamp(item, 0, HUB.length - 1), first, true);
+}
+function placeHub() {
+  const hub = secEl.querySelector(".hub");
+  if (!hub) return;
+  const W = hub.clientWidth, H = hub.clientHeight || 380, cx = W / 2, cy = H / 2, R = Math.min(W, H) * .38;
+  const ang = [null, -140, -30, 32, 92, 152].map(a => a === null ? null : a * Math.PI / 180);
+  const pts = ang.map(a => a === null ? [cx, cy] : [cx + Math.cos(a) * R * 1.08, cy + Math.sin(a) * R]);
+  [...hub.querySelectorAll(".node")].forEach((b, i) => { b.style.left = pts[i][0] + "px"; b.style.top = pts[i][1] + "px"; });
+  // correntes: elos ovais alternando de lado, do centro até cada orbe
+  let svg = "";
+  for (let i = 1; i < pts.length; i++) {
+    const [x1, y1] = pts[0], [x2, y2] = pts[i], len = Math.hypot(x2 - x1, y2 - y1), deg = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+    const n = Math.floor(len / 20);
+    for (let k = 1; k < n; k++) {
+      const t = k / n, x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t, flat = k % 2;
+      svg += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="13" ry="${flat ? 4 : 7}" transform="rotate(${deg.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="none" stroke="#111" stroke-width="7"/>`
+           + `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="13" ry="${flat ? 4 : 7}" transform="rotate(${deg.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="none" stroke="url(#chain)" stroke-width="4"/>`;
+    }
+  }
+  hub.querySelector(".chains").innerHTML = svg;
+}
+function setNode(i, focus, force) {
+  i = (i + HUB.length) % HUB.length;
+  if (i === item && !force) return;
+  if (!force) SFX.move();
+  item = i;
+  const nodes = [...secEl.querySelectorAll(".node")];
+  nodes.forEach((b, k) => { b.classList.toggle("sel", k === i); b.tabIndex = k === i ? 0 : -1; b.setAttribute("aria-pressed", k === i); });
+  if (focus) nodes[i].focus({ preventScroll: true });
+  const d = secEl.querySelector(".detail"), n = HUB[i];
+  if (i === 0) {
+    d.innerHTML = `<h2>${esc(T.aboutTitle)}</h2><p>${esc(T.intro)}</p><p>${esc(T.aboutText)}</p>${contribHTML()}<p class="credits">${esc(T.credits)}${data.when ? ` ${T.updated} ${data.when.toLocaleString(LOCALE)}.` : ""}</p>`;
+    d.querySelector(".contrib")?.classList.add("on");
+    return;
+  }
+  const repos = [...(data.main || []), ...(data.wip || [])].filter(r => r.language === n.lang || (n.k === "web" && ["HTML", "CSS", "TypeScript"].includes(r.language)));
+  d.innerHTML = `<h2>${esc(n.name || T.skillTools)}</h2><p>${esc(T.skills[n.k])}</p>
+    ${repos.length ? `<p>${esc(T.inLang(repos.length, n.name || n.lang))}</p><div class="chips">${repos.map(r => `<button type="button" data-repo="${esc(r.name)}">${esc(r.name)}</button>`).join("")}</div>` : ""}`;
+  d.querySelectorAll("[data-repo]").forEach(b => b.addEventListener("click", () => openRepo(b.dataset.repo)));
+}
+function contribHTML() {
+  const d = data.contrib;
+  if (!d) return "";
+  const pad = new Date(d.days[0][0] + "T00:00:00Z").getUTCDay();  // a 1ª coluna começa no domingo
+  const cells = [...Array(pad).fill(-1), ...d.days.map(x => x[1])];
+  return `<div class="contrib"><div class="label"><span>${esc(T.contrib(d.total))}</span><span class="legend" aria-hidden="true">-<i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>+</span></div>
+    <div class="grid" role="img" aria-label="${esc(T.contribAria(d.total))}">${cells.map(l => `<i class="${l < 0 ? "pad" : "l" + l}"></i>`).join("")}</div></div>`;
+}
+
+/* ---------- livro de visitas (giscus carrega na primeira visita à seção) ---------- */
+let giscusEl = null;
+function renderGuest() {
+  if (!giscusEl) {
+    giscusEl = document.createElement("div");
+    giscusEl.className = "giscus";
+    const s = document.createElement("script");
+    s.src = "https://giscus.app/client.js"; s.async = true; s.crossOrigin = "anonymous";
+    Object.assign(s.dataset, {
+      repo: "sudo-apt-wabbe/sudo-apt-wabbe.github.io", repoId: "R_kgDOWQJBpw", category: "Announcements", categoryId: "DIC_kwDOWQJBp84DNRLd",
+      mapping: "specific", term: "guestbook", strict: "0", reactionsEnabled: "1", emitMetadata: "0",
+      inputPosition: "top", theme: "transparent_dark", lang: LANG === "pt" ? "pt" : "en", loading: "lazy"
+    });
+    giscusEl._script = s;
+  }
+  secEl.innerHTML = `<div class="guest"><article class="detail"><h2>${esc(T.sec.guest)}</h2><p>${esc(T.guestText)}</p></article></div>`;
+  secEl.querySelector(".detail").appendChild(giscusEl);  // o mesmo elemento volta, sem recarregar o iframe
+  if (giscusEl._script) { giscusEl.after(giscusEl._script); giscusEl._script = null; }
+}
+
+function refresh() {  // dados chegaram: atualiza o que estiver na tela
+  layoutBlades();
+  if (cur) renderSec();
+}
+function openRepo(name) {
+  const q = (name || "").toLowerCase();
+  for (const [k, src] of [[0, "main"], [1, "wip"]]) {
+    const i = (data[src] || []).findIndex(r => r.name.toLowerCase() === q);
+    if (i >= 0) {
+      if (cur === SECS[k]) { setItem(i, true); return true; }
+      pending = i; fromHome = !cur; location.hash = SECS[k].id; return true;
+    }
+  }
+  return false;
+}
+
+/* ---------- controles: teclado, botões da tela e controle de verdade ---------- */
+function press(k) {
+  if (document.querySelector(".crash")) return;
+  if (k === "x") { SFX.click(); TERM.toggle(); return; }
+  if (k === "y") { SFX.toggle(); paintSnd(); return; }
+  if (!cur) {
+    if (k === "left" || k === "up") select(sel - 1, true);
+    else if (k === "right" || k === "down") select(sel + 1, true);
+    else if (k === "a") open(sel);
+    else if (k === "b") { SFX.back(); location.href = "./"; }
+    return;
+  }
+  if (k === "b") return back();
+  if (k === "a") return act();
+  const step = k === "left" || k === "up" ? -1 : k === "right" || k === "down" ? 1 : 0;
+  if (!step) return;
+  if (cur.kind === "hub") setNode(item + step, true);
+  else if (cur.kind !== "guest") setItem(item + step, true);
+}
+document.querySelectorAll("[data-press]").forEach(b => b.addEventListener("click", () => press(b.dataset.press)));
+$("#snd").addEventListener("click", () => press("y"));
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if (t.closest?.("input, textarea, [contenteditable], .term")) return;
+  if (e.code === "Backquote" || e.key === "~" || e.key === "`" || (e.key === "Dead" && e.code === "Quote")) { e.preventDefault(); press("x"); return; }
+  const inDetail = t.closest?.(".detail");
+  const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", Escape: "b", Backspace: "b" };
+  if (map[e.key] && !(inDetail && e.key.startsWith("Arrow"))) { e.preventDefault(); press(map[e.key]); return; }
+  if (e.key === "Enter" && t.matches?.(".blade, .item, body")) { e.preventDefault(); press("a"); }
+});
+(function gamepad() {
+  const held = {};
+  let on = false;
+  function poll(now) {
+    const gp = [...(navigator.getGamepads?.() || [])].find(Boolean);
+    if (!gp) { on = false; return; }
+    const b = i => gp.buttons[i]?.pressed, ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
+    const st = { up: b(12) || ay < -.6, down: b(13) || ay > .6, left: b(14) || ax < -.6, right: b(15) || ax > .6, a: b(0), b: b(1), x: b(2), y: b(3) };
+    for (const k in st) {
+      if (!st[k]) { held[k] = null; continue; }
+      const h = held[k];
+      if (!h) { held[k] = { t: now, r: 0 }; press(k); }
+      else if (["up", "down", "left", "right"].includes(k) && now - h.t > 380 + h.r * 120) { h.r++; press(k); }
+    }
+    requestAnimationFrame(poll);
+  }
+  addEventListener("gamepadconnected", () => { if (!on) { on = true; requestAnimationFrame(poll); } });
+})();
+let rt;
+addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { layoutBlades(); if (cur?.kind === "hub") placeHub(); else if (cur) setItem(item, false, true); }, 120); });
+
+/* ---------- animação: globo de arame e o objeto selecionado girando ---------- */
+(function animate() {
+  const cv = $("#globe"), g = cv.getContext("2d");
+  let W = 0;
+  const size = () => { W = cv.clientWidth; const dpr = Math.min(2, devicePixelRatio || 1); cv.width = cv.height = W * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size(); addEventListener("resize", size);
+  function globe(t) {
+    g.clearRect(0, 0, W, W);
+    const R = W * .46, c = W / 2, rot = t * .00006, tilt = .42, ct = Math.cos(tilt), st = Math.sin(tilt);
+    const P = (lat, lon) => {
+      const x = Math.cos(lat) * Math.sin(lon + rot), y = Math.sin(lat), z = Math.cos(lat) * Math.cos(lon + rot);
+      return [c + x * R, c - (y * ct - z * st) * R, y * st + z * ct];
+    };
+    g.lineWidth = 1;
+    const line = pts => { for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; g.strokeStyle = `rgba(220,222,235,${(a[2] + b[2]) / 2 > 0 ? .13 : .04})`; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); } };
+    for (let lon = 0; lon < 12; lon++) line(Array.from({ length: 33 }, (_, i) => P(-Math.PI / 2 + i * Math.PI / 32, lon * Math.PI / 6)));
+    for (let lat = -4; lat <= 4; lat++) line(Array.from({ length: 49 }, (_, i) => P(lat * Math.PI / 10, i * Math.PI / 24)));
+  }
+  let last = 0;
+  function frame(now) {
+    if (!document.hidden) {
+      const dt = last ? (now - last) / 1000 : 0;
+      const spin = !cur ? blades[sel].querySelector("canvas") : secEl.querySelector(".item.sel canvas");
+      if (spin) { spin._ry += dt * 1.6; spin._paint(); }
+    }
+    last = now;
+    requestAnimationFrame(frame);
+  }
+  if (!reduceMotion) requestAnimationFrame(frame);
+})();
+
+/* =========================================================
+   TERMINAL (tecla ~ ou botão X)
+   ========================================================= */
+const TERM = (() => {
+  const term = document.createElement("div");
+  term.className = "term"; term.hidden = true;
+  term.setAttribute("role", "dialog"); term.setAttribute("aria-label", "Terminal");
+  term.innerHTML = `<div class="term-bar"><span>wabbe@sh: ~</span><button type="button" class="term-x" aria-label="${T.close}">×</button></div>
+    <div class="term-out" aria-live="polite"></div>
+    <form class="term-in"><span class="ps" aria-hidden="true">wabbe@sh:~$</span><input type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${T.openTerm}"></form>`;
+  document.body.appendChild(term);
+  const out = term.querySelector(".term-out"), input = term.querySelector("input");
+  const print = (html, cls = "") => { const d = document.createElement("div"); if (cls) d.className = cls; d.innerHTML = html; out.appendChild(d); out.scrollTop = out.scrollHeight; return d; };
+  let opener = null, greeted = false;
+  function openT() {
+    opener = document.activeElement; term.hidden = false;
+    if (!greeted) { print(`${bitImg("", 48)}<span>${esc(T.term.welcome)}</span>`, "bit-row dim"); greeted = true; }
+    input.value = ""; input.focus();
+    setTimeout(() => { input.value = ""; }, 0);  // a tecla ~ não entra no campo
+  }
+  function closeT() { term.hidden = true; if (opener && opener.focus && opener !== document.body && document.contains(opener)) opener.focus(); }
+  const hist = []; let hi = 0;
+  const CMDS = ["help", "ls", "open", "cd", "whoami", "neofetch", "github", "sudo apt install wabbe", "bit", "clear", "exit", "lain"];
+  const all = () => [...(data.main || []), ...(data.wip || [])];
+  const repoLine = r => `<button type="button" data-open="${esc(r.name)}">${esc(r.name)}</button> <span class="dim">${esc(r.language || "-")} · ${fmtDate(r.pushed_at)}</span>`;
+  function neofetch() {
+    const art = ["      /\\", "     /  \\", "    / /\\ \\", "   / /  \\ \\", "  /_/____\\_\\", "  \\ \\    / /", "   \\ \\  / /", "    \\ \\/ /", "     \\  /", "      \\/"];
+    const k = s => `<span class="acc">${s}</span>`;
+    const info = [`${k("wabbe")}@${k("sh")}`, "-----------", `${k("OS")}: wabbe.sh 2026.12`, `${k("Shell")}: VT323`,
+      `${k("Uptime")}: ${Math.max(1, Math.round((Date.now() - born) / 60000))} min`, `${k("Langs")}: Python, JavaScript, Java`,
+      `${k("Repos")}: ${(data.main || []).length} + ${(data.wip || []).length}`, `${k("Commits")}: ${data.contrib ? data.contrib.total : "--"}`,
+      `${k("Theme")}: dashboard cromado`, `${k("Locale")}: ${LOCALE}`];
+    print(art.map((l, i) => `<span style="color:#a99bff">${esc(l.padEnd(16))}</span>${info[i] || ""}`).join("\n"));
+  }
+  function apt() {
+    const seq = [...T.term.apt.slice(0, 4), null, ...T.term.apt.slice(4)];
+    let i = 0; input.disabled = true;
+    const next = () => {
+      if (i >= seq.length) { input.disabled = false; input.focus(); return; }
+      const line = seq[i++];
+      if (line !== null) { print(esc(line), i === seq.length ? "acc" : ""); setTimeout(next, 160); return; }
+      const bar = print("", "dim"); let p = 0;
+      const fill = () => { p += 10; bar.textContent = `[${"#".repeat(p / 5).padEnd(20, ".")}] ${p}%`; if (p < 100) setTimeout(fill, 70); else setTimeout(next, 160); };
+      fill();
+    };
+    next();
+  }
+  function run(raw) {
+    const cmd = raw.trim(); if (!cmd) return;
+    print(`<span class="acc">wabbe@sh:~$</span> ${esc(cmd)}`);
+    hist.push(cmd); hi = hist.length;
+    const [c, ...rest] = cmd.split(/\s+/), arg = rest.join(" ").toLowerCase();
+    switch (c.toLowerCase()) {
+      case "help": print(T.term.help.map(([a, b]) => `<span class="acc">${esc(a.padEnd(30))}</span>${esc(b)}`).join("\n")); break;
+      case "ls": case "dir": {
+        if (!data.main) { print(esc(T.term.loading), "dim"); break; }
+        const onlyWip = /^(andamento|wip|em|in|progress)/.test(arg), onlyMain = /^(prontos|finished|ready)/.test(arg);
+        if (!onlyWip) print(`<span class="dim">-- MC1 · ${esc(T.term.ready)}</span>\n` + data.main.map(repoLine).join("\n"));
+        if (!onlyMain) print(`<span class="dim">-- MC2 · ${esc(T.term.wip)}</span>\n` + data.wip.map(repoLine).join("\n"));
+        break;
+      }
+      case "open": case "start": {
+        const list = all(), exact = list.find(r => r.name.toLowerCase() === arg), pre = list.filter(r => r.name.toLowerCase().startsWith(arg));
+        const r = arg && (exact || (pre.length === 1 ? pre[0] : null));
+        if (!r) { print(esc(T.term.noRepo + (arg || "?")), "err"); break; }
+        print(esc(`${T.term.opening}${r.name}…`), "dim"); openRepo(r.name); SFX.dial(); break;
+      }
+      case "cd": {
+        const a = arg.replace(/^[#.\/]+|\/$/g, "");
+        if (a === "~" || a === "" || a === "..") { if (cur) back(); break; }
+        const id = ALIAS[a] || a, i = SECS.findIndex(s => s.id === id && s.kind !== "term");
+        if (i < 0) { print(esc(`cd: ${arg}`), "err"); break; }
+        fromHome = !cur; location.hash = SECS[i].id; break;
+      }
+      case "whoami": print(esc(T.intro)); break;
+      case "neofetch": neofetch(); break;
+      case "github": window.open("https://github.com/" + MAIN, "_blank", "noopener"); break;
+      case "sudo": if (/^apt(-get)? install wabbe$/.test(arg)) apt(); else print(esc(`sudo: ${T.term.notFound}${arg}`), "err"); break;
+      case "clear": case "cls": out.innerHTML = ""; break;
+      case "exit": closeT(); break;
+      case "lain": LAIN(); break;
+      case "bit": print(`${bitImg("", 80)}<span>${esc(T.term.bit)}</span>`, "bit-row acc"); break;
+      default: print(esc(T.term.notFound + c), "err");
+    }
+  }
+  term.querySelector("form").addEventListener("submit", e => { e.preventDefault(); const v = input.value; input.value = ""; run(v); });
+  input.addEventListener("keydown", e => {
+    if (e.key === "ArrowUp") { if (hi > 0) input.value = hist[--hi]; e.preventDefault(); }
+    else if (e.key === "ArrowDown") { hi = Math.min(hist.length, hi + 1); input.value = hist[hi] || ""; e.preventDefault(); }
+    else if (e.key === "Escape" || e.code === "Backquote") { e.preventDefault(); closeT(); }
+    else if (e.key === "Tab") {
+      e.preventDefault();
+      const v = input.value, m = v.match(/^(open|start)\s+(\S*)$/i);
+      const opts = m ? all().map(r => r.name).filter(n => n.toLowerCase().startsWith(m[2].toLowerCase())) : CMDS.filter(c => v && c.startsWith(v.toLowerCase()));
+      if (opts.length === 1) input.value = m ? `${m[1]} ${opts[0]}` : opts[0] + (opts[0].includes(" ") ? "" : " ");
+      else if (opts.length) print(esc(opts.join("  ")), "dim");
+    }
+  });
+  out.addEventListener("click", e => { const b = e.target.closest("[data-open]"); if (b) openRepo(b.dataset.open); });
+  term.querySelector(".term-x").addEventListener("click", closeT);
+  return { open: () => { if (term.hidden) openT(); }, toggle: () => term.hidden ? openT() : closeT(), print: (t, c) => print(esc(t), c), html: (h, c) => print(h, c) };
+})();
+
+/* ============ código Konami: modo Lain ============ */
+function LAIN() {
+  const on = document.documentElement.classList.toggle("lain");
+  if (on) { SFX.chime(); TERM.open(); TERM.html(`${bitImg("", 80)}<span>${esc(T.term.lain)}</span>`, "bit-row acc"); }
+}
+(function konami() {
+  const K = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+  let kp = 0;
+  document.addEventListener("keydown", e => {
+    if (e.target.closest?.("input, textarea, [contenteditable]")) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (k === K[kp]) kp++; else kp = k === "ArrowUp" ? (kp >= 2 ? 2 : 1) : 0;
+    if (kp === K.length) { kp = 0; LAIN(); }
+  }, true);
+})();
+
+/* ============ começa ============ */
+layoutBlades();
+route();
+load();
+</script>
+</body>
+</html>
