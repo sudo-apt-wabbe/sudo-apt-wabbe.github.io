@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#000000">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@200;400;600;800&family=Manrope:wght@400;500;700&family=VT323&display=swap" rel="stylesheet">
 <style>
 /* =========================================================
    wabbe.sh
@@ -75,6 +75,23 @@ img { display: block; max-width: 100%; }
   background: linear-gradient(180deg, #ffffff 20%, #d8d2ff 60%, #8c7cff 100%); -webkit-background-clip: text; background-clip: text; }
 .wordmark::before { content: attr(data-text); position: absolute; left: 0; top: 0; z-index: 0; color: var(--boot);
   filter: blur(28px); opacity: .95; transform: translateY(10%) scaleY(1.2); }
+/* contraste de peso (pesada x fina) e estrela de 4 pontas, do pôster WIRED boy */
+.thin { font-weight: 200; }
+.star { display: inline-block; width: .3em; height: .78em; fill: currentColor; vertical-align: -0.04em; margin: 0 .04em; }
+.wordmark .sub { display: block; margin: .06em 0 0 3em; font-size: .52em; font-weight: 200; letter-spacing: -0.03em;
+  color: var(--text); background: none; -webkit-background-clip: border-box; background-clip: border-box; }
+.wordmark .star { color: var(--boot-soft); filter: drop-shadow(0 0 10px rgba(169,155,255,.85)); }
+.wordmark .cap { display: block; margin-top: 8px; font: italic 400 13px/1 var(--body); letter-spacing: 0; color: var(--muted); }
+.wordmark > .cap { padding-left: .2em; }
+.wordmark .sub .cap { padding-left: .5em; }
+.nav .mark .star { color: var(--boot-soft); }
+/* microtexto nos cantos */
+.micro { position: absolute; z-index: 2; font: 700 9.5px/1.4 var(--body); letter-spacing: .16em; text-transform: uppercase;
+  color: rgba(236,235,243,.5); }
+.micro.tl { top: 3%; left: 0; }
+.micro.br { bottom: 13%; right: 0; text-align: right; }
+.barcode { display: block; width: 96px; height: 18px; margin: 0 0 5px auto;
+  background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 3px, currentColor 3px 5px, transparent 5px 6px, currentColor 6px 7px, transparent 7px 10px); }
 @keyframes focus { from { filter: blur(26px); opacity: 0; letter-spacing: .04em; } 60% { opacity: 1; } }
 
 .intro { margin: 26px 0 0; max-width: 44ch; font-size: 18px; color: #c9c7d6; animation: rise .9s .5s both; }
@@ -266,11 +283,14 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 48px; }
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <path id="star" d="M20 0C21.6 38 23 46.5 40 50 23 53.5 21.6 62 20 100 18.4 62 17 53.5 0 50 17 46.5 18.4 38 20 0Z"/>
+</defs></svg>
 
 <!-- =================== HERO =================== -->
 <header class="hero" id="top">
   <nav class="nav wrap" aria-label="Seções">
-    <a class="mark" href="#top">wabbe.sh</a>
+    <a class="mark" href="#top" aria-label="wabbe.sh">wabbe<svg class="star" viewBox="0 0 40 100" aria-hidden="true"><use href="#star"/></svg>sh</a>
     <ul>
       <li><a href="#projetos" data-i18n="navProjects">Projetos</a></li>
       <li><a href="#sobre" data-i18n="navAbout">Sobre</a></li>
@@ -281,7 +301,7 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 48px; }
   <div class="hero-body wrap">
     <div>
       <p class="prompt">~$ sudo apt install wabbe</p>
-      <h1 class="wordmark" data-text="wabbe"><span>wabbe</span></h1>
+      <h1 class="wordmark" data-text="wabbe" aria-label="wabbe.sh"><span>wabbe</span><small class="cap" aria-hidden="true" data-i18n="capA">no presente</small><span class="sub" aria-hidden="true"><svg class="star" viewBox="0 0 40 100"><use href="#star"/></svg>sh<small class="cap" data-i18n="capB">neste instante</small></span></h1>
       <p class="intro" data-i18n="heroIntro">Estudante de desenvolvimento de sistemas em São Gonçalo, RJ. Faço jogos, ferramentas pro Windows e sites, quase sempre em Python e JavaScript.</p>
       <div class="actions">
         <a class="chrome-btn" href="#projetos"><span class="orb" aria-hidden="true">▶</span><span data-i18n="ctaProjects">Ver projetos</span></a>
@@ -291,7 +311,9 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 48px; }
     <figure class="stage" aria-hidden="true">
       <div class="eclipse"></div>
       <canvas id="crystal" width="168" height="168"></canvas>
-      <figcaption>SAVE ICON · wabbe.sh</figcaption>
+      <span class="micro tl">SCPH-50001<br>PlayStation 2</span>
+      <span class="micro br"><i class="barcode"></i>Tech library · São Gonçalo, RJ<br>8MB · MagicGate</span>
+      <figcaption>SAVE ICON <svg class="star" viewBox="0 0 40 100"><use href="#star"/></svg> wabbe.sh</figcaption>
     </figure>
   </div>
 
@@ -307,7 +329,7 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 48px; }
     <div class="ghost-word" aria-hidden="true">SAVE</div><div class="ghost-blob" aria-hidden="true"></div>
     <div class="wrap about-grid">
       <div>
-        <h2 id="about-title" data-i18n="aboutTitle">Cresci salvando jogo em memory card. Hoje eu salvo código.</h2>
+        <h2 id="about-title"><span data-i18n="aboutTitleA">Cresci salvando jogo em memory card.</span> <span class="thin" data-i18n="aboutTitleB">Hoje eu salvo código.</span></h2>
         <p data-i18n="aboutText">Estudo desenvolvimento de sistemas no SENAI e gosto de fazer as coisas que eu queria ter quando era criança: um RPG de terminal sobre o meu bairro, um campo minado com professora de anime, um programa que deixa a área de trabalho limpa.</p>
         <dl class="specs">
           <div><dt data-i18n="specLang">Linguagens</dt><dd data-i18n="specLangV">Python, JavaScript, Java (começando)</dd></div>
@@ -329,7 +351,7 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 48px; }
     <div class="wrap">
       <div class="proj-head">
         <div>
-          <h2 id="proj-title">Memory card</h2>
+          <h2 id="proj-title">Memory <span class="thin">card</span></h2>
           <p data-i18n="projText">Tudo aqui vem direto do GitHub. Passe o mouse num save pra girar o ícone.</p>
         </div>
         <div class="meter" aria-live="polite">
@@ -415,7 +437,8 @@ const T = {
     navProjects: "Projetos", navAbout: "Sobre", navContact: "Contato",
     heroIntro: "Estudante de desenvolvimento de sistemas em São Gonçalo, RJ. Faço jogos, ferramentas pro Windows e sites, quase sempre em Python e JavaScript.",
     ctaProjects: "Ver projetos", ctaGithub: "Abrir GitHub", localTime: "Agora em São Gonçalo", scroll: "Descer",
-    aboutTitle: "Cresci salvando jogo em memory card. Hoje eu salvo código.",
+    capA: "no presente", capB: "neste instante",
+    aboutTitleA: "Cresci salvando jogo em memory card.", aboutTitleB: "Hoje eu salvo código.",
     aboutText: "Estudo desenvolvimento de sistemas no SENAI e gosto de fazer as coisas que eu queria ter quando era criança: um RPG de terminal sobre o meu bairro, um campo minado com professora de anime, um programa que deixa a área de trabalho limpa.",
     specLang: "Linguagens", specLangV: "Python, JavaScript, Java (começando)", specOther: "Também uso",
     figCaption: "PlayStation 2, 2000. Foto de", publicDomain: "domínio público",
@@ -437,7 +460,8 @@ const T = {
     navProjects: "Projects", navAbout: "About", navContact: "Contact",
     heroIntro: "Systems development student from São Gonçalo, Brazil. I make games, Windows tools and websites, mostly in Python and JavaScript.",
     ctaProjects: "See projects", ctaGithub: "Open GitHub", localTime: "Right now in São Gonçalo", scroll: "Scroll down",
-    aboutTitle: "I grew up saving games on a memory card. Now I save code.",
+    capA: "in the present", capB: "right now",
+    aboutTitleA: "I grew up saving games on a memory card.", aboutTitleB: "Now I save code.",
     aboutText: "I study systems development at SENAI and like building the things I wanted as a kid: a terminal RPG about my neighborhood, minesweeper with an anime teacher, a program that keeps the desktop clean.",
     specLang: "Languages", specLangV: "Python, JavaScript, Java (learning)", specOther: "Also use",
     figCaption: "PlayStation 2, 2000. Photo by", publicDomain: "public domain",
