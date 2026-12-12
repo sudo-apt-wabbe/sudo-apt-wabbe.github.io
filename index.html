@@ -471,6 +471,59 @@ html { overflow-x: clip; }  /* faixas inclinadas não alargam a tela no celular 
   100% { clip-path: inset(0); opacity: 0; }
 }
 .saves.crt-in { animation: crtin .5s ease-out; }
+
+/* =========================================================
+   EXTRAS: contribuições em LCD, som, modo Lain (Konami),
+   erro estilo Windows e livro de visitas
+   ========================================================= */
+.contrib { margin-top: 28px; max-width: 520px; padding: 14px 16px 16px; border-radius: 14px; background: #06070d;
+  border: 1px solid rgba(143,243,255,.18); box-shadow: inset 0 0 24px rgba(143,243,255,.06), 0 18px 40px rgba(14,13,20,.25); }
+.contrib .label { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  font: 21px/1 var(--lcd-font); color: var(--lcd); text-shadow: 0 0 8px rgba(143,243,255,.45); }
+.contrib .legend { display: flex; align-items: center; gap: 3px; font-size: 17px; color: rgba(143,243,255,.6); }
+.contrib .legend i { width: 9px; height: 9px; border-radius: 1px; }
+.contrib .grid { margin-top: 12px; display: grid; grid-template-rows: repeat(7, auto); grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; }
+.contrib .grid i { aspect-ratio: 1; border-radius: 1px; }
+.contrib i.l0 { background: rgba(143,243,255,.08); }
+.contrib i.l1 { background: rgba(143,243,255,.3); }
+.contrib i.l2 { background: rgba(143,243,255,.52); }
+.contrib i.l3 { background: rgba(143,243,255,.76); box-shadow: 0 0 4px rgba(143,243,255,.4); }
+.contrib i.l4 { background: var(--lcd); box-shadow: 0 0 6px rgba(143,243,255,.75); }
+.contrib .grid i.pad { background: none; box-shadow: none; }
+.motion .contrib .grid i { transition: opacity .3s calc(var(--c, 0) * 14ms); }
+.motion .contrib:not(.on) .grid i { opacity: 0; }
+
+.snd { display: block; padding: 6px 12px; border: 0; border-radius: 99px; background: none; cursor: pointer;
+  font: 18px/1.05 var(--lcd-font); letter-spacing: .04em; color: var(--muted); }
+.snd:hover { color: #fff; background: rgba(255,255,255,.07); }
+.snd[aria-pressed="true"] { color: var(--lcd); text-shadow: 0 0 8px rgba(143,243,255,.6); }
+@media (max-width: 860px) { .snd { padding: 6px 8px; font-size: 16px; } }
+@media (max-width: 640px) { .contrib .grid { gap: 1px; } .contrib { padding: 12px; } }
+
+/* modo Lain: o filtro no <html> não quebra os elementos fixos */
+html.lain { filter: grayscale(1) contrast(1.15); }
+
+.crash { width: min(420px, calc(100vw - 24px)); z-index: 10001; }
+.crash .win-bar { cursor: default; background: linear-gradient(180deg, #ff7a8c, #d8203c 55%, #8a0f22); }
+.crash-body { display: flex; gap: 16px; align-items: flex-start; }
+.crash-body p { margin: 0; }
+.crash-ico { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 800 24px/1 var(--body); color: #fff;
+  background: radial-gradient(circle at 35% 30%, #ff9aa8, #e0243f 55%, #8a0f22); box-shadow: 0 2px 10px rgba(224,36,63,.5), inset 0 1px 0 rgba(255,255,255,.5); }
+.crash-why { margin-top: 8px !important; font: 17px var(--lcd-font); color: var(--muted); }
+.crash-btns { display: flex; justify-content: flex-end; gap: 8px; padding: 0 20px 18px; }
+.xp-btn { min-width: 96px; padding: 7px 16px; border-radius: 99px; border: 0; cursor: pointer; font: 700 14px var(--body); color: #1a1a24;
+  background: var(--chrome); box-shadow: inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0,0,0,.25); }
+.xp-btn:hover { filter: brightness(1.08); }
+.xp-btn:focus-visible { outline: 2px solid var(--lcd); outline-offset: 2px; }
+
+.guest { position: relative; padding: 0 0 clamp(80px, 10vw, 130px); }
+.guest-win { max-width: 860px; border-radius: 14px; overflow: hidden; background: rgba(10,10,20,.6);
+  border: 1px solid rgba(169,155,255,.3); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 30px 80px rgba(0,0,0,.45); }
+.guest .win-bar { cursor: default; touch-action: auto; }
+.guest-body { padding: clamp(20px, 3vw, 32px); }
+.guest h2 { margin: 0; font: 600 clamp(28px, 3.6vw, 44px)/1.05 var(--display); letter-spacing: -0.04em; }
+.guest-body > p { margin: 12px 0 24px; color: var(--muted); max-width: 52ch; }
+.giscus { min-height: 120px; }
 @keyframes crtin { from { clip-path: inset(48% 0 48% 0); filter: brightness(2.2); } to { clip-path: inset(0); filter: none; } }
 </style>
 </head>
@@ -496,6 +549,7 @@ html { overflow-x: clip; }  /* faixas inclinadas não alargam a tela no celular 
       <li><a href="#projetos" data-i18n="navProjects">Projetos</a></li>
       <li><a href="#sobre" data-i18n="navAbout">Sobre</a></li>
       <li><a href="#contato" data-i18n="navContact">Contato</a></li>
+      <li><button type="button" class="snd" id="snd" aria-pressed="false">SOM OFF</button></li>
     </ul>
   </nav>
 
@@ -539,6 +593,10 @@ html { overflow-x: clip; }  /* faixas inclinadas não alargam a tela no celular 
           <div><dt>Web</dt><dd>HTML, CSS, React, Django REST</dd></div>
           <div><dt data-i18n="specOther">Também uso</dt><dd>C++, Git, VS Code</dd></div>
         </dl>
+        <div class="contrib" id="contrib" hidden>
+          <div class="label"><span id="contrib-label">--</span><span class="legend" aria-hidden="true">-<i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>+</span></div>
+          <div class="grid" id="contrib-grid" role="img"></div>
+        </div>
       </div>
       <figure class="figure" id="ps2-fig">
         <div class="photo">
@@ -603,6 +661,20 @@ html { overflow-x: clip; }  /* faixas inclinadas não alargam a tela no celular 
       </div>
     </div>
   </section>
+
+  <!-- =================== LIVRO DE VISITAS =================== -->
+  <section class="guest" id="guestbook" aria-labelledby="guest-title">
+    <div class="wrap">
+      <div class="guest-win">
+        <div class="win-bar"><svg class="star" viewBox="0 0 40 100" aria-hidden="true"><use href="#star"/></svg><b>guestbook.exe</b></div>
+        <div class="guest-body">
+          <h2 id="guest-title" data-i18n="guestTitle">Livro de visitas</h2>
+          <p data-i18n="guestText">Deixa um recado. Os comentários ficam no GitHub Discussions, então precisa entrar com uma conta do GitHub.</p>
+          <div class="giscus"></div>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
 
 <!-- =================== RODAPÉ =================== -->
@@ -645,10 +717,15 @@ const T = {
     capA: "no presente", capB: "neste instante", dragHint: "arraste o cristal",
     load: "Carregar", openTerm: "abrir terminal (tecla ~)", readmeLoading: "Lendo README…", noReadme: "Esse save não tem README.",
     winMin: "Minimizar", winClose: "Fechar",
+    sndOn: "SOM ON", sndOff: "SOM OFF", sndLabel: "Ligar ou desligar o som",
+    contrib: n => `${n} contribuições em 12 meses`, contribAria: n => `Gráfico de contribuições no GitHub: ${n} nos últimos 12 meses`,
+    crashTitle: "wabbe.exe parou de responder.", crashText: "O GitHub limitou as consultas deste IP e a cópia salva também não carregou. Tenta de novo daqui a pouco.",
+    retry: "Tentar de novo",
+    guestTitle: "Livro de visitas", guestText: "Deixa um recado. Os comentários ficam no GitHub Discussions, então precisa entrar com uma conta do GitHub.",
     term: {
       welcome: "wabbe.sh terminal v2026.12 · digite help e aperte Enter",
       help: [["help", "mostra esta lista"], ["ls [prontos|andamento]", "lista os projetos"], ["open <projeto>", "abre o save numa janela"],
-        ["cd <projetos|sobre|contato>", "vai até a seção"], ["whoami", "quem é o wabbe"], ["neofetch", "informações do sistema"],
+        ["cd <projetos|sobre|contato|guestbook>", "vai até a seção"], ["whoami", "quem é o wabbe"], ["neofetch", "informações do sistema"],
         ["github", "abre o meu GitHub"], ["sudo apt install wabbe", "instala o wabbe"], ["clear", "limpa a tela"], ["exit", "fecha o terminal"]],
       notFound: "comando não encontrado: ", noRepo: "projeto não encontrado: ", opening: "abrindo ", loading: "o memory card ainda está carregando…",
       ready: "prontos", wip: "em andamento",
@@ -681,10 +758,15 @@ const T = {
     capA: "in the present", capB: "right now", dragHint: "drag the crystal",
     load: "Load", openTerm: "open terminal (~ key)", readmeLoading: "Reading README…", noReadme: "This save has no README.",
     winMin: "Minimize", winClose: "Close",
+    sndOn: "SOUND ON", sndOff: "SOUND OFF", sndLabel: "Turn sound on or off",
+    contrib: n => `${n} contributions in 12 months`, contribAria: n => `GitHub contribution chart: ${n} in the last 12 months`,
+    crashTitle: "wabbe.exe has stopped responding.", crashText: "GitHub limited requests from this IP and the saved copy didn't load either. Try again in a bit.",
+    retry: "Try again",
+    guestTitle: "Guestbook", guestText: "Leave a message. Comments live on GitHub Discussions, so you need a GitHub account to sign in.",
     term: {
       welcome: "wabbe.sh terminal v2026.12 · type help and press Enter",
       help: [["help", "shows this list"], ["ls [finished|wip]", "lists the projects"], ["open <project>", "opens a save in a window"],
-        ["cd <projects|about|contact>", "jumps to a section"], ["whoami", "who is wabbe"], ["neofetch", "system info"],
+        ["cd <projects|about|contact|guestbook>", "jumps to a section"], ["whoami", "who is wabbe"], ["neofetch", "system info"],
         ["github", "opens my GitHub"], ["sudo apt install wabbe", "installs wabbe"], ["clear", "clears the screen"], ["exit", "closes the terminal"]],
       notFound: "command not found: ", noRepo: "project not found: ", opening: "opening ", loading: "the memory card is still loading…",
       ready: "finished", wip: "in progress",
@@ -1004,9 +1086,35 @@ async function load() {
     document.getElementById("updated").textContent = `${T.updated} ${when.toLocaleString(LOCALE)}.`;
   } catch (e) {
     document.getElementById("panel-main").innerHTML = `<p class="state">${T.fail}${esc(e.message)}</p>`;
+    crash(e);
   }
 }
 load();
+
+/* API e cópia salva falharam: aviso no estilo "parou de responder" do Windows */
+function crash(e) {
+  document.querySelector(".crash")?.remove();
+  const w = document.createElement("section");
+  w.className = "win crash"; w.tabIndex = -1;
+  w.setAttribute("role", "alertdialog"); w.setAttribute("aria-labelledby", "crash-t"); w.setAttribute("aria-describedby", "crash-d");
+  w.innerHTML = `<header class="win-bar"><b id="crash-t">wabbe.exe</b><span class="win-btns"><button type="button" data-x aria-label="${T.winClose}">×</button></span></header>
+    <div class="win-body crash-body"><span class="crash-ico" aria-hidden="true">×</span>
+      <div><p id="crash-d"><b>${T.crashTitle}</b><br>${T.crashText}</p><p class="crash-why">${esc(e.message)}</p></div></div>
+    <div class="crash-btns"><button type="button" class="xp-btn" data-retry>${T.retry}</button><button type="button" class="xp-btn" data-x>OK</button></div>`;
+  document.body.appendChild(w);
+  w.style.left = Math.max(12, (innerWidth - w.offsetWidth) / 2) + "px";
+  w.style.top = Math.round(innerHeight * .26) + "px";
+  w.addEventListener("click", ev => {
+    if (ev.target.closest("[data-retry]")) {
+      w.remove();
+      document.getElementById("panel-main").innerHTML = `<p class="state lcd">${T.loading}</p>`;
+      load();
+    } else if (ev.target.closest("[data-x]")) w.remove();
+  });
+  w.addEventListener("keydown", ev => { if (ev.key === "Escape") { ev.stopPropagation(); w.remove(); } });
+  w.querySelector("[data-retry]").focus();
+  window.SFX?.error();
+}
 
 /* =========================================================
    MOTION: aura e lente que seguem o cursor, letras de peso
@@ -1312,6 +1420,7 @@ load();
     w.style.left = x + "px"; w.style.top = y + "px";
     w._opener = opener;
     wins.set(repo.name, w); front(w); w.focus();
+    window.SFX?.dial();
 
     const bar = w.querySelector(".win-bar");
     bar.addEventListener("pointerdown", e => {
@@ -1365,10 +1474,11 @@ load();
     setTimeout(() => { input.value = ""; }, 0);  // a tecla ~ não entra no campo
   }
   function closeTerm() { term.hidden = true; if (termOpener && termOpener.focus && termOpener !== document.body) termOpener.focus(); }
+  window.TERM = { open: () => { if (term.hidden) openTerm(); }, print: (t, c) => print(esc(t), c) };
 
   const hist = [], born = Date.now();
   let hi = 0;
-  const SECTIONS = { projetos: "projetos", projects: "projetos", sobre: "sobre", about: "sobre", contato: "contato", contact: "contato" };
+  const SECTIONS = { projetos: "projetos", projects: "projetos", sobre: "sobre", about: "sobre", contato: "contato", contact: "contato", guestbook: "guestbook", livro: "guestbook" };
   const CMDS = ["help", "ls", "open", "cd", "whoami", "neofetch", "github", "sudo apt install wabbe", "clear", "exit", "lain"];
   const repoLine = r => `<button type="button" data-open="${esc(r.name)}">${esc(r.name)}</button> <span class="dim">${esc(r.language || "-")} · ${fmtDate(r.pushed_at)}</span>`;
 
@@ -1430,7 +1540,7 @@ load();
       case "sudo": if (/^apt(-get)? install wabbe$/.test(arg)) apt(); else print(esc(`sudo: ${T.term.notFound}${arg}`), "err"); break;
       case "clear": case "cls": out.innerHTML = ""; break;
       case "exit": closeTerm(); break;
-      case "lain": print(esc(T.term.lain), "acc"); break;
+      case "lain": window.LAIN(); break;
       default: print(esc(T.term.notFound + c), "err");
     }
   }
@@ -1522,8 +1632,9 @@ load();
       const dpr = Math.min(2, devicePixelRatio || 1);
       cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const k = document.documentElement.classList.contains("lain") ? 1.9 : 1;  // modo Lain: cabos mais grossos
       ropes = layout(W, H).map(([ax, ay, bx, by, w, slack]) => ({
-        w, len: Math.hypot(bx - ax, by - ay) * slack / (N - 1),
+        w: w * k, len: Math.hypot(bx - ax, by - ay) * slack / (N - 1),
         pts: Array.from({ length: N }, (_, i) => { const x = ax + (bx - ax) * i / (N - 1), y = ay + (by - ay) * i / (N - 1); return { x, y, px: x, py: y }; })
       }));
       for (let i = 0; i < 220; i++) step(0);  // assenta antes de mostrar
@@ -1554,7 +1665,7 @@ load();
     if (Date.now() - (el._g || 0) < 1500) return;
     el._g = Date.now(); el.classList.remove("glitch"); void el.offsetWidth; el.classList.add("glitch");
   };
-  document.querySelectorAll(".about h2, .proj-head h2, .contact h2, .nav .mark").forEach(el => {
+  document.querySelectorAll(".about h2, .proj-head h2, .contact h2, .guest h2, .nav .mark").forEach(el => {
     el.addEventListener("pointerenter", () => glitch(el));
     el.addEventListener("animationend", e => { if (e.animationName === "glitch") el.classList.remove("glitch"); });
   });
@@ -1568,7 +1679,7 @@ load();
     const h = e.target.querySelector("h2");
     if (h) setTimeout(() => glitch(h), 500);
   }), { threshold: .2 });
-  document.querySelectorAll(".about, .projects, .contact").forEach(s => crtIO.observe(s));
+  document.querySelectorAll(".about, .projects, .contact, .guest").forEach(s => crtIO.observe(s));
   document.querySelector(".slots").addEventListener("click", e => {
     if (!e.target.closest(".slot-tab")) return;
     requestAnimationFrame(() => {
@@ -1576,6 +1687,118 @@ load();
       p.classList.remove("crt-in"); void p.offsetWidth; p.classList.add("crt-in");
     });
   });
+})();
+
+/* =========================================================
+   EXTRAS: som (desligado por padrão, tudo gerado no
+   navegador), contribuições em LCD, código Konami / modo
+   Lain e livro de visitas (giscus).
+   ========================================================= */
+(function extras() {
+  /* ---------- som ---------- */
+  let ac = null, on = false, lastHover = 0;
+  try { on = localStorage.getItem("wabbe:snd") === "1"; } catch {}
+  const ctx = () => {
+    if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === "suspended") ac.resume();
+    return ac;
+  };
+  // o áudio só nasce dentro de um gesto (clique ou tecla), senão o navegador bloqueia
+  const wake = () => { if (on) ctx(); };
+  addEventListener("pointerdown", wake, true);
+  addEventListener("keydown", wake, true);
+  function tone(f, at, dur, type = "square", vol = .03, f2 = 0) {
+    const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  function hiss(at, dur, vol, freq) {
+    const t = ac.currentTime + at, n = Math.floor(ac.sampleRate * dur);
+    const buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 1.2;
+    g.gain.setValueAtTime(vol, t); g.gain.linearRampToValueAtTime(.0001, t + dur);
+    s.connect(f).connect(g).connect(ac.destination); s.start(t);
+  }
+  const ready = () => on && ac && ac.state !== "closed";
+  const SFX = window.SFX = {
+    hover() { const n = performance.now(); if (!ready() || n - lastHover < 70) return; lastHover = n; tone(1760, 0, .035, "square", .012); },
+    click() { if (!ready()) return; tone(660, 0, .05); tone(990, .05, .08); },
+    dial() {  // discada curta: tons DTMF, apito de resposta e chiado do handshake
+      if (!ready()) return;
+      [[697, 1209], [770, 1336], [852, 1477], [941, 1336]].forEach(([a, b], i) => { tone(a, i * .09, .07, "sine", .03); tone(b, i * .09, .07, "sine", .03); });
+      tone(2100, .42, .3, "sine", .025);
+      hiss(.75, .55, .05, 1800); tone(1200, .75, .55, "square", .008, 2400); tone(980, .9, .35, "sawtooth", .006, 1650);
+    },
+    error() { if (!ready()) return; tone(784, 0, .14, "triangle", .07); tone(523, .12, .32, "triangle", .07); },
+    chime() { if (!ready()) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .22, "triangle", .05)); }
+  };
+  const btn = document.getElementById("snd");
+  btn.title = T.sndLabel;
+  const paint = () => { btn.textContent = on ? T.sndOn : T.sndOff; btn.setAttribute("aria-pressed", on); };
+  paint();
+  btn.addEventListener("click", () => {
+    on = !on;
+    try { localStorage.setItem("wabbe:snd", on ? "1" : "0"); } catch {}
+    paint();
+    if (on) { ctx(); SFX.click(); }
+  });
+  const HOV = ".nav ul a, .snd, .slot-tab, .save, .chrome-btn, .ghost-btn, .knob, .xp-btn, .win-btns button, .term-x, .prompt";
+  document.addEventListener("pointerover", e => {
+    const el = e.target.closest?.(HOV);
+    if (el && !el.contains(e.relatedTarget)) SFX.hover();
+  });
+  document.addEventListener("click", e => {
+    if (e.target.closest?.(".save, #snd")) return;  // o save toca a discada ao abrir a janela
+    if (e.target.closest?.("a, button, .prompt")) SFX.click();
+  });
+
+  /* ---------- contribuições em LCD (data/contrib.json, salvo pela Action) ---------- */
+  fetch("data/contrib.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).then(d => {
+    if (!d || !d.days || !d.days.length) return;
+    const box = document.getElementById("contrib"), grid = document.getElementById("contrib-grid");
+    const pad = new Date(d.days[0][0] + "T00:00:00Z").getUTCDay();  // a 1ª coluna começa no domingo
+    const cells = [...Array(pad).fill(-1), ...d.days.map(x => x[1])];
+    grid.innerHTML = cells.map((l, i) => `<i class="${l < 0 ? "pad" : "l" + l}" style="--c:${Math.floor(i / 7)}"></i>`).join("");
+    document.getElementById("contrib-label").textContent = T.contrib(d.total);
+    grid.setAttribute("aria-label", T.contribAria(d.total));
+    box.hidden = false;
+    new IntersectionObserver(([e], io) => { if (e.isIntersecting) { box.classList.add("on"); io.disconnect(); } }, { threshold: .3 }).observe(box);
+  }).catch(() => {});
+
+  /* ---------- código Konami: modo Lain ---------- */
+  const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+  let kp = 0;
+  document.addEventListener("keydown", e => {
+    if (e.target.closest?.("input, textarea, [contenteditable]")) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (k === KONAMI[kp]) kp++; else kp = k === "ArrowUp" ? (kp >= 2 ? 2 : 1) : 0;
+    if (kp === KONAMI.length) { kp = 0; window.LAIN(); }
+  });
+  window.LAIN = () => {
+    const lain = document.documentElement.classList.toggle("lain");
+    dispatchEvent(new Event("resize"));  // os cabos se redesenham mais grossos
+    if (lain) { SFX.chime(); TERM.open(); TERM.print(T.term.lain, "acc"); }
+  };
+
+  /* ---------- livro de visitas: giscus carrega só quando a seção chega perto ---------- */
+  const gb = document.querySelector(".giscus");
+  new IntersectionObserver(([e], io) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    const s = document.createElement("script");
+    s.src = "https://giscus.app/client.js"; s.async = true; s.crossOrigin = "anonymous";
+    Object.assign(s.dataset, {
+      repo: "sudo-apt-wabbe/sudo-apt-wabbe.github.io", repoId: "R_kgDOWQJBpw",
+      category: "Announcements", categoryId: "DIC_kwDOWQJBp84DNRLd",
+      mapping: "specific", term: "guestbook", strict: "0", reactionsEnabled: "1", emitMetadata: "0",
+      inputPosition: "top", theme: "transparent_dark", lang: LANG === "pt" ? "pt" : "en", loading: "lazy"
+    });
+    gb.after(s);
+  }, { rootMargin: "600px" }).observe(gb);
 })();
 </script>
 </body>

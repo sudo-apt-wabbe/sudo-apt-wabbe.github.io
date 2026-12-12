@@ -32,15 +32,19 @@ jobs:
             --argjson wip "$(gh api 'users/wabbe-flatpak/repos?per_page=100' --jq "$R")" \
             '{user: $user, main: $main, wip: $wip, updated: (now | todate)}' > data/repos.json
 
-      - name: Commit se a lista mudou
+      - name: Baixar contribuições
+        run: python3 .github/contrib.py
+
+      - name: Commit se algo mudou
         run: |
-          # "updated" muda sempre; só commita se algum repo mudou
+          # "updated" muda sempre; só commita se algum repo ou as contribuições mudaram
           if git cat-file -e HEAD:data/repos.json 2>/dev/null && \
-             diff <(git show HEAD:data/repos.json | jq 'del(.updated)') <(jq 'del(.updated)' data/repos.json) >/dev/null; then
+             diff <(git show HEAD:data/repos.json | jq 'del(.updated)') <(jq 'del(.updated)' data/repos.json) >/dev/null && \
+             git cat-file -e HEAD:data/contrib.json 2>/dev/null && git diff --quiet HEAD -- data/contrib.json; then
             echo "Nada mudou."; exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/repos.json
+          git add data/repos.json data/contrib.json
           git commit -m "Atualiza lista de projetos"
           git push
