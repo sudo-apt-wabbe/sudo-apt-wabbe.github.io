@@ -439,7 +439,21 @@ html { overflow-x: clip; }  /* faixas inclinadas não alargam a tela no celular 
 /* cabos do pôster WIRED boy */
 .cables { position: absolute; left: 0; top: 0; pointer-events: none; }
 .hero .cables { z-index: 1; }
-.about .cables { z-index: -1; }
+.about .cables, .projects .cables, .contact .cables, .guest .cables { z-index: -1; }
+.contact, .guest { isolation: isolate; }
+
+/* Bit, a mascote em pixel art */
+.bit { image-rendering: pixelated; }
+.term-out .bit-row { display: flex; align-items: flex-end; gap: 14px; }
+.bit-sticker { position: absolute; z-index: 3; left: 14px; top: 18px; padding: 6px 6px 4px; background: #fff; border-radius: 10px;
+  transform: rotate(-8deg); box-shadow: 0 10px 24px rgba(14,13,20,.28); pointer-events: none; }
+.bit-sticker .bit { display: block; }
+.b88.f { display: flex; align-items: center; justify-content: center; gap: 6px; background: #0e0d14; color: var(--boot-soft); }
+.b88.f .bit { flex: none; }
+.bit-peek { position: fixed; z-index: 80; left: 18px; bottom: -8px; pointer-events: none; display: none; }
+html.lain .bit-peek { display: block; }
+.motion.lain .bit-peek { animation: peek .7s cubic-bezier(.2,.9,.25,1.2); }
+@keyframes peek { from { transform: translateY(110%); } }
 
 /* brilho holográfico de carta colecionável nos saves */
 .save::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .35s;
@@ -726,12 +740,13 @@ const T = {
       welcome: "wabbe.sh terminal v2026.12 · digite help e aperte Enter",
       help: [["help", "mostra esta lista"], ["ls [prontos|andamento]", "lista os projetos"], ["open <projeto>", "abre o save numa janela"],
         ["cd <projetos|sobre|contato|guestbook>", "vai até a seção"], ["whoami", "quem é o wabbe"], ["neofetch", "informações do sistema"],
-        ["github", "abre o meu GitHub"], ["sudo apt install wabbe", "instala o wabbe"], ["clear", "limpa a tela"], ["exit", "fecha o terminal"]],
+        ["github", "abre o meu GitHub"], ["sudo apt install wabbe", "instala o wabbe"], ["bit", "chama a Bit"], ["clear", "limpa a tela"], ["exit", "fecha o terminal"]],
       notFound: "comando não encontrado: ", noRepo: "projeto não encontrado: ", opening: "abrindo ", loading: "o memory card ainda está carregando…",
       ready: "prontos", wip: "em andamento",
       apt: ["Lendo listas de pacotes... Pronto", "Construindo árvore de dependências... Pronto", "Os pacotes a seguir serão instalados:",
         "  wabbe python javascript café", "Desempacotando wabbe (2026.12) ...", "Configurando wabbe (2026.12) ...", "wabbe instalado. bem-vindo."],
-      lain: "present day. present time."
+      lain: "present day. present time.",
+      bit: "oi. eu sou a Bit, a navegante do wabbe.sh. eu moro nos cabos."
     },
     aboutTitleA: "Cresci salvando jogo em memory card.", aboutTitleB: "Hoje eu salvo código.",
     aboutText: "Estudo desenvolvimento de sistemas no SENAI e gosto de fazer as coisas que eu queria ter quando era criança: um RPG de terminal sobre o meu bairro, um campo minado com professora de anime, um programa que deixa a área de trabalho limpa.",
@@ -767,12 +782,13 @@ const T = {
       welcome: "wabbe.sh terminal v2026.12 · type help and press Enter",
       help: [["help", "shows this list"], ["ls [finished|wip]", "lists the projects"], ["open <project>", "opens a save in a window"],
         ["cd <projects|about|contact|guestbook>", "jumps to a section"], ["whoami", "who is wabbe"], ["neofetch", "system info"],
-        ["github", "opens my GitHub"], ["sudo apt install wabbe", "installs wabbe"], ["clear", "clears the screen"], ["exit", "closes the terminal"]],
+        ["github", "opens my GitHub"], ["sudo apt install wabbe", "installs wabbe"], ["bit", "calls Bit"], ["clear", "clears the screen"], ["exit", "closes the terminal"]],
       notFound: "command not found: ", noRepo: "project not found: ", opening: "opening ", loading: "the memory card is still loading…",
       ready: "finished", wip: "in progress",
       apt: ["Reading package lists... Done", "Building dependency tree... Done", "The following packages will be installed:",
         "  wabbe python javascript coffee", "Unpacking wabbe (2026.12) ...", "Setting up wabbe (2026.12) ...", "wabbe installed. welcome."],
-      lain: "present day. present time."
+      lain: "present day. present time.",
+      bit: "hi. i'm Bit, wabbe.sh's navigator. i live in the cables."
     },
     aboutTitleA: "I grew up saving games on a memory card.", aboutTitleB: "Now I save code.",
     aboutText: "I study systems development at SENAI and like building the things I wanted as a kid: a terminal RPG about my neighborhood, minesweeper with an anime teacher, a program that keeps the desktop clean.",
@@ -1450,6 +1466,44 @@ function crash(e) {
     if (repo) openWin(repo, card.querySelector(".load"));
   });
 
+  /* ---------- Bit: mascote original em pixel art (cabelo lilás, presilha de
+     estrela, fone com fio e olhos de LCD), desenhada aqui mesmo ---------- */
+  const BIT = [
+    ".....HHHHHH.....",
+    "...HHHHHHHHHH...",
+    "..HHHHHHHHHHHH..",
+    ".PHHHHHHHHHHHHP.",
+    ".PHHHHHHHHHHKHP.",
+    "PcHHhHHHHHHKKKcP",
+    "PcHhSSSSSSSHKHcP",
+    "PcHSSSSSSSSSSHcP",
+    "PPHSeESSSSeESHPP",
+    ".PHSEESSSSEESHPw",
+    "..HSSSSSSSSSSH.w",
+    "..HHSSSSMSSSHH.w",
+    "..HH.SSSSSS.HH.w",
+    "..H...SSSS...H.w",
+    ".....bbSSbb....w",
+    "...BBBbbbbBBB..w",
+    "..BBBBBBBBBBBB.w",
+    ".BBBBBBBBBBBBBBw",
+    ".BBBBBBBBBBBBBBw",
+    ".BBBBBBBBBBBBBBw"];
+  const BIT_COL = { H: "#b9adff", h: "#6f58f0", S: "#f3dccf", E: "#8ff3ff", e: "#1a2a4a", P: "#15151d", c: "#d4d6df",
+    K: "#8ff3ff", B: "#14141e", b: "#d9dae0", M: "#c47a88", w: "#2a2a36" };
+  const bitSrc = (() => {
+    const c = document.createElement("canvas"); c.width = 16; c.height = 20;
+    const g = c.getContext("2d");
+    BIT.forEach((row, y) => [...row].forEach((ch, x) => { if (BIT_COL[ch]) { g.fillStyle = BIT_COL[ch]; g.fillRect(x, y, 1, 1); } }));
+    return c.toDataURL();
+  })();
+  const bitImg = (cls, w) => `<img class="bit ${cls}" src="${bitSrc}" width="${w}" height="${w * 1.25}" alt="" aria-hidden="true">`;
+  window.BIT_IMG = bitImg;
+  // pelo site: adesivo na foto do PS2, selo no rodapé e espiando no modo Lain
+  document.getElementById("ps2-fig").insertAdjacentHTML("afterbegin", `<span class="bit-sticker" aria-hidden="true">${bitImg("", 56)}</span>`);
+  document.querySelector(".badges").insertAdjacentHTML("beforeend", `<span class="b88 f">${bitImg("", 20)}<span>Bit<br>online</span></span>`);
+  document.body.insertAdjacentHTML("beforeend", bitImg("bit-peek", 96));
+
   /* ---------- terminal ---------- */
   const term = document.createElement("div");
   term.className = "term"; term.hidden = true;
@@ -1469,17 +1523,17 @@ function crash(e) {
   function openTerm() {
     termOpener = document.activeElement;
     term.hidden = false;
-    if (!greeted) { print(esc(T.term.welcome), "dim"); greeted = true; }
+    if (!greeted) { print(`${bitImg("", 48)}<span>${esc(T.term.welcome)}</span>`, "bit-row dim"); greeted = true; }
     input.value = ""; input.focus();
     setTimeout(() => { input.value = ""; }, 0);  // a tecla ~ não entra no campo
   }
   function closeTerm() { term.hidden = true; if (termOpener && termOpener.focus && termOpener !== document.body) termOpener.focus(); }
-  window.TERM = { open: () => { if (term.hidden) openTerm(); }, print: (t, c) => print(esc(t), c) };
+  window.TERM = { open: () => { if (term.hidden) openTerm(); }, print: (t, c) => print(esc(t), c), html: (h, c) => print(h, c) };
 
   const hist = [], born = Date.now();
   let hi = 0;
   const SECTIONS = { projetos: "projetos", projects: "projetos", sobre: "sobre", about: "sobre", contato: "contato", contact: "contato", guestbook: "guestbook", livro: "guestbook" };
-  const CMDS = ["help", "ls", "open", "cd", "whoami", "neofetch", "github", "sudo apt install wabbe", "clear", "exit", "lain"];
+  const CMDS = ["help", "ls", "open", "cd", "whoami", "neofetch", "github", "sudo apt install wabbe", "bit", "clear", "exit", "lain"];
   const repoLine = r => `<button type="button" data-open="${esc(r.name)}">${esc(r.name)}</button> <span class="dim">${esc(r.language || "-")} · ${fmtDate(r.pushed_at)}</span>`;
 
   function neofetch() {
@@ -1541,6 +1595,7 @@ function crash(e) {
       case "clear": case "cls": out.innerHTML = ""; break;
       case "exit": closeTerm(); break;
       case "lain": window.LAIN(); break;
+      case "bit": print(`${bitImg("", 80)}<span>${esc(T.term.bit)}</span>`, "bit-row acc"); break;
       default: print(esc(T.term.notFound + c), "err");
     }
   }
@@ -1581,33 +1636,51 @@ function crash(e) {
     }
   });
 
-  /* ---------- cabos do WIRED boy (física de corda simples) ---------- */
-  function cables(host, layout, rim, mount) {
+  /* ---------- cabos do WIRED boy: corda pesada que passa por fora do texto ---------- */
+  const small = innerWidth < 700;
+  function cables(host, avoid, rim, layout, mount) {
     const cv = document.createElement("canvas");
     cv.className = "cables"; cv.setAttribute("aria-hidden", "true");
     mount(cv);
-    const ctx = cv.getContext("2d"), N = 26;
-    let W = 0, H = 0, ropes = [], vis = true, raf = 0, t = 0, lastY = scrollY;
+    const ctx = cv.getContext("2d"), N = 34;
+    let W = 0, H = 0, ropes = [], obs = [], vis = true, raf = 0, t = 0, n = 0, lastY = scrollY;
+    // cada bloco de texto vira um obstáculo (com folga de 18px) que o cabo contorna
+    function measure() {
+      const c = cv.getBoundingClientRect();
+      obs = [...host.querySelectorAll(avoid)].map(el => el.getBoundingClientRect()).filter(b => b.width && b.height)
+        .map(b => ({ l: b.left - c.left - 18, r: b.right - c.left + 18, t: b.top - c.top - 18, b: b.bottom - c.top + 18 }));
+    }
+    function collide(q) {
+      for (const o of obs) {
+        if (q.x <= o.l || q.x >= o.r || q.y <= o.t || q.y >= o.b) continue;
+        const dl = q.x - o.l, dr = o.r - q.x, dt = q.y - o.t, db = o.b - q.y, m = Math.min(dl, dr, dt, db);
+        if (m === dt) q.y = o.t; else if (m === db) q.y = o.b; else if (m === dl) q.x = o.l; else q.x = o.r;
+      }
+    }
     function step(sv) {
       t += .016;
       const r = cv.getBoundingClientRect(), mx = ptrX - r.left, my = ptrY - r.top;
+      const push = Math.max(-30, Math.min(30, sv)) * .015;
       for (const rp of ropes) {
         const p = rp.pts;
         for (let i = 1; i < N - 1; i++) {
-          const q = p[i], vx = (q.x - q.px) * .985, vy = (q.y - q.py) * .985;
+          const q = p[i], vx = (q.x - q.px) * .93, vy = (q.y - q.py) * .93, mid = Math.sin(Math.PI * i / (N - 1));
           q.px = q.x; q.py = q.y;
-          q.x += vx + Math.sin(t * .9 + i * .35 + rp.w) * .03 + sv * .05 * (i / N);
-          q.y += vy + .32;
+          q.x += vx + (Math.sin(t * .7 + rp.ph) * .012 + push) * mid;  // balanço leve, mais forte no meio do cabo
+          q.y += vy + .45;
           if (fine) {
             const dx = q.x - mx, dy = q.y - my, d = Math.hypot(dx, dy);
-            if (d > 0 && d < 110) { const f = (110 - d) / 110 * 2.2; q.x += dx / d * f; q.y += dy / d * f; }
+            if (d > 0 && d < 90) { const f = (90 - d) / 90 * .9; q.x += dx / d * f; q.y += dy / d * f; }
           }
         }
-        for (let k = 0; k < 6; k++) for (let i = 0; i < N - 1; i++) {
-          const a = p[i], b = p[i + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
-          const ma = i > 0, mb = i + 1 < N - 1, c = (d - rp.len) / d * (ma && mb ? .5 : 1);
-          if (ma) { a.x += dx * c; a.y += dy * c; }
-          if (mb) { b.x -= dx * c; b.y -= dy * c; }
+        for (let k = 0; k < 14; k++) {  // muitas passadas = cabo firme, sem esticar como borracha
+          for (let i = 0; i < N - 1; i++) {
+            const a = p[i], b = p[i + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1;
+            const ma = i > 0, mb = i + 1 < N - 1, c = (d - rp.len) / d * (ma && mb ? .5 : 1);
+            if (ma) { a.x += dx * c; a.y += dy * c; }
+            if (mb) { b.x -= dx * c; b.y -= dy * c; }
+          }
+          for (let i = 1; i < N - 1; i++) collide(p[i]);
         }
       }
     }
@@ -1629,34 +1702,56 @@ function crash(e) {
     }
     function build() {
       W = host.clientWidth; H = host.clientHeight;
+      if (!W || !H) return;
       const dpr = Math.min(2, devicePixelRatio || 1);
       cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      measure();
       const k = document.documentElement.classList.contains("lain") ? 1.9 : 1;  // modo Lain: cabos mais grossos
-      ropes = layout(W, H).map(([ax, ay, bx, by, w, slack]) => ({
-        w: w * k, len: Math.hypot(bx - ax, by - ay) * slack / (N - 1),
+      let list = layout(W, H);
+      if (small) list = list.slice(0, Math.ceil(list.length / 2));  // celular: metade dos cabos
+      ropes = list.map(([ax, ay, bx, by, w, slack], j) => ({
+        w: w * k, ph: j * 1.7, len: Math.hypot(bx - ax, by - ay) * slack / (N - 1),
         pts: Array.from({ length: N }, (_, i) => { const x = ax + (bx - ax) * i / (N - 1), y = ay + (by - ay) * i / (N - 1); return { x, y, px: x, py: y }; })
       }));
-      for (let i = 0; i < 220; i++) step(0);  // assenta antes de mostrar
+      for (let i = 0; i < 300; i++) step(0);  // assenta antes de mostrar
       draw();
     }
     function loop() {
       const sv = scrollY - lastY; lastY = scrollY;
+      if (++n % 30 === 0) measure();  // o texto pode mudar de lugar (revelação, cards carregando)
       step(sv); draw();
       raf = vis && !document.hidden ? requestAnimationFrame(loop) : 0;
     }
+    let rt;
+    const later = () => { clearTimeout(rt); rt = setTimeout(build, 150); };
     build();
     document.fonts?.ready.then(build);
-    let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(build, 150); });
+    addEventListener("resize", later);
+    new ResizeObserver(later).observe(host);
     if (reduceMotion) return;  // cabos parados
     new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (vis && !raf) raf = requestAnimationFrame(loop); }).observe(host);
     document.addEventListener("visibilitychange", () => { if (!document.hidden && vis && !raf) raf = requestAnimationFrame(loop); });
   }
-  const hero = document.querySelector(".hero"), about = document.querySelector(".about");
-  cables(hero, (W, H) => [[W * .58, -30, W + 40, H * .7, 15, 1.1], [-40, H * .12, W * .38, -30, 10, 1.45], [-40, H * .78, W * .7, H + 40, 18, 1.08]],
-    true, cv => hero.prepend(cv));
-  cables(about, (W, H) => [[-40, H * .08, W + 40, H * .22, 18, 1.15], [W * .62, -30, W * .9, H + 40, 12, 1.05]],
-    false, cv => about.querySelector(".ghost-blob").after(cv));
+  const $ = s => document.querySelector(s);
+  // [x1, y1, x2, y2, grossura, folga]: as pontas ficam fora da tela
+  cables($(".hero"), ".nav, .prompt, .wordmark, .intro, .actions, .stage .micro, .stage figcaption, .hero-foot > *", true,
+    (W, H) => [[W * .56, -30, W + 40, H * .6, 14, 1.1], [-40, H * .86, W * .75, H + 40, 16, 1.05], [-40, H * .1, W * .4, -30, 9, 1.3],
+      [W * .35, H + 40, W + 40, H * .82, 11, 1.08], [W + 40, H * .2, W * .8, -30, 7, 1.45]],
+    cv => $(".hero").prepend(cv));
+  cables($(".about"), ".about h2, .about p, .specs, .contrib, .figure", false,
+    (W, H) => [[-40, H * .03, W + 40, H * .07, 16, 1.015], [-40, H * .96, W + 40, H * .93, 18, 1.01], [W * .78, -30, W + 40, H * .35, 10, 1.2]],
+    cv => $(".about .ghost-blob").after(cv));
+  cables($(".projects"), ".proj-head h2, .proj-head p, .meter, .slot-tab", true,
+    (W, H) => [[W + 40, H * .1, W * .5, H + 40, 14, 1.04], [-40, H * .04, W * .45, -30, 10, 1.3], [-40, H * .6, W * .3, H + 40, 12, 1.08],
+      [W * .7, H + 40, W + 40, H * .75, 9, 1.2]],
+    cv => $(".projects").prepend(cv));
+  cables($(".contact"), ".contact h2, .contact > .wrap > p, .player", true,
+    (W, H) => [[W * .62, -30, W + 40, H * .55, 12, 1.12], [-40, H * .85, W * .55, H + 40, 10, 1.08], [-40, H * .15, W * .25, -30, 8, 1.3]],
+    cv => $(".contact").prepend(cv));
+  cables($(".guest"), ".guest-win", true,
+    (W, H) => [[W + 40, H * .2, W * .72, H + 40, 13, 1.06], [-40, H * .9, W * .3, H + 40, 9, 1.1]],
+    cv => $(".guest").prepend(cv));
 
   /* ---------- glitch e CRT ---------- */
   if (reduceMotion) return;
@@ -1781,7 +1876,7 @@ function crash(e) {
   window.LAIN = () => {
     const lain = document.documentElement.classList.toggle("lain");
     dispatchEvent(new Event("resize"));  // os cabos se redesenham mais grossos
-    if (lain) { SFX.chime(); TERM.open(); TERM.print(T.term.lain, "acc"); }
+    if (lain) { SFX.chime(); TERM.open(); TERM.html(`${BIT_IMG("", 80)}<span>${esc(T.term.lain)}</span>`, "bit-row acc"); }
   };
 
   /* ---------- livro de visitas: giscus carrega só quando a seção chega perto ---------- */
