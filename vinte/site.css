@@ -5,6 +5,7 @@
 html{background:var(--breu);color:var(--perola);font:500 1.125rem/1.55 Figtree,sans-serif;-webkit-text-size-adjust:100%}
 body{margin:0;overflow-x:hidden}
 body.fechado{overflow:hidden}
+img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 img,svg{display:block;max-width:100%}
 p{margin:0;text-wrap:pretty}
 h1,h2{font:400 clamp(2.7rem,12vw,5.2rem)/.92 Modak,sans-serif;margin:0;text-wrap:balance;color:#fff}
@@ -22,7 +23,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @keyframes sobe{to{transform:translateY(calc(-100vh - 420px))}}
 @keyframes balanca{from{transform:rotate(-6deg) translateX(-8px)}to{transform:rotate(6deg) translateX(8px)}}
 /* porta */
-#porta{position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:1.2rem;text-align:center;padding:1.5rem}
+#porta{cursor:pointer;position:fixed;inset:0;z-index:5;display:grid;place-content:center;justify-items:center;gap:1.2rem;text-align:center;padding:1.5rem}
 #abrir{width:min(68vw,340px)}
 #abrir img{width:100%;animation:balanca 3s ease-in-out infinite alternate}
 #porta p{font-size:1.35rem;font-weight:700;color:#fff}

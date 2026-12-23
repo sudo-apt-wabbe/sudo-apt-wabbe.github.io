@@ -73,24 +73,34 @@ function ligar() {
   };
 }
 
-const porta = $("#porta"), form = $("#porta form");
-let html = null;
-const pronto = (async () => {
-  soltar(innerWidth < 760 ? 12 : 20);
-  const s = decodeURIComponent(location.hash.slice(1));
-  if (s) try { html = await decifrar(s); } catch { }
-  if (!html) { form.hidden = false; $("#convite").textContent = "Tem uma senha pra abrir"; }
-})();
+const porta = $("#porta"), form = $("#porta form"), convite = $("#convite");
+let html = null, abrindo = false, pronto;
+
+function carregar() {
+  // tira qualquer caractere que o app de mensagem grude no fim do link
+  const s = (location.hash.toLowerCase().match(/[a-z0-9]+(-[a-z0-9]+)*/) || [""])[0];
+  pronto = (async () => {
+    if (s) try { html = await decifrar(s); } catch { }
+    form.hidden = !!html;
+    convite.textContent = html ? "Toca na tela pra estourar" : "Escreve a senha pra abrir";
+  })();
+}
 async function entrar() {
+  if (abrindo || !porta.isConnected) return;
+  abrindo = true;
+  if (!html && form.hidden) convite.textContent = "Enchendo os balões…";
   await pronto;
+  abrindo = false;
   if (!html) return $("#senha").focus();
-  if (!porta.isConnected) return;
   estourar($("#abrir"), "rosa");
   $("main").innerHTML = html; ligar(); porta.remove();
   document.body.classList.remove("fechado"); scrollTo(0, 0); soltar(22, true);
 }
-$("#abrir").onclick = entrar;
+porta.onclick = (e) => { if (!e.target.closest("form")) entrar(); };
 form.onsubmit = async (e) => {
   e.preventDefault(); $("#erro").textContent = "Abrindo…";
   try { html = await decifrar($("#senha").value); entrar(); } catch { $("#erro").textContent = "Não é essa. Confere as letras e os tracinhos."; }
 };
+addEventListener("hashchange", () => porta.isConnected && carregar());
+soltar(innerWidth < 760 ? 12 : 20);
+carregar();
