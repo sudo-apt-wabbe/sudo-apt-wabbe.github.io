@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#43051f">
+<title>Pra você</title>
+<link rel="icon" href="img/balao-rosa.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="fechado">
+<div class="fundo"></div><div id="ceu" aria-hidden="true"></div>
+<div id="porta">
+  <button id="abrir" aria-label="Estourar o balão e abrir"><img src="img/balao-rosa.png" alt=""></button>
+  <p id="convite">Estoura esse balão</p>
+  <form hidden><label class="sr" for="senha">Senha</label><input id="senha" autocomplete="off" autocapitalize="none" placeholder="Senha"><button>Abrir</button><p id="erro" role="status"></p></form>
+</div>
+<main></main>
+<div id="festa" aria-hidden="true" style="position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:4"></div>
+<script src="site.js"></script>
+</body>
+</html>
