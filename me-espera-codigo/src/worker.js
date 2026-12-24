@@ -16,7 +16,7 @@ class Malha { // acumula vértices com atributos
 
 function montar({ id, x, y, buf, sinais, leve }) {
   const vt = new VectorTile(new PbfReader(new Uint8Array(buf)));
-  const X0 = tileW(x), Z0 = tileW(y), K = k(Z0 + TS / 2), S = TS * K, rand = rng(hash(x, y));
+  const X0 = tileW(x), Z0 = tileW(y), K = k(Z0 + TS / 2), S = TS * K, rand = rng(hash(x, y)), rd = rng(hash(y, x));
   const lay = (n) => vt.layers[n], ext = (lay("transportation") || { extent: 4096 }).extent, esc = S / ext;
   const each = (n, f) => { const l = lay(n); if (l) for (let i = 0; i < l.length; i++) f(l.feature(i)); };
 
@@ -105,7 +105,9 @@ function montar({ id, x, y, buf, sinais, leve }) {
   for (const [i, base] of tl) { const n = nos[i]; let g = grupos.find((g) => Math.hypot(g.x - n.x, g.z - n.z) < 40); if (!g) grupos.push(g = { x: n.x, z: n.z, base, off: hash(Math.round((X0 + n.x / K) / 60), Math.round((Z0 + n.z / K) / 60)) * 30 }); n.sinal = { base: g.base, off: g.off }; }
 
   // ---------- 4. malha das ruas ----------
-  const rua = new Malha(3), calc = new Malha(1), mur = new Malha(1), postes = [], arv = [], fios = [], placas = [];
+  const rua = new Malha(3), calc = new Malha(2), mur = new Malha(1), postes = [], arv = [], fios = [], placas = [], obj = [], mato = [];
+  // espécies: 0 copa larga, 1 palmeira, 2 ipê, 3 mata, 4 arbusto (ver arvores.js)
+  const planta = (x, z, s, r, esp) => arv.push(x, z, s, r, esp), mata = () => { const r = rd(); return r < .6 ? 3 : r < .78 ? 0 : r < .87 ? 1 : r < .92 ? 2 : 4; }, daRua = (e) => { const b = hash(Math.round(e.len * 7), e.cls.length * 31 + Math.round(e.w * 10)), r = rd(); return b < .3 && r < .6 ? 1 : b > .8 && r < .4 ? 2 : r < .84 ? 0 : r < .94 ? 3 : 2; };
   const fita = (M, pts, h, y, at) => { const n0 = M.n; let ac = 0; for (let i = 0; i < pts.length; i++) {
       const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let d1x = p[0] - a[0], d1z = p[1] - a[1], d2x = b[0] - p[0], d2z = b[1] - p[1]; const l1 = Math.hypot(d1x, d1z), l2 = Math.hypot(d2x, d2z); if (i) ac += l1;
       if (l1 > .001) { d1x /= l1; d1z /= l1; } else if (l2 > .001) { d1x = d2x / l2; d1z = d2z / l2; } else { d1x = 1; d1z = 0; } if (l2 > .001) { d2x /= l2; d2z /= l2; } else { d2x = d1x; d2z = d1z; }
@@ -116,8 +118,8 @@ function montar({ id, x, y, buf, sinais, leve }) {
   const liso = (M) => { M.a[0].push(0, 0); M.a[1].push(99, 0, 0, 0); M.a[2].push(0, 0); };
   const ordem = E.map((_, i) => i).sort((a, b) => E[a].pri - E[b].pri);
   for (const i of ordem) { const e = E[i], m = ponto(e.pts, e.len / 2); e.urb = urb(m.x, m.z) && e.pri >= 3 && e.pri <= 6 && !e.nivel; e.via = e.pri >= 7 && !e.ramp; e.cid = urb(m.x, m.z) && e.pri === 7 && !e.nivel;
-    if (e.urb) fita(calc, e.pts, e.w / 2 + 2.3, 0, (M, s, u) => M.a[0].push(u, s)); }
-  for (const n of nos) if (n.e.length > 1 && n.e.some((i) => E[i].urb)) disco(calc, n, Math.max(...n.e.map((i) => E[i].w)) / 2 + 2.2, (M) => M.a[0].push(1, 1));
+    if (e.urb) fita(calc, e.pts, e.w / 2 + 2.3, 0, (M, s, u) => { M.a[0].push(u, s); M.a[1].push(e.w / 2, nos[e.a].r); }); }
+  for (const n of nos) if (n.e.length > 1 && n.e.some((i) => E[i].urb)) disco(calc, n, Math.max(...n.e.map((i) => E[i].w)) / 2 + 2.2, (M) => { M.a[0].push(1, 1); M.a[1].push(99, 0); });
   for (const n of nos) if (n.e.length > 1) disco(rua, n, Math.max(...n.e.map((i) => E[i].w)) / 2 - .02, liso);
   for (const i of ordem) { const e = E[i], ra = nos[e.a].r, rb = nos[e.b].r, tipo = e.terra ? 5 : e.pri < 3 ? 0 : e.one ? (e.pri >= 7 ? 4 : 3) : e.faixas >= 4 ? 2 : 1;
     const fx = (nos[e.a].sinal && e.len > 24 ? 1 : 0) + (nos[e.b].sinal && e.len > 24 ? 2 : 0);
@@ -130,7 +132,7 @@ function montar({ id, x, y, buf, sinais, leve }) {
   const poli = (f, cb) => { const aneis = f.loadGeometry().map((r) => r.map((q) => [q.x * esc, q.y * esc])); let at = null; const out = []; for (const r of aneis) { const ar = area(r); if (Math.abs(ar) < 1) continue; if (ar > 0) { if (at) out.push(at); at = [r]; } else if (at) at.push(r); } if (at) out.push(at); out.forEach(cb); };
   const chao = (M, P, at) => { const fl = [], ho = []; P.forEach((r, i) => { if (i) ho.push(fl.length / 2); r.forEach((q) => fl.push(q[0], q[1])); }); const t = earcut(fl, ho), b = M.n; for (let i = 0; i < fl.length; i += 2) { M.p.push(fl[i], 0, fl[i + 1]); at && at(M); } for (let i = 0; i < t.length; i += 3) M.i.push(b + t[i], b + t[i + 2], b + t[i + 1]); };
   const varre = (P, v) => { const r = P[0]; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (const q of r) { a = Math.min(a, q[0]); b = Math.max(b, q[0]); c = Math.min(c, q[1]); d = Math.max(d, q[1]); } for (let z = Math.max(0, c); z <= Math.min(S, d); z += G) for (let x = Math.max(0, a); x <= Math.min(S, b); x += G) if (dentro(P, x, z)) marca(x, z, v); };
-  each("landcover", (f) => { if (f.type !== 3) return; const c = f.properties.class, t = c === "wood" ? 1 : c === "grass" ? .55 : c === "sand" ? 2 : -1; if (t < 0) return; poli(f, (P) => { chao(verde, P, (M) => M.a[0].push(t)); if (t === 1) for (let i = 0, n = Math.min(260, Math.abs(area(P[0])) / 260); i < n && arv.length < 5200; i++) { const q = amostra(P, rand); if (q && livre(q[0], q[1])) arv.push(q[0], q[1], .8 + rand() * .8, rand()); } }); });
+  each("landcover", (f) => { if (f.type !== 3) return; const c = f.properties.class, t = c === "wood" ? 1 : c === "grass" ? .55 : c === "sand" ? 2 : -1; if (t < 0) return; poli(f, (P) => { chao(verde, P, (M) => M.a[0].push(t)); if (t === 1) for (let i = 0, n = Math.min(260, Math.abs(area(P[0])) / 260); i < n && arv.length < 6500; i++) { const q = amostra(P, rand); if (q && livre(q[0], q[1])) planta(q[0], q[1], .8 + rand() * .8, rand(), mata()); } }); });
   each("water", (f) => { if (f.type === 3) poli(f, (P) => { chao(agua, P); varre(P, 2); }); });
 
   const CH = 4, pred = Array.from({ length: CH * CH }, () => new Malha(3)), tel = Array.from({ length: CH * CH }, () => new Malha(1)), par = [];
@@ -166,10 +168,29 @@ function montar({ id, x, y, buf, sinais, leve }) {
         const p2 = ponto(e.pts, Math.min(e.len, s + 22)), g = Math.atan2(p.dx * p2.dz - p.dz * p2.dx, p.dx * p2.dx + p.dz * p2.dz); if (Math.abs(g) > .1 && Math.sign(g) === -l && s - cab > 11.9) { cab = s; placas.push(x, z, Math.atan2(p.dx, -p.dz), g > 0 ? 1 : -1); } } } }
 
   // ---------- 6. postes, fios, árvores ----------
-  for (const e of E) { if (!(e.cid || e.pri === 6 && !e.nivel)) continue; for (const l of [-1, 1]) for (let s = nos[e.a].r + 6; s < e.len - nos[e.b].r - 4; s += 17 + rand() * 16) { const p = ponto(e.pts, s), o = (e.w / 2 + (e.cid ? 4 : 1.7)) * l, x = p.x - p.dz * o, z = p.z + p.dx * o; if (!outra(x, z) && !(oc[Math.floor(z / G) * N + Math.floor(x / G)] > 1)) arv.push(x, z, .8 + rand() * .5, rand()); } }
-  for (const e of E) { if (e.nivel || e.pri < 3) continue; if (e.urb) { let ant = null; for (let s = nos[e.a].r + 5; s < e.len - 3; s += 32) { const p = ponto(e.pts, s), o = e.w / 2 + .55, x = p.x - p.dz * o, z = p.z + p.dx * o; if (nos[e.b].r && e.len - s < nos[e.b].r + 1) break; if (oc[Math.floor(z / G) * N + Math.floor(x / G)] === 3) { ant = null; continue; } postes.push(x, z, Math.atan2(p.dz, -p.dx) + Math.PI, 0); if (ant && Math.hypot(ant[0] - x, ant[1] - z) < 45) fios.push(ant[0], ant[1], x, z); ant = [x, z];
-        if (rand() < .3) { const q = [p.x + p.dz * (o + .5) + p.dx * 9, p.z - p.dx * (o + .5) + p.dz * 9]; arv.push(q[0], q[1], .5 + rand() * .35, rand()); } } }
-    else for (let s = 4; s < e.len; s += e.pri > 5 ? 9 : 14) { const p = ponto(e.pts, s); for (const l of [-1, 1]) { if (arv.length > 5200 || rand() < .35) continue; const o = e.w / 2 + 5 + rand() ** 2 * 80, x = p.x - p.dz * o * l, z = p.z + p.dx * o * l; if (livre(x, z)) arv.push(x, z, .6 + rand() * 1.1, rand()); } } }
+  const ocupa = (e, l, s, r) => (e.oc ||= []).push([l, s - r, s + r]), vago = (e, l, s, r) => !(e.oc || []).some((o) => o[0] === l && s + r > o[1] && s - r < o[2]);
+  for (const e of E) { if (!(e.cid || e.pri === 6 && !e.nivel)) continue; for (const l of [-1, 1]) for (let s = nos[e.a].r + 6; s < e.len - nos[e.b].r - 4; s += 17 + rand() * 16) { const p = ponto(e.pts, s), o = (e.w / 2 + (e.cid ? 4 : 1.7)) * l, x = p.x - p.dz * o, z = p.z + p.dx * o; if (!outra(x, z) && !(oc[Math.floor(z / G) * N + Math.floor(x / G)] > 1)) planta(x, z, .8 + rand() * .5, rand(), daRua(e)); } }
+  for (const e of E) { if (e.nivel || e.pri < 3) continue; if (e.urb) { let ant = null; for (let s = nos[e.a].r + 5; s < e.len - 3; s += 32) { const p = ponto(e.pts, s), o = e.w / 2 + .55, x = p.x - p.dz * o, z = p.z + p.dx * o; if (nos[e.b].r && e.len - s < nos[e.b].r + 1) break; if (oc[Math.floor(z / G) * N + Math.floor(x / G)] === 3) { ant = null; continue; } postes.push(x, z, Math.atan2(p.dz, -p.dx) + Math.PI, 0); ocupa(e, 1, s, .5); if (rd() < .22) obj.push(x, z, Math.atan2(p.dz, -p.dx) + Math.PI, 5, 0); if (ant && Math.hypot(ant[0] - x, ant[1] - z) < 45) fios.push(ant[0], ant[1], x, z); ant = [x, z];
+        if (rand() < .3) { const q = [p.x + p.dz * (o + .5) + p.dx * 9, p.z - p.dx * (o + .5) + p.dz * 9]; { const s2 = .5 + rand() * .35, r2 = rand(); if (!(oc[Math.floor(q[1] / G) * N + Math.floor(q[0] / G)] === 3)) { planta(q[0], q[1], s2, r2, rd() < .7 ? 0 : 2); ocupa(e, 1, s + 9, 1.2); } } } } }
+    else for (let s = 4; s < e.len; s += e.pri > 5 ? 9 : 14) { const p = ponto(e.pts, s); for (const l of [-1, 1]) { if (arv.length > 6500 || rand() < .35) continue; const o = e.w / 2 + 5 + rand() ** 2 * 80, x = p.x - p.dz * o * l, z = p.z + p.dx * o * l; if (livre(x, z)) planta(x, z, .6 + rand() * 1.1, rand(), mata()); } } }
+
+  // ---------- 7. detalhes da rua: meio-fio, carros estacionados, placas, objetos na calçada, capim ----------
+  const meio = Array.from({ length: CH * CH }, () => new Malha(1)), beira = (e, l, s, o) => { const p = ponto(e.pts, s), u = (e.w / 2 + o) * l; return { x: p.x - p.dz * u, z: p.z + p.dx * u, h: Math.atan2(p.dx * l, -p.dz * l), dx: p.dx, dz: p.dz }; }, predio = (x, z) => oc[Math.floor(z / G) * N + Math.floor(x / G)] === 3;
+  const poeObj = (e, l, s, o, tipo, r, v = 0) => { if (s < nos[e.a].r + 3 || s > e.len - nos[e.b].r - 3 || !vago(e, l, s, r)) return false; const q = beira(e, l, s, o); if (predio(q.x, q.z) || outra(q.x, q.z)) return false; ocupa(e, l, s, r); obj.push(q.x, q.z, q.h, tipo, v); return true; };
+  let nCar = 0; const LIMS = [30, 40, 50, 60, 90, 110];
+  for (const e of E) { if (e.nivel || e.terra || e.ramp) continue; const ra = nos[e.a].r, rb = nos[e.b].r;
+    if (e.pri >= 4 && e.len > 90) for (const l of e.one ? [1] : [1, -1]) { const v = LIMS.indexOf(LIMS.reduce((a, b) => Math.abs(b - e.lim) < Math.abs(a - e.lim) ? b : a)); if (rd() < .6) poeObj(e, l, l > 0 ? ra + 16 : e.len - rb - 16, e.pri >= 7 ? 1.35 : .4, 6, .5, 1 + v); }
+    if (!e.urb) continue;
+    // PARE onde a rua menor encontra uma maior sem semáforo
+    if (e.pri === 3 && e.len > 25) for (const l of e.one ? [1] : [1, -1]) { const n = nos[l > 0 ? e.b : e.a]; if (!n.sinal && n.e.length > 2 && n.e.some((i) => E[i].pri >= 4)) poeObj(e, l, l > 0 ? e.len - rb - 3.2 : ra + 3.2, .4, 6, .5, 0); }
+    for (const l of [-1, 1]) {
+      if (e.pri >= 4 && e.len > 80) { if (rd() < .45) poeObj(e, l, ra + 12 + rd() * (e.len - ra - rb - 24), 1.45, 1, 2.8); if (rd() < .35) poeObj(e, l, ra + 6 + rd() * (e.len - ra - rb - 12), 1.1, 0, .7); }
+      for (let s = ra + 7 + rd() * 25; s < e.len - rb - 5; s += 34 + rd() * 50) { const r = rd(); poeObj(e, l, s, .55, r < .5 ? 2 : r < .93 ? 3 : 4, r < .93 ? .8 : 2.2); }
+      if (e.w >= 6.8 && e.pri < 7) for (let s = ra + 9; s < e.len - rb - 9 && nCar < 700; s += 5.6) { if (rd() > (e.pri === 6 ? .08 : e.pri > 3 ? .2 : .26) || !vago(e, l, s, 2.5)) continue; const q = beira(e, l, s, .42); if (outra(q.x - q.dz * l * .4, q.z + q.dx * l * .4) || predio(q.x, q.z) || predio(q.x - q.dz * l, q.z + q.dx * l)) continue; nCar++; ocupa(e, l, s, 2.5); obj.push(q.x, q.z, q.h + (rd() - .5) * .07, 7, rd());
+        const c = [[-2.1, -.8], [2.1, -.8], [2.1, .8], [-2.1, .8]].map(([a, b]) => [q.x + q.dx * a - q.dz * b, q.z + q.dz * a + q.dx * b]); for (let i = 0; i < 4; i++) par.push(...c[i], ...c[(i + 1) % 4]); }
+      // meio-fio com relevo: face pra rua e topo que desce até a calçada
+      let ant = null; const caiado = hash(Math.round(e.len * 13), Math.round(e.pts[0][0])) < .42 ? 1 : 0; for (let s = ra + .6, fim = e.len - rb - .6, i = 0; s <= fim + .01 && fim > 3; s = s < fim - .5 && s + 7 > fim ? fim : s + 7) { const t = beira(e, l, s, .55); if (outra(t.x, t.z)) { ant = null; continue; } const f = [[0, 0], [.03, .13], [.6, 0]].map(([o, y]) => { const q = beira(e, l, s, o); return [q.x, y, q.z]; }), M = meio[ck(t.x, t.z)]; if (ant) for (i = 0; i < 2; i++) { const q = M.n; for (const v of [ant.f[i], ant.f[i + 1], f[i + 1], f[i]]) M.p.push(...v); M.a[0].push(ant.s, i, caiado, ant.s, i + 1, caiado, s, i + 1, caiado, s, i, caiado); M.i.push(q, q + 1, q + 2, q, q + 2, q + 3); } ant = { f, s }; } } }
+  if (!leve) for (const e of E) { if (e.urb || e.nivel || e.pri < 3) continue; const p0 = e.cid ? .3 : .9; for (const l of [-1, 1]) for (let s = 1; s < e.len && mato.length < 90000; s += 1.1) { if (rd() > p0) continue; const q = beira(e, l, s + rd(), (e.pri >= 7 ? 1.3 : .5) + rd() ** 2 * 7); if (livre(q.x, q.z)) mato.push(q.x, q.z, .28 + rd() ** 2 * .6, rd()); } }
 
   // grade de colisão das paredes
   const CG = 32, CN = Math.ceil(S / CG) + 1, lst = new Map(); for (let i = 0; i < par.length; i += 4) for (let a = Math.floor((Math.min(par[i], par[i + 2]) - 2) / CG); a <= Math.floor((Math.max(par[i], par[i + 2]) + 2) / CG); a++) for (let b = Math.floor((Math.min(par[i + 1], par[i + 3]) - 2) / CG); b <= Math.floor((Math.max(par[i + 1], par[i + 3]) + 2) / CG); b++) { const key = b * CN + a; lst.has(key) ? lst.get(key).push(i) : lst.set(key, [i]); }
@@ -177,7 +198,7 @@ function montar({ id, x, y, buf, sinais, leve }) {
 
   const tr = []; const F = (a) => { const r = new Float32Array(a); tr.push(r.buffer); return r; }, I = (a) => { const r = new Uint32Array(a); tr.push(r.buffer); return r; };
   const sai = (M) => ({ p: F(M.p), i: I(M.i), a: M.a.map(F) });
-  return { id, x, y, K, S, rua: sai(rua), calc: sai(calc), mur: sai(mur), placas: F(placas), agua: sai(agua), verde: sai(verde), pred: pred.map(sai), tel: tel.map(sai), par: F(par), CN, colis: lst, postes: F(postes), arv: F(arv), fios: F(fios), lugares, reais, extra,
+  return { id, x, y, K, S, rua: sai(rua), calc: sai(calc), mur: sai(mur), placas: F(placas), agua: sai(agua), verde: sai(verde), pred: pred.map(sai), tel: tel.map(sai), par: F(par), CN, colis: lst, postes: F(postes), arv: F(arv), obj: F(obj), mato: F(mato), meio: meio.map(sai), fios: F(fios), lugares, reais, extra,
     nos: nos.map((n) => ({ x: X0 + n.x / K, z: Z0 + n.z / K, r: n.r, sinal: n.sinal, borda: n.x < .5 || n.z < .5 || n.x > S - .5 || n.z > S - .5 })),
     E: E.map((e) => ({ a: e.a, b: e.b, len: e.len, cls: e.cls, one: e.one, w: e.w, lim: e.lim, pri: e.pri, faixas: e.faixas, nome: e.nome, urb: e.urb, terra: e.terra, nivel: e.nivel, pts: e.pts.map((q) => [X0 + q[0] / K, Z0 + q[1] / K]) })), transfer: tr };
 }

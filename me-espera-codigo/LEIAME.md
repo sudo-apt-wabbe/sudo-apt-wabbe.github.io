@@ -19,6 +19,8 @@ O jogo fica no ar depois de um push na `main`.
 | --- | --- |
 | `src/worker.js` | transforma o mapa em ruas, prédios, muretas, árvores e semáforos |
 | `src/mundo.js` | materiais (shaders), carregar e descarregar o mapa, A* |
+| `src/arvores.js` | árvores: modelo detalhado perto, imagem de 2 triângulos longe |
+| `src/cenario.js` | objetos de rua, carros estacionados, capim, sombras de contato e faróis |
 | `src/veiculos.js` | carros, ônibus, caminhão, moto, cupê |
 | `src/jogo.js` | direção, câmeras, trânsito, polícia, etapas, HUD, controles |
 | `src/gps.js` | rota (OSRM), instruções e rota reserva |
@@ -43,7 +45,7 @@ Usam as ruas reais de Mônaco e serviços simulados, sem internet. Uma vez só:
     mkdir -p dl && curl -L -o dl/monaco.pbf https://raw.githubusercontent.com/onthegomap/planetiler/main/planetiler-core/src/test/resources/monaco-latest.osm.pbf
     npx playwright install chromium
 
-Depois: `node test/f.mjs` (GPS e piloto). Pro multiplayer, `node test/peer.mjs` em outro terminal e `node test/e.mjs`. O `test/r.mjs` precisa também da rádio do PC ligada com `http://localhost:8200` liberado em `PERMITIDOS`. No Windows, troque `/tmp/` em `test/base.mjs` e `test/e.mjs`.
+Depois: `node test/f.mjs` (GPS e piloto) e `node test/v.mjs pasta cena1,cena2` (fotos e custo de desenho). Pro multiplayer, `node test/peer.mjs` em outro terminal e `node test/e.mjs`. O `test/r.mjs` precisa também da rádio do PC ligada com `http://localhost:8200` liberado em `PERMITIDOS`. No Windows, troque `/tmp/` em `test/base.mjs` e `test/e.mjs`.
 
 ## Ainda não testado de verdade
 

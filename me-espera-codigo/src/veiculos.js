@@ -42,7 +42,10 @@ export const MV = {
 };
 // a cor da lanterna vem da instância e também vira brilho
 MV.ln.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "totalEmissiveRadiance=diffuseColor.rgb*1.6;"); };
+// versão simples dos carros, usada de longe
+function carroLonge() { const L = 4.2, W = 1.74, H = 1.5, pn = [loft([[-L / 2, W * .86, .3, .72], [-L / 2 + .7, W, .22, .88], [L / 2 - .3, W, .22, .94], [L / 2, W * .88, .34, .86]], 5, 12), cx(W * .72, .05, 1.35, 0, H - .03, .28)], rs = [tinta(tronco([W * .46, -.75, 1.45, .88], [W * .37, -.32, 1, H - .04]), VID), tinta(cx(W * .8, .12, .04, 0, .42, -L / 2), PRE)], ln = []; for (const s of [-1, 1]) { ln.push(cx(.3, .16, .05, s * W * .36, .72, L / 2 - .01)); rs.push(tinta(cx(.34, .14, .05, s * W * .33, .62, -L / 2), 0xe8eef2)); for (const z of [-1.3, 1.28]) rs.push(tinta(new THREE.CylinderGeometry(.32, .32, .24, 9).rotateZ(Math.PI / 2).translate(s * (W / 2 - .1), .32, z), 0x101012)); } return { pn, rs, ln, L, W, H }; }
 export const TIPOS = {
+  longe: carroLonge,
   hatch: () => carro({ L: 3.9, W: 1.68, H: 1.48, r: .3, capo: 1.15, tras: .12, cint: .92, teto: [.25, .32] }), sedan: () => carro({ L: 4.45, W: 1.74, H: 1.46, r: .31, capo: 1.25, tras: .72, cint: .92, teto: [.28, .5] }),
   suv: () => carro({ L: 4.35, W: 1.82, H: 1.66, r: .35, capo: 1.2, tras: .12, cint: 1.04, teto: [.2, .25] }), picape: () => carro({ L: 5.2, W: 1.85, H: 1.76, r: .38, capo: 1.3, tras: 1.75, cint: 1.1, teto: [.18, .12], caçamba: 1 }),
   onibus, caminhao, moto: () => motoPartes(true, 0x5b2530),
@@ -51,11 +54,12 @@ export const TIPOS = {
 export function cupe(cena) { // junta o modelo leve em pintura, resto e lanterna
   const g = { pn: [], rs: [], ln: [] }; cena.updateMatrixWorld(true); cena.traverse((o) => { if (!o.isMesh) return; const src = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, n = new THREE.BufferGeometry(); for (const k of ["position", "normal"]) { const a = src.attributes[k], f = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { f[i * 3] = a.getX(i); f[i * 3 + 1] = a.getY(i); f[i * 3 + 2] = a.getZ(i); } n.setAttribute(k, new THREE.BufferAttribute(f, 3)); } n.applyMatrix4(o.matrixWorld); const m = o.material.name; if (/Paint/.test(m)) g.pn.push(n); else if (/Brakelight/.test(m)) g.ln.push(n); else g.rs.push(tinta(n, /Glass/.test(m) ? 0x0a0f13 : /Headlight/.test(m) ? 0xeaf2f8 : /Signal/.test(m) ? 0xd06a10 : /Rim|Hardware|Disc/.test(m) ? 0x8d9196 : 0x111214)); }); return { ...g, L: 4.3, W: 2.05, H: 1.3 }; }
 export class Frota { // desenha todo o trânsito com poucas chamadas
-  constructor(cena, max) { this.t = {}; this.cena = cena; this.max = max; for (const n in TIPOS) this.tipo(n, TIPOS[n]()); this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.Eu = new THREE.Euler(0, 0, 0, "YXZ"); this.c = new THREE.Color(); }
+  constructor(cena, max, cenario) { this.cenario = cenario; this.noite = 0; this.t = {}; this.cena = cena; this.max = max; for (const n in TIPOS) this.tipo(n, TIPOS[n]()); this.M = new THREE.Matrix4(); this.Q = new THREE.Quaternion(); this.Eu = new THREE.Euler(0, 0, 0, "YXZ"); this.c = new THREE.Color(); }
   tipo(n, g) { const { cena, max } = this; { const m = { L: g.L, W: g.W, H: g.H, n: 0, me: [] }; for (const p of ["pn", "rs", "ln"]) { const i = new THREE.InstancedMesh(junta(g[p]), MV[p], max); i.count = 0; i.frustumCulled = false; i.castShadow = p !== "ln"; i.receiveShadow = p === "pn"; if (p !== "rs") i.setColorAt(0, new THREE.Color()); m.me.push(i); cena.add(i); } this.t[n] = m; } }
-  zera() { for (const n in this.t) this.t[n].n = 0; }
-  poe(tipo, x, y, z, h, cor, freio, inc = 0) { const t = this.t[tipo], i = t.n; if (i >= t.me[0].instanceMatrix.count) return; t.n++; this.M.compose(new V3(x, y, z), this.Q.setFromEuler(this.Eu.set(0, -h, inc)), new V3(1, 1, 1)); for (const m of t.me) m.setMatrixAt(i, this.M); t.me[0].setColorAt(i, this.c.set(cor)); t.me[2].setColorAt(i, this.c.set(freio ? 0xff1408 : 0x5a0605)); }
-  fim() { for (const n in this.t) { const t = this.t[n]; for (const m of t.me) { m.count = t.n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } } }
+  zera() { this.cenario.zera(); for (const n in this.t) this.t[n].n = 0; }
+  poe(tipo, x, y, z, h, cor, freio, inc = 0, parado = false) { const o = this.t[tipo], d2 = x * x + z * z; if (d2 < 19600) this.cenario.veiculo(x, z, h, o.L, o.W, !parado && this.noite > .3, tipo === "moto"); else if (this.noite > .3 && !parado) this.cenario.veiculo(x, z, h, o.L, o.W, true, tipo === "moto");
+    if (d2 > (this.cenario.leve ? parado ? 150 : 900 : tipo === "cupe" ? 1600 : 3600) && (tipo === "cupe" || tipo === "hatch" || tipo === "sedan" || tipo === "suv")) tipo = "longe"; const t = this.t[tipo], i = t.n; if (i >= t.me[0].instanceMatrix.count) return; t.n++; this.M.compose(new V3(x, y, z), this.Q.setFromEuler(this.Eu.set(0, -h, inc)), new V3(1, 1, 1)); for (const m of t.me) m.setMatrixAt(i, this.M); t.me[0].setColorAt(i, this.c.set(cor)); t.me[2].setColorAt(i, this.c.set(parado ? 0x2a0403 : freio ? 0xff1408 : 0x5a0605)); }
+  fim() { this.cenario.fim(this.noite); for (const n in this.t) { const t = this.t[n]; for (const m of t.me) { m.count = t.n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } } }
 }
 
 // Moto do jogador: guidão e braços separados pra girar em primeira pessoa
