@@ -59,6 +59,7 @@ function especies(leve) {
 }
 
 // ---------- materiais ----------
+// na troca, a imagem aparece inteira antes de o modelo começar a sumir: nunca sobra buraco pontilhado na copa
 const LOD = { value: 90 }, FAIXA = "9.", PONTILHADO = "fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))";
 // luz do sol atravessando a folha quando se olha contra ele
 const ATRAVES = (f) => `#include <lights_fragment_end>
@@ -75,7 +76,7 @@ function matPerto(tex, tempo) {
         float fa=dot(instanceMatrix[3].xz,vec2(.13,.21)),am=aF.y*(.5+.5*sin(uTempo*.7+fa));transformed.x+=am*.07*sin(uTempo*1.6+fa+position.y*.4);transformed.z+=am*.05*sin(uTempo*1.3+fa*1.7);transformed+=aF.x*aF.y*.018*sin(uTempo*5.+position.yzx*7.+fa);
         if(ds>uLod)transformed=vec3(0.);`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vCorF;varying vec2 vFD;uniform float uLod;")
-      .replace("#include <map_fragment>", `if(${PONTILHADO}<smoothstep(uLod-${FAIXA},uLod,vFD.y))discard;\n#include <map_fragment>\ndiffuseColor.rgb*=vCorF;diffuseColor.a=mix(1.,diffuseColor.a*(1.+min(vFD.y*.006,.5)),step(.5,vFD.x));`)
+      .replace("#include <map_fragment>", `if(${PONTILHADO}<smoothstep(uLod-${FAIXA}*.5,uLod,vFD.y))discard;\n#include <map_fragment>\ndiffuseColor.rgb*=vCorF;diffuseColor.a=mix(1.,diffuseColor.a*(1.+min(vFD.y*.006,.5)),step(.5,vFD.x));`)
       .replace("#include <normal_fragment_begin>", NORMAL_FOLHA).replace("#include <lights_fragment_end>", ATRAVES("vFD.x")); };
   m.customProgramCacheKey = () => "arvPerto"; return m;
 }
@@ -88,7 +89,7 @@ function matLonge(tex, n) {
       .replace("#include <begin_vertex>", `vec3 transformed=position;float ds=length(cen.xz);vCorF=aCor.rgb;float esp=floor(aCor.w),vira=fract(aCor.w)>.25?-1.:1.;vUD=vec3((esp+.5+position.x*.5*vira)/${n}.,position.y,ds);`)
       .replace("#include <project_vertex>", `vec3 wp=cen+lado*position.x*instanceMatrix[0][0]+vec3(0.,position.y*instanceMatrix[1][1],0.);if(ds<uLod-${FAIXA})wp=cen;vec4 mvPosition=viewMatrix*vec4(wp,1.);gl_Position=projectionMatrix*mvPosition;`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vCorF;varying vec3 vUD;uniform sampler2D uFoto;uniform float uLod;")
-      .replace("#include <map_fragment>", `if(${PONTILHADO}>=smoothstep(uLod-${FAIXA},uLod,vUD.z))discard;vec4 ft=texture2D(uFoto,vUD.xy);diffuseColor=vec4(ft.rgb*ft.rgb*vCorF,ft.a);`)
+      .replace("#include <map_fragment>", `if(${PONTILHADO}>=smoothstep(uLod-${FAIXA},uLod-${FAIXA}*.5,vUD.z))discard;vec4 ft=texture2D(uFoto,vUD.xy);diffuseColor=vec4(ft.rgb*ft.rgb*vCorF,ft.a);`)
       .replace("#include <normal_fragment_begin>", NORMAL_FOLHA).replace("#include <lights_fragment_end>", ATRAVES(".8")); };
   m.customProgramCacheKey = () => "arvLonge" + n; return m;
 }

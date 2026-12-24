@@ -3,6 +3,7 @@ const PC = "http://127.0.0.1:8765";
 export class Radio {
   constructor(ev) { Object.assign(this, { ev, modo: "off", titulo: "", artista: "", tocando: false, app: "", lista: [], i: 0, vez: 0 }); this.a = new Audio(); this.a.preload = "none"; this.a.volume = .6; this.a.onplaying = () => { this.tocando = true; this.erros = 0; this.muda(); }; this.a.onpause = () => { if (this.modo === "fm") { this.tocando = false; this.muda(); } }; this.a.onerror = () => { if (this.modo !== "fm" || !this.a.src) return; if ((this.erros = (this.erros || 0) + 1) < 6) this.pula(1); else this.falha("As estações não responderam. Tenta de novo daqui a pouco."); }; }
   get texto() { return this.titulo ? this.titulo + (this.artista ? " · " + this.artista : "") : ""; }
+  baixa(s) { this.a.volume = s ? .2 : .6; } // enquanto o GPS fala (o iPhone ignora)
   muda(msg = "") { this.msg = msg; this.ev(this); }
   falha(m) { this.tocando = false; this.titulo = this.artista = ""; this.muda(m); }
   parar() { clearInterval(this.t); this.vez++; this.a.pause(); this.a.removeAttribute("src"); this.modo = "off"; this.tocando = false; this.titulo = this.artista = ""; this.muda(); }
