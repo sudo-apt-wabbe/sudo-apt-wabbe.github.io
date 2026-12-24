@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#005a40">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Me Espera na BR</title>
+<link rel="stylesheet" href="jogo.css?v=2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23006b4b'/%3E%3Cpath d='M16 26C2 16 9 6 16 12c7-6 14 4 0 14z' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="tela"></canvas>
+<div id="menu">
+  <form id="entrar">
+    <h1>Me Espera na BR</h1>
+    <fieldset class="placas"><legend>De onde você sai?</legend>
+      <label><input type="radio" name="lado" value="sg"><span><b>São Gonçalo</b><i>RJ</i></span></label>
+      <label><input type="radio" name="lado" value="fs"><span><b>Feira de Santana</b><i>BA</i></span></label>
+    </fieldset>
+    <fieldset class="dois"><legend>Vai de quê?</legend>
+      <label><input type="radio" name="vei" value="carro"><span>Carro</span></label><label><input type="radio" name="vei" value="moto"><span>Moto</span></label>
+    </fieldset>
+    <div class="campos"><label>Seu nome<input id="nome" maxlength="18" autocomplete="off" required></label><label>Sala<input id="sala" maxlength="12" autocomplete="off" autocapitalize="characters"></label></div>
+    <button class="vai">Pegar a estrada</button>
+    <button type="button" id="convite" class="sec">Mandar o convite da sala</button>
+    <details><summary>Gráficos, hora e controles</summary>
+      <div class="campos"><label>Gráficos<select data-cfg="qual"><option value="leve">Leves</option><option value="media">Médios</option><option value="alta">Altos</option></select></label><label>Hora do dia<select data-cfg="hora"><option value="dia">Manhã</option><option value="tarde">Fim de tarde</option><option value="noite">Noite</option><option value="real">Hora real</option></select></label></div>
+      <p class="chk"><label><input type="checkbox" data-cfg="som"> Som</label><label><input type="checkbox" data-cfg="voz"> Voz do GPS</label></p>
+      <dl><dt>Teclado</dt><dd>WASD ou setas dirigem, espaço freio de mão, M mapa, C câmera, H buzina, L farol, P piloto automático, R volta pra pista, Q e E olham pros lados, T mensagens</dd><dt>Controle</dt><dd>Analógico vira, RT acelera, LT freia, A freio de mão, B buzina, Y câmera, X farol, Select mapa, Start pausa</dd></dl>
+      <p class="cred">Mapa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> e <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a>. Rotas por <a href="https://project-osrm.org" target="_blank" rel="noopener">OSRM</a>. "Car Concept" de Eric Chadwick, Darmstadt Graphics Group (CC BY 4.0, modificado). Pedestre: "Cesium Man", Cesium (CC BY 4.0, modificado).</p>
+    </details>
+  </form>
+</div>
+<div id="hud" hidden>
+  <div id="guia"><svg viewBox="0 0 24 24"><path d="M12 2l7 8h-4.500v12h-5V10H5z"/></svg><p><b></b><span></span></p></div>
+  <div id="dist"><em>Entre vocês</em><b></b><span></span><div id="barra"><i></i></div></div>
+  <div id="procurado" hidden><b></b><div id="fuga"><i></i></div></div>
+  <div id="canto"><canvas id="mini" width="300" height="300"></canvas><p id="rua"></p><p id="local"></p></div>
+  <div id="kmh"><i id="lim"></i><b>0</b><span>N</span></div>
+  <div id="botoes"><button id="bPausa" aria-label="Pausar"><svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM13 4h4v16h-4z"/></svg></button><button id="bCam" aria-label="Trocar câmera"><svg viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4v12H4zm8 2.500a3.800 3.800 0 100 7.600 3.800 3.800 0 000-7.600z"/></svg></button><button id="bBuz" aria-label="Buzinar"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l7 5V4L7 9zm13-2v10c3-1 3-9 0-10z"/></svg></button><button id="bPista" aria-label="Voltar pra pista"><svg viewBox="0 0 24 24"><path d="M12 5V1L6 6.500l6 5.500V8a5 5 0 11-5 5H4a8 8 0 108-8z"/></svg></button><button id="bMsg" aria-label="Mandar mensagem"><svg viewBox="0 0 24 24"><path d="M12 21C-4 10 5 1 12 7c7-6 16 3 0 14z"/></svg></button><button id="auto">Auto</button></div>
+  <button id="pular" hidden>Adiantar 50 km</button>
+  <div id="rede" data-e=""><i></i><span>Conectando</span></div>
+  <div id="rapidas" hidden><button>Te amo</button><button>Tô chegando</button><button>Me espera aí</button><button>Cadê você?</button><button>A polícia tá atrás de mim</button><button>Saudade</button></div>
+  <div id="volante"><i></i></div><button id="pFreio" class="pedal">Freio</button><button id="pGas" class="pedal">Acelera</button>
+</div>
+<div id="avisos" role="status"></div>
+<div id="mapa" hidden><div id="mapaG"></div><p id="mapaMsg"></p><div class="bar"><button id="fecharMapa">Fechar mapa</button><button id="mapaTudo">Ver a viagem toda</button><button id="limparD" hidden>Voltar a rota pro outro</button><span>Toque no mapa pra marcar um destino</span></div></div>
+<div id="pausa" class="cx" hidden><div><h2>Parou no acostamento</h2><p id="pKm"></p><label>Hora do dia<select data-cfg="hora"><option value="dia">Manhã</option><option value="tarde">Fim de tarde</option><option value="noite">Noite</option><option value="real">Hora real</option></select></label><button class="vai" id="continuar">Voltar a dirigir</button></div></div>
+<div id="encontro" class="cx" hidden><div><h2>Vocês se encontraram</h2><p></p><button class="vai" id="fecharEnc">Passear juntos</button></div></div>
+<div id="carregando"><i></i><span>Montando as ruas</span></div>
+<div id="falha" hidden>O mapa não está carregando. Confere a internet, o jogo tenta de novo sozinho.</div>
+<script src="jogo.js?v=2"></script>
+</body>
+</html>
