@@ -106,13 +106,13 @@
       "has_pages": true,
       "homepage": "https://sudo-apt-wabbe.github.io",
       "html_url": "https://github.com/sudo-apt-wabbe/sudo-apt-wabbe.github.io",
-      "language": "HTML",
+      "language": "JavaScript",
       "name": "sudo-apt-wabbe.github.io",
       "owner": {
         "login": "sudo-apt-wabbe"
       },
-      "pushed_at": "2026-12-24T02:17:09Z",
-      "size": 2877,
+      "pushed_at": "2026-12-24T02:32:44Z",
+      "size": 4921,
       "stargazers_count": 0,
       "topics": [
         "hide"
@@ -228,5 +228,5 @@
       "topics": []
     }
   ],
-  "updated": "2026-12-24T02:17:23Z"
+  "updated": "2026-12-24T02:33:00Z"
 }
