@@ -3,6 +3,8 @@
 import * as THREE from "three";
 import { hash } from "./geo.js";
 
+// faísca da derrapagem: azul, laranja, rosa
+const NIVEIS = [0x46a8ff, 0xff8a1f, 0xff3fc8].map((c) => new THREE.Color(c).multiplyScalar(5));
 const T = { fumaca: 0, poeira: 1, agua: 2, faisca: 3, gota: 4, chama: 5, rastro: 6, clarao: 7, estalo: 8, linha: 9, onda: 10 };
 const QUAL = { leve: { n: 40, marcas: 64, chuva: 0, luzes: 80, taxa: .4 }, media: { n: 150, marcas: 256, chuva: 420, luzes: 170, taxa: .75 }, alta: { n: 400, marcas: 512, chuva: 900, luzes: 260, taxa: 1 } };
 const RU = `float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
@@ -49,7 +51,7 @@ void main(){float tp=d.x,k=d.y,sd=d.z;vec3 o=vec3(0.);float al=0.;
  if(tp<2.5){ // respingo do pneu no molhado: véu baixo de gotinhas, sem contorno
   float g=vn(v*vec2(2.6,3.4)+sd*40.)*.6+vn(v*vec2(6.,9.)+sd*90.)*.4;al=smoothstep(1.,.1,length(v))*smoothstep(.15+.35*k,.95,g)*.5*(1.-k)*c.a;o=mix(c.rgb,vec3(1.),.35)*uTom*al;if(al<.004)discard;
  }else if(tp<3.5){ // faísca: branca, amarela, laranja, vermelha
-  float w=abs(v.x),y=v.y*.5+.5,f=smoothstep(1.,.35,w/max(.08,pow(max(0.,y),.7)))*smoothstep(1.,.93,y);vec3 q=k<.3?mix(vec3(7.,6.4,5.),vec3(6.,3.4,.8),k/.3):mix(vec3(6.,3.,.55),vec3(2.2,.35,.05),(k-.3)/.7);o=q*f*c.a*(1.-.6*uNoite);al=f*.6;if(f<.01)discard;
+  float w=abs(v.x),y=v.y*.5+.5,f=smoothstep(1.,.35,w/max(.08,pow(max(0.,y),.7)))*smoothstep(1.,.93,y);vec3 q=k<.3?mix(vec3(7.,6.4,5.),vec3(6.,3.4,.8),k/.3):mix(vec3(6.,3.,.55),vec3(2.2,.35,.05),(k-.3)/.7);if(d.w>.5)q=c.rgb;o=q*f*c.a*(1.-.6*uNoite);al=f*.6;if(f<.01)discard;
  }else if(tp<4.5){float f=smoothstep(1.,.5,length(v*vec2(1.,.95)));al=f*.8*(1.-k)*c.a;o=mix(vec3(.75,.86,.95),vec3(1.),.4)*uTom*al;if(al<.01)discard;
  }else if(tp<5.5){ // chama: y de 0 (cano) a 1 (ponta), em 12 desenhos por segundo
   float t=floor(uT*12.);vec2 q=vec2(v.x*2.2,v.y*(z.y*.5+2.2));float L=z.y*.5;float yb=q.y+L,s=clamp(yb/max(2.*L,2.1),0.,1.);float lin=(vn(vec2(q.x*2.2+sd*9.,q.y*1.5-t*1.9))-.5);float ang=atan(q.x,q.y+L);float pet=vn(vec2(ang*2.6+sd*7.,t*1.7+sd*3.));
@@ -115,6 +117,7 @@ export class Efeitos {
     const cor = this.cor || (this.cor = { p: new THREE.Color(), t: new THREE.Color(.62, .36, .19), a: new THREE.Color(.62, .74, .84), b: new THREE.Color(1, 1, 1), l: new THREE.Color(5, 2.6, .9), r: new THREE.Color(3.4, .12, .05) }); cor.p.set(c.cor);
     const der = c.derrapa * (1 - mol * .75) * (1 - c.terra);
     if (der > .15) for (let n = this.conta("f", 44 * der, dt); n-- > 0;) { const l = lado[Math.floor(R() * lado.length)], [x, z] = W(l * M.r + r() * .25, M.zr + .2 + R() * .4); this.solta("fumaca", x, .22 + R() * .15, z, vx * (.42 + R() * .2) + r() * 1.5 + k * l * 1.3, .5 + R() * .6, vz * (.42 + R() * .2) + r() * 1.5 + s * l * 1.3, .75 + R() * .5, .5 + R() * .42, cor.p); }
+    if (c.nivel) for (let n = this.conta("d", 130, dt); n-- > 0;) { const l = lado[Math.floor(R() * lado.length)], [x, z] = W(l * M.r, M.zr + .3); this.solta("faisca", x, .08, z, vx * .7 + r() * 5, 1 + R() * 3.2, vz * .7 + r() * 5, .3 + R() * .35, .045, NIVEIS[c.nivel - 1], 1, 1); }
     if (c.terra > .4 && va > 4) for (let n = this.conta("t", Math.min(62, 10 + va * 2.4), dt); n-- > 0;) { const l = lado[Math.floor(R() * lado.length)], [x, z] = W(l * M.r + r() * .3, M.zr + .2 + R() * .5); this.solta("poeira", x, .15, z, vx * (.3 + R() * .25) + r() * 2 + k * l, .7 + R() * 1.2, vz * (.3 + R() * .25) + r() * 2 + s * l, .6 + R() * .55, .5 + R() * .5, cor.t); if (R() < .35) this.solta("gota", x, .1, z, vx * .5 + r() * 5, 1.5 + R() * 3, vz * .5 + r() * 5, .6, .016, cor.t, .8); }
     if (mol > .4 && va > 9 && c.terra < .4) for (let n = this.conta("a", Math.min(44, va * 1.7), dt); n-- > 0;) { const l = lado[Math.floor(R() * lado.length)], [x, z] = W(l * M.r, M.zr + .3 + R() * .4), q = k * l, w = s * l, f = 1 + R() * 2.2; this.solta("agua", x, .12, z, vx * (.45 + R() * .2) + q * f, .5 + R() * .6, vz * (.45 + R() * .2) + w * f, .26 + R() * .2, .2 + R() * .18, cor.a); for (let j = 0; j < 3; j++) this.solta("gota", x, .06, z, vx * (.6 + R() * .3) + q * f * 1.8 + r() * 2, .5 + R() * 1.3, vz * (.6 + R() * .3) + w * f * 1.8 + r() * 2, .32, .006 + R() * .006, cor.a, .5); }
     // marcas: só em asfalto seco
