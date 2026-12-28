@@ -3,6 +3,8 @@
 import * as THREE from "three";
 import { hash, k, lonX, latZ, zLat, xLon } from "./geo.js";
 import { litoral, LONGE } from "./mundo.js";
+import { BRUMA } from "./ceu.js";
+import { NEVOA, uNev } from "./bruma.js";
 
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 // relevo pela latitude: [lat, altura no litoral (m), altura pra dentro (m), topo chato 0..1]
@@ -13,14 +15,16 @@ const LUZ = "#include <tonemapping_fragment>\n#include <colorspace_fragment>\n";
 // ruído que se repete a cada 512 km sem emenda: assim a posição cabe com folga na precisão do celular
 const RU = `float hs(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p,float w){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);i=mod(i,w);vec2 j=mod(i+1.,w);return mix(mix(hs(i),hs(vec2(j.x,i.y)),f.x),mix(hs(vec2(i.x,j.y)),hs(j),f.x),f.y);}`;
-const AR = `uniform vec3 uHor,uSol,uSolC;uniform vec2 uReg;uniform float uNoite,uNub;
+const AR = `uniform vec3 uHor,uSol,uSolC,uGlo;uniform vec2 uReg,uRum;uniform float uNoite,uNub;${BRUMA}${NEVOA}
+// por cima de tudo, a neblina da chuva: mesma conta do chão e do céu
+vec3 nevar(vec3 c,vec2 v,float el){vec3 p=vec3(v.x,el*length(v),v.y);return mix(c,uHor+bruma(v),nevoa(p,1.5));}
 // ar entre você e o que está longe: some no horizonte sem deixar emenda com o chão; à noite vira silhueta
-vec3 ar(vec3 c,float km,float el){float f=1.-exp(-km*(.04+.12*uNub));f=max(f*mix(.88,.8,uNoite),exp(-max(el,0.)*mix(650.,420.,uNoite)));return mix(c,uHor*mix(1.,.5+.4*exp(-max(el,0.)*30.),uNoite)*mix(${LONGE},vec3(1.),smoothstep(0.,.02,el)*(1.-uNoite)),f);}`;
+vec3 ar(vec3 c,float km,float el,vec2 v){float f=1.-exp(-km*(.04+.12*uNub));f=max(f*mix(.88,.8,uNoite),exp(-max(el,0.)*mix(650.,420.,uNoite)));return mix(c,(uHor+bruma(v))*mix(1.,.5+.4*exp(-max(el,0.)*30.),uNoite)*mix(${LONGE},vec3(1.),smoothstep(0.,.02,el)*(1.-uNoite)),f);}`;
 
 export class Horizonte {
   constructor(cena, qual, U, ceuU) {
     this.leve = qual === "leve"; this.x = 1e12; this.z = 0; const NC = this.leve ? 300 : 340, NR = this.leve ? 18 : 20, V2 = () => new THREE.Vector2();
-    this.u = { uHor: ceuU.hor, uSol: ceuU.sol, uSolC: ceuU.bri, uNub: ceuU.nub, uNoite: U.noite, uT: U.tempo, uReg: U.regiao, uP: { value: V2() }, uK: { value: 1 }, uAlt: { value: 500 }, uMesa: { value: 0 }, uMar: { value: 1e4 }, uCi: { value: Array.from({ length: 5 }, () => new THREE.Vector3(1e4, 0, 1)) }, uDes: { value: V2() } };
+    this.u = { uNev, uHor: ceuU.hor, uSol: ceuU.sol, uSolC: ceuU.bri, uNub: ceuU.nub, uGlo: ceuU.uGlo, uRum: ceuU.uRum, uNoite: U.noite, uT: U.tempo, uReg: U.regiao, uP: { value: V2() }, uK: { value: 1 }, uAlt: { value: 500 }, uMesa: { value: 0 }, uMar: { value: 1e4 }, uCi: { value: Array.from({ length: 5 }, () => new THREE.Vector3(1e4, 0, 1)) }, uDes: { value: V2() } };
     const malha = (g, m, o) => { const me = new THREE.Mesh(g, m); me.frustumCulled = false; me.renderOrder = o; me.layers.set(1); cena.add(me); return me; };
     { // serras: anéis em volta da câmera, do mais longe pro mais perto (não grava profundidade); a altura sai do lugar no mundo, não do anel
       const p = [], ix = [], R0 = 2.4, q = Math.pow(19 / R0, 1 / (NR - 1)); for (let r = 0; r < NR; r++) for (let c = 0; c < NC; c++) { const a = (c + (r % 2) * .5) / NC * Math.PI * 2; p.push(Math.sin(a), R0 * q ** (NR - 1 - r), -Math.cos(a)); }
@@ -36,23 +40,23 @@ vec3 c=mt*(uHor*.75+uSolC*lz*1.5*(1.-uNoite))*(1.-uNoite*.9);
 // casas subindo o morro perto das cidades: telha e parede de dia, lâmpadas à noite. Mesmo lugar sempre
 float mo=vC*smoothstep(.55,.15,vW.y/max(uAlt,1.))*smoothstep(.2,.5,vn(vM*1.3+4.,1e5)+.25*vC);vec2 g=vM*22.,ce=floor(g),f=fract(g)-.5;float r=hs(mod(ce,997.)),fg=length(fwidth(g));vec2 o=(vec2(r,fract(r*7.3))-.5)*.5;float s=smoothstep(.3+fg*.35,.1,length(f-o))*step(r,mo*.42)*smoothstep(1.8,.7,fg);
 vec3 ca=mix(vec3(.55,.3,.2),vec3(.72,.68,.6),step(.45,fract(r*31.)));c=mix(c,ca*(uHor*.42+uSolC*(.15+.5*lz))*(1.-uNoite),max(s*.62,mo*.28*smoothstep(.7,1.8,fg)));
-c=ar(c,vD,el);float lu=smoothstep(.2+fg*.3,.0,length(f-o))*step(r,mo*.34+.012)*smoothstep(2.6,1.2,fg)*uNoite;c+=mix(vec3(1.,.62,.28),vec3(.8,.9,1.),step(.8,fract(r*17.)))*lu*.85*exp(-vD*.05)+vec3(1.,.6,.3)*uNoite*mo*.035;gl_FragColor=vec4(c,1.);
+c=ar(c,vD,el,vW.xz);float lu=smoothstep(.2+fg*.3,.0,length(f-o))*step(r,mo*.34+.012)*smoothstep(2.6,1.2,fg)*uNoite;c+=mix(vec3(1.,.62,.28),vec3(.8,.9,1.),step(.8,fract(r*17.)))*lu*.85*exp(-vD*.05)+vec3(1.,.6,.3)*uNoite*mo*.035;gl_FragColor=vec4(nevar(c,vW.xz,max(el,0.)),1.);
 ${LUZ}}` }), 1.5); }
     { // prédios ao longe (0), antena (1), caixa d'água (2) e chaminé com fumaça (3). aP: x, z, largura, altura; aT: tipo, sorteio, fundo
       const b = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), g = new THREE.InstancedBufferGeometry(); g.index = b.index; g.setAttribute("position", b.attributes.position); g.setAttribute("normal", b.attributes.normal); const N = this.max = this.leve ? 760 : 1000;
       this.aP = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.aT = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3); g.setAttribute("aP", this.aP); g.setAttribute("aT", this.aT); g.instanceCount = 0;
-      this.pred = malha(g, new THREE.ShaderMaterial({ depthWrite: false, side: THREE.DoubleSide, uniforms: this.u, vertexShader: `attribute vec4 aP;attribute vec3 aT;uniform vec2 uDes;varying vec3 vN,vQ,vT;varying vec2 vS;varying float vD,vY;void main(){vec2 o=aP.xy+uDes;float d=length(o),f=smoothstep(800.,1500.,d);vec3 p=position,s=vec3(aP.z,aP.w*f*(aT.x<.5?1.+min(d,2e4)*1e-4:1.),aP.z*aT.z);if(aT.x<.5)s.xz*=1.+min(d,2e4)*6e-5;if(aT.x>1.5&&aT.x<2.5&&p.y<.5)s.xz*=.3;if(aT.x>2.5)s.xz*=mix(1.25,.8,p.y);float a=aT.y*6.28;mat2 m=mat2(cos(a),sin(a),-sin(a),cos(a));vec3 w=p*s;w.xz=m*w.xz+o;vN=vec3(m*normal.xz,normal.y).xzy;vQ=p;vT=aT;vS=vec2(abs(normal.x)>.5?s.z:s.x,aP.w);vD=d*.001;vY=w.y/d;vec4 c=projectionMatrix*viewMatrix*vec4(w,1.);gl_Position=f<.02?vec4(2.,2.,2.,1.):c.xyww;}`,
-        fragmentShader: `varying vec3 vN,vQ,vT;varying vec2 vS;varying float vD,vY;uniform float uT;${RU}${AR}
+      this.pred = malha(g, new THREE.ShaderMaterial({ depthWrite: false, side: THREE.DoubleSide, uniforms: this.u, vertexShader: `attribute vec4 aP;attribute vec3 aT;uniform vec2 uDes;varying vec3 vN,vQ,vT;varying vec2 vS,vW;varying float vD,vY;void main(){vec2 o=aP.xy+uDes;float d=length(o),f=smoothstep(800.,1500.,d);vec3 p=position,s=vec3(aP.z,aP.w*f*(aT.x<.5?1.+min(d,2e4)*1e-4:1.),aP.z*aT.z);if(aT.x<.5)s.xz*=1.+min(d,2e4)*6e-5;if(aT.x>1.5&&aT.x<2.5&&p.y<.5)s.xz*=.3;if(aT.x>2.5)s.xz*=mix(1.25,.8,p.y);float a=aT.y*6.28;mat2 m=mat2(cos(a),sin(a),-sin(a),cos(a));vec3 w=p*s;w.xz=m*w.xz+o;vN=vec3(m*normal.xz,normal.y).xzy;vQ=p;vT=aT;vS=vec2(abs(normal.x)>.5?s.z:s.x,aP.w);vD=d*.001;vY=w.y/d;vW=w.xz;vec4 c=projectionMatrix*viewMatrix*vec4(w,1.);gl_Position=f<.02?vec4(2.,2.,2.,1.):c.xyww;}`,
+        fragmentShader: `varying vec3 vN,vQ,vT;varying vec2 vS,vW;varying float vD,vY;uniform float uT;${RU}${AR}
 void main(){float r=vT.y;vec3 n=normalize(vN),c=mix(vec3(.62,.6,.56),mix(vec3(.5,.42,.36),vec3(.4,.46,.52),step(.5,fract(r*9.))),step(.45,r))*(.8+.35*fract(r*23.));if(vT.x>.5)c=vT.x<1.5?mix(vec3(.75),vec3(.7,.12,.08),step(.5,fract(vQ.y*3.5))):vT.x<2.5?vec3(.6,.66,.7):vec3(.5,.36,.3);
 float jt=exp2(floor(max(0.,log2(vD*1.5))));vec2 u=vec2((abs(vN.y)>.5?0.:vQ.x*step(.499,abs(vQ.z))+vQ.z*step(abs(vQ.z),.499)+.5)*vS.x/(4.*jt),vQ.y*vS.y/(3.3*jt)),i=floor(u),f=abs(fract(u)-.5);float fw=max(fwidth(u.x),fwidth(u.y)),j=step(vT.x,.5)*step(abs(n.y),.5),v=smoothstep(.36,.26,f.x)*smoothstep(.34,.24,f.y),pa=smoothstep(.9,.45,fw);c*=1.-j*mix(.22,.72*v,pa);
-c*=(mix(uHor,vec3(dot(uHor,vec3(.33))),.6)*.6+uSolC*(.18+max(dot(n,uSol),0.)*1.1))*(1.-uNoite*.93);c=ar(c*1.1,vD*.5,max(vY,.004));
+c*=(mix(uHor,vec3(dot(uHor,vec3(.33))),.6)*.6+uSolC*(.18+max(dot(n,uSol),0.)*1.1))*(1.-uNoite*.93);c=ar(c*1.1,vD*.5,max(vY,.004),vW);
 float lu=step(.62,hs(i+floor(r*400.)));c+=j*uNoite*mix(vec3(1.,.7,.38),vec3(.75,.87,1.),step(.75,fract(r*13.)))*mix(.085,v*lu*.62,pa)*exp(-vD*.075);
-if(vT.x>.5&&vT.x<1.5)c+=vec3(1.,.05,.02)*(uNoite*.9+.1)*step(.965,vQ.y)*step(.5,fract(uT*.55+r))*2.;gl_FragColor=vec4(c,1.);
+if(vT.x>.5&&vT.x<1.5)c+=vec3(1.,.05,.02)*(uNoite*.9+.1)*step(.965,vQ.y)*step(.5,fract(uT*.55+r))*2.;gl_FragColor=vec4(nevar(c,vW,max(vY,0.)),1.);
 ${LUZ}}` }), 1.6); }
     { // fumaça da chaminé e luz vermelha da antena: quadrados virados pra câmera, com transparência
       const g = new THREE.InstancedBufferGeometry(); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute("position", new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); this.aF = new THREE.InstancedBufferAttribute(new Float32Array(24 * 4), 4); g.setAttribute("aF", this.aF); g.instanceCount = 0;
       this.fum = malha(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: this.u, vertexShader: `attribute vec4 aF;uniform vec2 uDes;varying vec2 v;varying float vK,vD,vF;void main(){vec2 o=aF.xy+uDes;float d=length(o);vF=smoothstep(800.,1500.,d);vK=aF.w;vD=d*.001;v=position.xy;vec2 l=vec2(-o.y,o.x)/d;vec3 w=vK<.5?vec3(o+l*(position.x*(8.+position.y*44.)+position.y*position.y*110.),0.).xzy+vec3(0.,aF.z*vF+position.y*150.,0.):vec3(o+l*position.x*d*.006,0.).xzy+vec3(0.,aF.z*vF+(position.y-.5)*d*.012,0.);vec4 c=projectionMatrix*viewMatrix*vec4(w,1.);gl_Position=c.xyww;}`,
-        fragmentShader: `varying vec2 v;varying float vK,vD,vF;uniform float uT;${RU}${AR}void main(){if(vK>.5){float a=max(0.,1.-length(vec2(v.x,v.y*2.-1.)));gl_FragColor=vec4(vec3(1.,.08,.04),a*a*uNoite*vF*(.25+.75*step(.5,fract(uT*.55+vK))));}else{float n=vn(vec2(v.x*1.6+3.,v.y*4.-uT*.16),4096.)*.6+vn(vec2(v.x*3.+3.,v.y*9.-uT*.3),4096.)*.4,a=smoothstep(1.,.15,abs(v.x))*smoothstep(1.,.25,v.y)*smoothstep(.2,.75,n+.25*(1.-v.y));gl_FragColor=vec4(mix(vec3(.8),uHor,.45+.2*vD*.2)*(1.-uNoite*.55),a*.6*vF);}
+        fragmentShader: `varying vec2 v;varying float vK,vD,vF;uniform float uT;${RU}${AR}void main(){if(vK>.5){float a=max(0.,1.-length(vec2(v.x,v.y*2.-1.)));gl_FragColor=vec4(vec3(1.,.08,.04),a*a*uNoite*vF*(.25+.75*step(.5,fract(uT*.55+vK))));}else{float n=vn(vec2(v.x*1.6+3.,v.y*4.-uT*.16),4096.)*.6+vn(vec2(v.x*3.+3.,v.y*9.-uT*.3),4096.)*.4,a=smoothstep(1.,.15,abs(v.x))*smoothstep(1.,.25,v.y)*smoothstep(.2,.75,n+.25*(1.-v.y));gl_FragColor=vec4(mix(vec3(.8),uHor,.45+.2*vD*.2)*(1.-uNoite*.55),a*.6*vF);}gl_FragColor.a*=exp(-uNev.x*400.);
 ${LUZ}}` }), 1.7); }
     { // revoada: cada pássaro são duas asas batendo
       const n = this.leve ? 16 : 26, g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, -.35, 0, 0, .25, -1, 0, .1, 0, 0, -.35, 1, 0, .1, 0, 0, .25], 3)); g.setAttribute("aB", new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: n * 3 }, (_, i) => hash(i * 7 + 3, 91))), 3)); g.instanceCount = n;

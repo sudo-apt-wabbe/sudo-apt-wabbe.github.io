@@ -1,12 +1,16 @@
-// Efeitos desenhados por cima do mundo realista: fumaça, faíscas, fogo, poeira, água, marcas, chuva, brilho das luzes e reflexo no molhado.
-// Cinco desenhos no máximo: fumaça e brilhos (a mesma lista de partículas), marcas, luzes e chuva. Parado no seco e de dia: nenhum.
+// Fumaça, poeira, respingo, faíscas, fogo, pedrisco, folhas, marcas de pneu, chuva e brilho das luzes.
+// A placa de vídeo anima tudo: a CPU só anota emissores (um registro vale KF fumaças ou KB pontinhos) e o shader calcula onde cada partícula está. Trajetória fechada, sem estado guardado na placa: nada se perde se ela reiniciar e não custa passada extra.
+// Parado, no seco e de dia: nenhum desenho.
 import * as THREE from "three";
 import { hash } from "./geo.js";
+import { LUGAR } from "./oclusao.js";
+import { uNev } from "./bruma.js";
 
-// faísca da derrapagem: azul, laranja, rosa
-const NIVEIS = [0x46a8ff, 0xff8a1f, 0xff3fc8].map((c) => new THREE.Color(c).multiplyScalar(5));
-const T = { fumaca: 0, poeira: 1, agua: 2, faisca: 3, gota: 4, chama: 5, rastro: 6, clarao: 7, estalo: 8, linha: 9, onda: 10 };
-const QUAL = { leve: { n: 40, marcas: 64, chuva: 0, luzes: 80, taxa: .4 }, media: { n: 150, marcas: 256, chuva: 420, luzes: 170, taxa: .75 }, alta: { n: 400, marcas: 512, chuva: 900, luzes: 260, taxa: 1 } };
+// fumaças (volumes macios) até ESCAPE; o resto são pontos nítidos
+const T = { fumaca: 0, poeira: 1, agua: 2, escape: 3, faisca: 4, gota: 5, pedra: 6, folha: 7, caco: 8, clarao: 9, chama: 10 };
+// f e b: registros de fumaça e de pontos. Vivas no máximo: 600, 2.480 e 6.000
+const KF = 4, KB = 8, PRESOS = 8, QUAL = { leve: { f: 52, b: 48, marcas: 64, chuva: 0, luzes: 80, taxa: .3, peso: 1.7, perto: 25 }, media: { f: 200, b: 209, marcas: 256, chuva: 420, luzes: 170, taxa: .65, peso: 1.2, perto: 45 }, alta: { f: 400, b: 549, marcas: 512, chuva: 900, luzes: 260, taxa: 1, peso: 1.15, perto: 70 } };
+const NL = 6; // lâmpadas de perto que acendem a fumaça
 const RU = `float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
 vec2 perto(vec2 p){return mod(p+2500.,5000.)-2500.;}`;
@@ -14,129 +18,202 @@ const SAIDA = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>
 const quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); return g; };
 const PRE = { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 
-const VP = `attribute vec4 aP,aV,aD,aC;varying vec2 v;varying vec4 c,d;varying vec3 z;varying float e;uniform vec2 uOff;uniform float uT,uAsp,uNoite;${RU}
-// queda com quique calculada na hora: a CPU só diz onde e quando nasceu
-vec3 voo(vec3 p,vec3 u,float t){float y=max(p.y,.02),w=u.y,r=t;float a=1.;for(int i=0;i<3;i++){float q=(w+sqrt(w*w+19.6*y))/9.8;if(r<q)break;r-=q;w=(9.8*q-w)*.42;y=.02;a*=.72;}float s=(1.-exp(-t*1.1))/1.1;return vec3(p.x+u.x*s,max(.02,y+w*r-4.9*r*r),p.z+u.z*s);}
-void main(){float t=uT-aP.w,k=t/aV.w,tp=aD.x;v=position.xy;c=aC;d=vec4(tp,k,aD.z,aD.w);z=vec3(0.);e=1.;if(t<0.||k>=1.){gl_Position=vec4(2.,2.,2.,1.);return;}
- vec3 p=vec3(aP.xyz);p.xz=tp>4.5&&tp<6.5?p.xz:perto(p.xz-uOff);float q12=floor(t*12.)/12.;
- if(tp<2.5){ // bolas de fumaça, poeira e água: andam liso, crescem aos passos
-  float kq=clamp(q12/aV.w,0.,1.),s=aD.y*(tp>1.5?.7+.6*sqrt(kq):.38+.92*pow(kq,.55)),f=tp>1.5?2.2:3.;p+=aV.xyz*(1.-exp(-t*f))/f;if(tp>1.5)p.y-=2.6*t*t;p.y=max(p.y,s*(tp>1.5?.6:.42));vec4 m=viewMatrix*vec4(p,1.);
-  float g=tp>1.5?(aD.z-.5)*.7:aD.z*6.283,cs=cos(g),sn=sin(g);v*=1.12;c.a=min(aC.a,smoothstep(tp>1.5?2.:3.,tp>1.5?4.:5.2,-m.z));if(tp<1.5)s=min(s,-m.z*.13);z=vec3(m.z,s,0.);m.xy+=mat2(cs,sn,-sn,cs)*(tp>1.5?v*vec2(1.3,.6):v)*s;gl_Position=projectionMatrix*m;e=g;return;}
- if(tp<4.5){ // traços esticados pela velocidade
-  vec3 a=voo(p,aV.xyz,t),b=voo(p,aV.xyz,max(0.,t-(tp<3.5?.045:.028)));vec4 A=viewMatrix*vec4(a,1.),B=viewMatrix*vec4(b,1.);vec2 l=A.xy-B.xy;float n=length(l);vec2 u=n>1e-4?l/n:vec2(0.,1.);float w=aD.y*max(1.,-A.z*.11)*(tp<3.5?1.-k*.55:1.);vec4 m=mix(B,A,v.y*.5+.5);m.xy+=vec2(-u.y,u.x)*v.x*w+u*v.y*w;gl_Position=projectionMatrix*m;return;}
- if(tp<6.5){ // presos ao carro: chama e rastro das lanternas
-  vec4 A=viewMatrix*vec4(p,1.),B=viewMatrix*vec4(p+aV.xyz,1.);vec2 l=B.xy-A.xy;float n=length(l);vec2 u=n>1e-4?l/n:vec2(0.,-1.);float w=aD.y;vec4 m=mix(A,B,v.y*.5+.5);float g=tp<5.5?w*2.2:w;m.xy+=vec2(-u.y,u.x)*v.x*g+u*v.y*(tp<5.5?w*2.2:w*.3);z.y=n/w;gl_Position=projectionMatrix*m;return;}
- if(tp>8.5&&tp<9.5){ // traços de velocidade, direto na beirada da tela
-  float a=aP.x,r=mix(aP.y,aP.z,v.y*.5+.5)+k*.35;vec2 u=vec2(cos(a),sin(a)),o=u*r;o+=vec2(-u.y,u.x)*v.x*aD.y*(.05+v.y*.5+.5);gl_Position=vec4(o,0.,1.);return;}
- p+=aV.xyz*t;vec4 m=viewMatrix*vec4(p,1.);if(tp>9.5){float s=aD.y*(.25+1.*sqrt(k));m=viewMatrix*vec4(p+vec3(v.x,0.,v.y)*s,1.);gl_Position=projectionMatrix*m;return;}
- float s=aD.y*(tp<7.5?1.-.5*k:.55+.45*min(1.,floor(t*24.)/3.));float g=tp<7.5?0.:aD.z*.7-.35;m.xy+=mat2(cos(g),sin(g),-sin(g),cos(g))*v*s;m.z+=tp<7.5?.5:1.5;gl_Position=projectionMatrix*m;}`;
+// ---------- nuvens ----------
+// 16 nuvens de ruído, marchadas uma vez só na carga. Cada ponto guarda quanta luz chega vindo de 6 lados (direita, esquerda, cima | baixo, frente, trás) e a densidade: é o que faz a fumaça ter volume, sombra dentro dela e luz atravessando
+function nuvens(R, leve) {
+  let s = 7; const a = new Uint8Array(32768); for (let i = 0; i < a.length; i++) a[i] = (s = s * 16807 % 2147483647) >> 8; const n = new THREE.Data3DTexture(a, 32, 32, 32); n.format = THREE.RedFormat; n.wrapS = n.wrapT = n.wrapR = THREE.RepeatWrapping; n.minFilter = n.magFilter = THREE.LinearFilter; n.unpackAlignment = 1; n.needsUpdate = true;
+  const L = leve ? 512 : 1024, rt = new THREE.WebGLRenderTarget(L, L, { count: 2, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), P = leve ? 14 : 28;
+  const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { tN: { value: n } }, vertexShader: "out vec2 u;void main(){u=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}", fragmentShader: `precision highp sampler3D;in vec2 u;layout(location=0) out vec4 A;layout(location=1) out vec4 B;uniform sampler3D tN;vec3 sem;
+float r3(vec3 p){return textureLod(tN,p/32.,0.).r;}
+// miolo cheio e beirada rasgada em gomos, com o ruído torcido por outro maior
+float den(vec3 p,bool fino){float r=length(p*vec3(1.,1.06,1.));if(r>.98)return 0.;vec3 q=p*2.1+sem;q+=(vec3(r3(q*.8),r3(q*.8+9.3),r3(q*.8+17.7))-.5)*1.7;float n=(1.-abs(r3(q)*2.-1.))*.5+(1.-abs(r3(q*2.3+4.)*2.-1.))*.27;if(fino)n+=(1.-abs(r3(q*5.1+8.)*2.-1.))*.15+r3(q*11.)*.09;else n+=.12;return clamp((.78-r*1.12+(n-.5)*1.25)*2.4,0.,1.)*smoothstep(.98,.7,r);}
+void main(){vec2 g=u*4.,c=floor(g),v=(fract(g)*2.-1.)*1.04;sem=vec3(c*7.31+1.7,c.x*3.9+c.y*11.3);const float N=${P}.;float ds=2./N,T=1.;vec3 a=vec3(0.),b=vec3(0.);
+ for(float i=.5;i<N;i++){vec3 p=vec3(v,1.-i*ds);float d=den(p,true);if(d<.004)continue;float t=exp(-d*ds*3.2),w=T*(1.-t);vec3 ma=vec3(0.),mb=vec3(0.);
+  for(float j=.5;j<${leve ? 3 : 5}.;j++){float e=j*${leve ? ".24" : ".15"};ma+=vec3(den(p+vec3(e,0,0),false),den(p-vec3(e,0,0),false),den(p+vec3(0,e,0),false));mb+=vec3(den(p-vec3(0,e,0),false),den(p+vec3(0,0,e),false),den(p-vec3(0,0,e),false));}
+  // a luz se espalha muitas vezes na fumaça clara: por isso o fundo não fica preto
+  ma*=${leve ? ".24" : ".15"};mb*=${leve ? ".24" : ".15"};a+=w*(exp(-ma*3.4)*.72+exp(-ma*.8)*.28);b+=w*(exp(-mb*3.4)*.72+exp(-mb*.8)*.28);T*=t;}
+ float o=1.-T;A=vec4(o>.002?a/o:vec3(.8),o);B=vec4(o>.002?b/o:vec3(.8),r3(vec3(v*3.1,0.)+sem)*.6+r3(vec3(v*7.3,3.)+sem)*.4);}` });
+  const assa = () => { const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), v = R.getRenderTarget(), x = R.autoClear; q.frustumCulled = false; R.autoClear = false; R.setRenderTarget(rt); R.render(q, new THREE.Camera()); R.setRenderTarget(v); R.autoClear = x; q.geometry.dispose(); };
+  assa(); R.domElement.addEventListener("webglcontextrestored", assa); return rt.textures; }
 
-const FP = `varying vec2 v;varying vec4 c,d;varying vec3 z;varying float e;uniform float uT,uNoite,uReal;uniform vec3 uLuz,uTom;uniform mat4 projectionMatrix;${RU}
+// ---------- movimento ----------
+// registro: 5 textos de 4 números. 0: lugar e hora | 1: velocidade e duração da emissão | 2: tipo, vida, tamanho, força | 3: cor e semente | 4: quanto o emissor andou e o espalhamento
+const LE = `uniform highp sampler2D tR;uniform vec2 uOff,uVento;uniform float uT;vec4 A,V,C,D,E;vec4 h;float t,k,nasc;
+vec4 h4(float n){vec4 p=fract(n*vec4(.1031,.1030,.0973,.1099));p+=dot(p,p.wzxy+33.33);return fract((p.xxyz+p.yzzw)*p.zywx);}
+void le(int r,float j,float K){A=texelFetch(tR,ivec2(0,r),0);V=texelFetch(tR,ivec2(1,r),0);C=texelFetch(tR,ivec2(2,r),0);D=texelFetch(tR,ivec2(3,r),0);E=texelFetch(tR,ivec2(4,r),0);h=h4(D.w*971.+j*17.31+1.);float a=1.-(j+h.w)/K;t=uT-A.w+V.w*a;k=t/(C.y*(.65+.7*h.x));A.xyz-=E.xyz*a;A.xz=perto(A.xz-uOff);}
+// redemoinho: campo que nunca junta nem espalha o ar (ABC), então a fumaça enrola em vez de tremer
+vec3 rol(vec3 p){return vec3(sin(p.z)+cos(p.y),sin(p.x)+cos(p.z),sin(p.y)+cos(p.x));}
+const vec4 FORA=vec4(2.,2.,2.,1.);`;
+const LUZES = `uniform vec4 uLP[${NL}],uLC[${NL}],uLD[${NL}];uniform vec3 uSol,uSolC,uAlto,uBaixo;uniform highp sampler2D tSom;uniform mat4 uSomM;uniform vec3 uSom;
+// prédio e árvore também fazem sombra na fumaça: uma leitura do mapa de sombra por partícula
+float aberto(vec3 p){if(uSom.x<.5)return 1.;vec3 q=(uSomM*vec4(p,1.)).xyz;if(max(abs(q.x-.5),abs(q.y-.5))>.49)return 1.;return q.z-1.+textureLod(tSom,q.xy,0.).r>.0035?1.-uSom.y:1.;}`;
+
+const VF = `varying vec4 q,wP,wN,o;varying vec3 lP,lN,cS,cL,cor;varying vec2 v;uniform float uCab,uRabo,uAntes,uTopo;${RU}${LE}${LUZES}
+void main(){v=position.xy;int i=gl_InstanceID/${KF},j=gl_InstanceID-i*${KF},N=int(uTopo);if(uAntes>.5){i=int(uCab)-1-i;j=${KF - 1}-j;}else i=int(uRabo)+i;i=(i%N+N)%N;le(i,float(j),${KF}.);gl_Position=FORA;if(t<0.||k>=1.)return;
+ float tp=C.x;vec3 u=V.xyz+(h.xyz*2.-1.)*E.w,p=A.xyz;
+ // freio do ar, peso, subida e força do redemoinho de cada tipo
+ vec4 m=tp<.5?vec4(1.9,0.,.42,.62):tp<1.5?vec4(2.6,.25,.12,.5):tp<2.5?vec4(3.2,1.1,.0,.22):vec4(3.,0.,.5,.12);float ar=(1.-exp(-t*m.x))/m.x;p+=u*ar;p.xz+=uVento*(t-ar);p.y+=m.z*t-m.y*t*t;
+ vec3 r=p*vec3(.9,1.1,.9)+vec3(uOff.x,0.,uOff.y)*.9;r=mod(r,6.28319*500.);p+=(rol(r+t*.8+h.x)+.5*rol(r.zxy*2.3-t*1.1+h.z*3.))*m.w*min(t,1.6)*vec3(1.,.55,1.);
+ float s=C.z*(tp<.5?.7+2.5*sqrt(t):tp<1.5?.6+2.2*sqrt(t):tp<2.5?.6+2.6*sqrt(t):.4+2.2*t)*(.65+.8*h.y);p.y=max(p.y,s*(.32+.3*h.z));
+ vec4 z=viewMatrix*vec4(p,1.);float d=-z.z,al=C.w*smoothstep(0.,tp>2.5?.3:tp>1.5?.02:.07,k)*pow(1.-k,tp<.5?1.5:1.8)*(.55+.9*h.z)*smoothstep(1.4,tp>1.5?4.4:4.2,d);if(al<.004||d<.3)return;
+ // gira devagar e, no respingo, estica pra onde vai
+ float g=h.y*6.283+(h.z-.5)*(tp>1.5?.4:1.5)*t,cs=cos(g),sn=sin(g);mat2 G=mat2(cs,-sn,sn,cs);
+ vec2 c=v*s;if(tp>1.5&&tp<2.5){vec2 w=(viewMatrix*vec4(V.xyz,0.)).xy;float n=length(w);if(n>.1){w/=n;c+=w*dot(w,c)*.5;}}z.xy+=c;v=G*v;gl_Position=projectionMatrix*z;
+ vec2 ce=vec2(floor(h.x*3.999),floor(h.w*3.999));q=vec4(ce,al,tp);o=vec4(d,(transpose(mat3(viewMatrix))*z.xyz).y+cameraPosition.y,s,k);
+ // a luz entra girada junto com a nuvem
+ vec3 L=(viewMatrix*vec4(uSol,0.)).xyz;L.xy=G*L.xy;vec3 a=max(L,0.),b=max(-L,0.);wP=vec4(a*a,0.);wN=vec4(b*b,0.);vec2 up=G*(viewMatrix*vec4(0.,1.,0.,0.)).xy;wP.w=up.x;wN.w=up.y;
+ float fr=max(0.,dot(normalize(p-cameraPosition),uSol));cS=uSolC*aberto(p)*(.85+1.6*pow(fr,7.));cor=D.rgb*(.94+.12*h.z);
+ vec3 dir=vec3(0.);cL=vec3(0.);for(int n=0;n<${NL};n++){vec3 w=uLP[n].xyz-p;float d2=dot(w,w),l=sqrt(d2);w/=l+1e-3;float f=uLC[n].w/(d2+uLD[n].z);if(uLD[n].w>.5)f*=smoothstep(.05,.95,dot(-w,vec3(uLD[n].x,-.06,uLD[n].y)));f*=.7+1.5*pow(max(0.,dot(normalize(p-cameraPosition),w)),5.);cL+=uLC[n].rgb*f;dir+=w*f*(uLC[n].r+uLC[n].g);}
+ dir=(viewMatrix*vec4(dir/(length(dir)+1e-4),0.)).xyz;dir.xy=G*dir.xy;a=max(dir,0.);b=max(-dir,0.);lP=a*a;lN=b*b;}`;
+const FF = `varying vec4 q,wP,wN,o;varying vec3 lP,lN,cS,cL,cor;varying vec2 v;uniform highp sampler2D tA,tB;uniform vec3 uAlto,uBaixo;uniform float uZ,uEsc;${LUGAR.replace("uniform sampler2D tZ", "uniform highp sampler2D tZ")}
+uniform float uGiro;
+void main(){float tp=q.w,k=o.w;vec2 c=v*.5+.5;c=(q.xy+clamp(c,.004,.996))*.25;vec4 a=texture2D(tA,c),b=texture2D(tB,c);vec2 m=v*1.15+q.yx*1.7+vec2(k*.5,-k*.7);b.a=mix(b.a,texture2D(tB,(q.yx+.02+.96*abs(fract(m*.5)*2.-1.))*.25).a,.45); // segundo grão, que anda: fiapos finos
+ // rasga: as partes ralas somem primeiro
+ float ro=k*(tp<1.5?.42:.55)+.1,de=a.a*smoothstep(ro-.16,ro+.42,a.a*.6+b.a*.62-.14);if(tp>1.5&&tp<2.5)de*=.55+.9*b.a;float al=de*q.z;if(al<.002)discard;
+ // some de leve onde encosta no chão e nas coisas
+ al*=smoothstep(0.,min(.4,o.z*.6),o.y);if(uZ>.5){float z=-lugar(ivec2(gl_FragCoord.xy*uEsc)).z;al*=smoothstep(0.,.2+o.z*.45,z-o.x+o.z*.12);if(al<.002)discard;}
+ vec3 P=wP.xyz,N=wN.xyz;float s=a.r*P.x+a.g*N.x+a.b*P.y+b.r*N.y+b.g*P.z+b.b*N.z,l=a.r*lP.x+a.g*lN.x+a.b*lP.y+b.r*lN.y+b.g*lP.z+b.b*lN.z;
+ vec2 u=vec2(wP.w,wN.w);float ce=max(u.x,0.)*a.r+max(-u.x,0.)*a.g+max(u.y,0.)*a.b+max(-u.y,0.)*b.r,mx=(a.r+a.g+a.b+b.r+b.g)*.2;
+ vec3 O=cor*(1.55*(cS*s*(.6+.4*smoothstep(.1,.9,o.y))+uAlto*(.55*ce+.45*mx)+uBaixo*mx*mx)+cL*l);gl_FragColor=vec4(O,1.);${SAIDA}gl_FragColor=vec4(gl_FragColor.rgb*al,al);}`; // a transparência entra depois da curva de cor: no leve isto vai direto pra tela
+
+// ---------- pontos nítidos ----------
+// instância 0: a fumaça, desenhada antes em meia resolução; 1 a ${PRESOS}: chamas presas aos canos; depois, a fila
+const VB = `varying vec2 v;varying vec4 c,d;varying vec3 z;uniform float uRabo2,uTopo,uTopo2,uPx,uNoite,uJunta;${RU}${LE}${LUZES}
+// queda com quique: perde força a cada batida no chão
+vec3 voo(vec3 p,vec3 u,float t,float G,float f,float q){float y=max(p.y,.012),w=u.y,r=t;float a=1.;for(int i=0;i<4;i++){float s=(w+sqrt(w*w+2.*G*y))/G;if(r<s)break;r-=s;w=(G*s-w)*q;y=.012;a*=.8;}float s=(1.-exp(-t*f))/f;return vec3(p.x+u.x*s,max(.012,y+w*r-.5*G*r*r),p.z+u.z*s);}
+void main(){v=position.xy;z=vec3(0.);gl_Position=FORA;int i=gl_InstanceID;if(i==0){d=vec4(-1.);if(uJunta>.5)gl_Position=vec4(position.xy,0.,1.);return;}
+ bool pr=i<=${PRESOS};int N=int(uTopo2),r;float j=0.;if(pr)r=int(uTopo)+N+i-1;else{i-=${PRESOS + 1};r=i/${KB};j=float(i-r*${KB});r=(int(uRabo2)+r)%N+int(uTopo);}le(r,j,pr?1.:${KB}.);float tp=C.x;c=vec4(D.rgb,C.w);d=vec4(tp,k,h.y,h.z);
+ if(pr){if(uT-A.w>.045||A.w<=0.)return;d.y=uT;d.z=D.w;vec3 p=texelFetch(tR,ivec2(0,r),0).xyz;vec4 a=viewMatrix*vec4(p,1.),b=viewMatrix*vec4(p+V.xyz,1.);vec2 l=b.xy-a.xy;float n=length(l);vec2 u=n>1e-3?l/n:vec2(0.,-1.);float w=C.z;vec4 m=mix(a,b,v.y*.5+.5);m.xy+=vec2(-u.y,u.x)*v.x*w+u*v.y*w;z.x=n/w;gl_Position=projectionMatrix*m;return;}
+ if(t<0.||k>=1.)return;vec3 e=vec3(h.x*2.-1.,h.y*h.y*1.6-.4,h.z*2.-1.)*E.w*(tp<4.5?.35+h.w:1.),u=V.xyz+e,p=A.xyz;
+ if(tp<5.5){ // faísca e gota: risco do tamanho do que andou enquanto o olho enxerga
+  bool fa=tp<4.5;float pa=fa?.03:.018,q=fa?.38:.0;vec3 a=voo(p,u,t,9.8,fa?.9:1.6,q),b=voo(p,u,max(0.,t-pa),9.8,fa?.9:1.6,q);if(!fa&&a.y<.02&&t>.1)return;vec4 X=viewMatrix*vec4(a,1.),Y=viewMatrix*vec4(b,1.);if(X.z>-.5)return;vec2 l=X.xy-Y.xy;float n=length(l);vec2 w=n>1e-4?l/n:vec2(0.,1.);float g=C.z*(.6+.8*h.w),mi=-X.z*uPx*.8,L=clamp(g,mi,mi*3.2);c.a*=min(1.,g/mi+.12);c.a*=smoothstep(.8,2.6,-X.z);vec4 m=mix(Y,X,v.y*.5+.5);m.xy+=vec2(-w.y,w.x)*v.x*L+w*v.y*L;
+  if(!fa)c.rgb*=uAlto*1.1+uSolC*(.1+.9*pow(max(0.,dot(normalize(p-cameraPosition),uSol)),4.));gl_Position=projectionMatrix*m;return;}
+ if(tp<8.5){ // sólidos: pedrisco, folha, pedaço
+  bool fo=tp>6.5&&tp<7.5;if(fo){float ar=(1.-exp(-t*1.5))/1.5;p+=u*ar;p.y+=.25*t-.5*t*t*(.8+.5*h.x);p+=vec3(sin(t*5.+h.x*9.),sin(t*7.+h.y*9.)*.3,cos(t*4.3+h.z*9.))*.22*min(t,1.);p.xz+=uVento*(t-ar);p.y=max(p.y,.02);}else p=voo(p,u,t,9.8,.8,.32);
+  vec3 a=normalize(h.xyz-.5),n=normalize(cross(a,vec3(.3,1.,.2)));float g=t*(fo?6.:14.)*(h.w-.3)*(p.y<.03?0.:1.)+h.w*9.;vec3 b=cross(n,a);vec3 X=a*cos(g)+b*sin(g),Y=n,Z=normalize(cross(X,Y));if(!fo){vec4 m=viewMatrix*vec4(p,1.);X=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]);Y=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);float cs=cos(g),sn=sin(g);vec3 q=X*cs+Y*sn;Y=Y*cs-X*sn;X=q;}
+  float s=C.z*(.55+.9*h.y);p+=(X*v.x*(fo?.55:1.)+Y*v.y)*s;vec4 m=viewMatrix*vec4(p,1.);if(m.z>-.7)return;c.a=C.w*smoothstep(1.,.8,k)*min(1.,s/(-m.z*uPx));float so=aberto(p);
+  z=fo?uSolC*so*(abs(dot(Z,uSol))*.8+.2)+uAlto*.9:uAlto*.8;if(fo)c.rgb*=mix(vec3(.6,.5,.35),vec3(1.05),h.x);else{vec3 L=transpose(mat3(X,Y,Z))*uSol;d.w=atan(L.y,L.x);z+=uSolC*so*.35;d.y=so;}gl_Position=projectionMatrix*m;return;}
+ // clarão: só luz, sem forma
+ p+=u*t;vec4 m=viewMatrix*vec4(p,1.);m.xy+=v*C.z*(1.-.3*k);m.z+=.3;gl_Position=projectionMatrix*m;}`;
+const FB = `varying vec2 v;varying vec4 c,d;varying vec3 z;uniform float uT,uNoite,uZ;uniform vec3 uSolC;uniform highp sampler2D tF;${RU}${LUGAR.replace("uniform sampler2D tZ", "uniform highp sampler2D tZ")}
 void main(){float tp=d.x,k=d.y,sd=d.z;vec3 o=vec3(0.);float al=0.;
- #ifdef FUMO
- {gl_FragDepth=gl_FragCoord.z;
-  float t12=floor(uT*12.)+sd*50.,melhor=-9.,rr=1.;vec2 cc=vec2(0.);float px=length(fwidth(v))*.75,bor=9.;
-  // cada nuvem é um cacho de bolas; a que está mais na frente manda na luz e na profundidade
-  vec2 vt=v+(vec2(vn(v*2.7+sd*61.+t12*.09),vn(v*2.7+sd*83.-t12*.09))-.5)*.12;for(int i=0;i<9;i++){bool ce=i==8;float a=float(i)*.7854+sd*9.,g=h1(vec2(float(i),sd*91.));vec2 q=ce?vec2(0.):vec2(cos(a),sin(a))*(.4+.26*g);float r=ce?.6:.24+.15*fract(g*7.3)+.018*sin(t12*2.1+a*3.);vec2 l=vt-q;float m=r*r-dot(l,l);bor=min(bor,length(l)-r);if(m>0.){float hh=sqrt(m)+(ce?.0:.05*fract(g*13.));if(hh>melhor){melhor=hh;cc=l/r;rr=r;}}}
-  if(uReal>.5){float dn=smoothstep(.12,-.75,bor+(vn(v*2.3+sd*40.)-.5)*.55)*(1.-k)*(1.-k)*smoothstep(0.,.08,k);al=dn*(tp>1.5?.3:.42)*c.a;vec3 n=normalize(vec3(v,.9));o=mix(tp<.5?vec3(.82):c.rgb,vec3(1.),.1)*uTom*(.62+.38*dot(n,uLuz))*al;if(al<.004)discard;}
-  else{
-   if(melhor<-8.)discard;float ru=vn(v*2.6+sd*37.+floor(t12/2.)*.13)*.65+vn(v*6.1+sd*11.)*.35,some=smoothstep(tp>1.5?-.1:.34,1.,k)*.92,f=ru-some;f=min(f,ru+.35-(1.-c.a)*1.35);if(f<0.)discard;
-   vec2 n2=cc;float nz=sqrt(max(0.,1.-dot(n2,n2)));float cs=cos(e),sn=sin(e);vec3 n=vec3(mat2(cs,sn,-sn,cs)*n2,nz);float li=dot(n,uLuz)+(vn(v*3.4+sd*17.)-.5)*.16;
-   float fio=max(px*1.5,.028),tinta=max(smoothstep(-fio-px,-fio,bor),smoothstep(.05,.03,f)*step(.02,some));
-   vec3 cl=mix(c.rgb,vec3(1.),tp<.5?.86:tp>1.5?.8:.42),me=mix(c.rgb,vec3(.86,.85,.95),tp<.5?.6:tp>1.5?.5:.08),es=tp<.5?mix(c.rgb,vec3(.34,.33,.46),.5)*.8:c.rgb*(tp>1.5?.85:.5);
-   float aa=.04;o=mix(es,me,smoothstep(.12-aa,.12+aa,li));o=mix(o,cl,smoothstep(.56-aa,.56+aa,li));o*=uTom;o=mix(o,c.rgb*uTom*(tp>.5?.3:.09)+vec3(.004,.003,.008),tinta*(tp>1.5?0.:tp>.5?.7:.92));
-   al=(tp<.5?.9:tp<1.5?.72:.4*(1.-k*.6))*smoothstep(0.,-px*1.2,bor);o*=al;float zv=z.x+max(0.,melhor)*z.y*.8;gl_FragDepth=clamp(.5+.5*(projectionMatrix[2][2]*zv+projectionMatrix[3][2])/-zv,0.,1.);}
- }
- #else
- if(tp<2.5){ // respingo do pneu no molhado: véu baixo de gotinhas, sem contorno
-  float g=vn(v*vec2(2.6,3.4)+sd*40.)*.6+vn(v*vec2(6.,9.)+sd*90.)*.4;al=smoothstep(1.,.1,length(v))*smoothstep(.15+.35*k,.95,g)*.5*(1.-k)*c.a;o=mix(c.rgb,vec3(1.),.35)*uTom*al;if(al<.004)discard;
- }else if(tp<3.5){ // faísca: branca, amarela, laranja, vermelha
-  float w=abs(v.x),y=v.y*.5+.5,f=smoothstep(1.,.35,w/max(.08,pow(max(0.,y),.7)))*smoothstep(1.,.93,y);vec3 q=k<.3?mix(vec3(7.,6.4,5.),vec3(6.,3.4,.8),k/.3):mix(vec3(6.,3.,.55),vec3(2.2,.35,.05),(k-.3)/.7);if(d.w>.5)q=c.rgb;o=q*f*c.a*(1.-.6*uNoite);al=f*.6;if(f<.01)discard;
- }else if(tp<4.5){float f=smoothstep(1.,.5,length(v*vec2(1.,.95)));al=f*.8*(1.-k)*c.a;o=mix(vec3(.75,.86,.95),vec3(1.),.4)*uTom*al;if(al<.01)discard;
- }else if(tp<5.5){ // chama: y de 0 (cano) a 1 (ponta), em 12 desenhos por segundo
-  float t=floor(uT*12.);vec2 q=vec2(v.x*2.2,v.y*(z.y*.5+2.2));float L=z.y*.5;float yb=q.y+L,s=clamp(yb/max(2.*L,2.1),0.,1.);float lin=(vn(vec2(q.x*2.2+sd*9.,q.y*1.5-t*1.9))-.5);float ang=atan(q.x,q.y+L);float pet=vn(vec2(ang*2.6+sd*7.,t*1.7+sd*3.));
-  float R=mix(.92,.2,pow(s,.85))+lin*.45*(.35+s)+(pet-.5)*.5;float D=length(vec2(q.x,yb-clamp(yb,0.,2.*L)))/max(R,.06);float f=c.a;D/=max(f,.05);
-  if(uReal>.5){float a=smoothstep(1.2,.0,D);o=mix(vec3(1.6,.35,.05),vec3(3.,2.2,1.6),a*a)*a*a*1.6;al=0.;if(a<.02)discard;}
-  else{if(D>1.)discard;float aa=fwidth(D)+.01;o=vec3(.1,.004,.02);o=mix(o,vec3(1.15,.1,.02),smoothstep(.88+aa,.88-aa,D));o=mix(o,vec3(1.7,.5,.03),smoothstep(.7+aa,.7-aa,D));o=mix(o,vec3(2.,1.25,.2),smoothstep(.48+aa,.48-aa,D));o=mix(o,vec3(2.1,2.,1.7),smoothstep(.27+aa,.27-aa,D));al=.95;o*=al;}o*=1.-.35*uNoite;
- }else if(tp<6.5){float y=v.y*.5+.5,f=exp(-v.x*v.x*7.)*pow(max(0.,1.-y),1.6)*smoothstep(0.,.06,y);o=c.rgb*f*c.a;al=0.;if(f<.01)discard;
- }else if(tp<7.5){float r=length(v),a=max(0.,1.-r),an=atan(v.y,v.x),ra=max(0.,1.-r/(.35+.65*pow(vn(vec2(an*3.2+sd*20.,floor(uT*16.))),1.5)));o=c.rgb*(a*a*a*.8+smoothstep(.0,.16,ra)*1.1*(1.-uReal)+smoothstep(.16,.0,r)*2.)*c.a*(1.-k)*(.3-.2*uNoite);al=0.;if(a<.01)discard;
- }else if(tp<8.5){ // estalo desenhado: estrela torta com contorno
-  float a=atan(v.y,v.x),n=9.,i=floor(a/6.2832*n+.5),l=abs(fract(a/6.2832*n+.5)-.5)*2.,R=mix(.98-.3*h1(vec2(i,sd*9.)),.44,pow(l,.75)),r=length(v)/R,fu=smoothstep(.45,1.,k);if(r>1.||r<fu)discard;float aa=fwidth(r)*.8;o=mix(c.rgb*1.05,vec3(1.05,1.,.8),smoothstep(.5+aa,.5-aa,r));o=mix(o,vec3(.012,.008,.02),max(smoothstep(.8-aa,.8+aa,r),step(.01,fu)*smoothstep(fu+.1+aa,fu+.1-aa,r)));al=c.a*smoothstep(1.,1.-aa*2.,r);o*=al;
- }else if(tp<9.5){float y=v.y*.5+.5;al=smoothstep(1.,.6,abs(v.x))*smoothstep(0.,.16,y)*c.a*(1.-k*k);o=c.rgb*al;if(al<.01)discard;
- }else{float r=length(v),an=atan(v.y,v.x),w=.16*(1.-k)*(.5+vn(vec2(an*3.,sd*30.))),f=smoothstep(w,w*.5,abs(r-.82));al=f*c.a*(1.-k);o=c.rgb*al;if(al<.01)discard;}
- #endif
+ if(tp<0.){ // sobe a fumaça de meia resolução: perto de uma quina usa só os vizinhos da mesma distância, senão ela vazaria pra cima do carro
+  ivec2 p=ivec2(gl_FragCoord.xy),M=textureSize(tF,0)-1;float zc=lugar(p).z;vec2 g=gl_FragCoord.xy*.5-.5,f=fract(g);ivec2 b=ivec2(floor(g));vec4 s=vec4(0.);float w=1e-5;for(int i=0;i<4;i++){ivec2 n=ivec2(i&1,i>>1),e=clamp(b+n,ivec2(0),M);float zz=lugar(min(e*2+1,textureSize(tZ,0)-1)).z,y=(n.x>0?f.x:1.-f.x)*(n.y>0?f.y:1.-f.y)*(1./(1.+8.*abs(zz-zc)/(1.-zc*.12))+1e-3);s+=texelFetch(tF,e,0)*y;w+=y;}gl_FragColor=s/w;if(gl_FragColor.a<.002)discard;return;}
+ if(tp<4.5){ // metal queimando: esfria do branco pro laranja e apaga vermelho. c é a cor de quando nasce, mais quente a cada nível
+  float x=abs(v.x),y=v.y*.5+.5,f=exp(-x*x*3.5)*smoothstep(0.,.75,y)*smoothstep(1.,.9,y);vec3 q=mix(c.rgb,vec3(3.4,1.15,.18),smoothstep(.12,.6,k));q=mix(q,vec3(1.3,.16,.02),smoothstep(.6,1.,k));float pi=.75+.5*h1(vec2(sd*77.,floor(uT*60.)));o=q*f*c.a*pi*(1.-k*k*.6)*(1.-.45*uNoite);al=f*c.a*.35;if(f<.01)discard;
+ }else if(tp<5.5){float f=exp(-dot(v*vec2(1.6,1.1),v*vec2(1.6,1.1)));al=f*.55*c.a*(1.-k);o=c.rgb*al;if(al<.01)discard;
+ }else if(tp<8.5){bool fo=tp>6.5&&tp<7.5;float a=atan(v.y,v.x),r=length(v);
+  if(fo){float w=(1.-v.y*v.y)*.8,x=abs(v.x);if(x>w)discard;o=c.rgb*z*(.75+.25*smoothstep(.0,.12,x))*(1.-.2*vn(v*6.+sd*9.));}
+  else{float R=.72+.25*vn(vec2(cos(a),sin(a))*1.7+sd*40.);if(r>R)discard;vec2 n=v/R;float nz=sqrt(max(0.,1.-dot(n,n)));o=c.rgb*(z*(.55+.45*nz)+uSolC*d.y*max(0.,dot(vec3(n,nz),normalize(vec3(cos(d.w),sin(d.w),.6))))*.7)*(.75+.5*vn(v*3.+sd*20.));}
+  al=c.a;o*=al;
+ }else if(tp<9.5){float r=length(v),a=max(0.,1.-r);a=a*a;o=c.rgb*(a*a*.5+a*a*a*a*1.6)*c.a*(1.-k)*(.45-.25*uNoite);al=0.;if(a<.002)discard;
+ }else{ // fogo do cano: azul transparente na saída, laranja nas pontas que se soltam. y vai de 0 (cano) a 1
+  float H=z.x+2.,y=clamp((v.y*.5+.5)*H-1.,0.,H)/(H-1.),x=v.x,u=k*9.+sd*50.,n=vn(vec2(x*2.2+sd*31.,y*3.2-u*1.7))*.6+vn(vec2(x*4.7,y*7.5-u*2.9))*.4;x+=(vn(vec2(y*4.-u*1.3,sd*17.))-.5)*.8*y;float L=c.a*(.75+.4*vn(vec2(u*1.9,sd*7.))),w=mix(.34,.5,smoothstep(0.,.35,y))*(1.-smoothstep(.3,1.05,y/L)*.75);
+  float g=exp(-x*x/(w*w)*1.6)*smoothstep(L,L*.25,y+(n-.5)*.75*L)*smoothstep(0.,.03,v.y*.5+.5-1./H+.03),q=y/L,m=exp(-x*x/(w*w)*9.);
+  o=mix(vec3(.10,.26,1.15),vec3(1.7,.52,.08),smoothstep(.16,.5,q+(n-.5)*.35))*g*(.5+n*.9);o+=vec3(1.1,1.05,1.5)*m*g*smoothstep(.36,.02,q)*1.2+vec3(2.2,1.1,.3)*m*g*smoothstep(.2,.45,q)*smoothstep(.85,.45,q)*n*1.4;o*=1.35-.55*uNoite;al=0.;if(g<.003)discard;}
  gl_FragColor=vec4(o,al);${SAIDA}}`;
 
-const VM = `attribute vec4 aM;attribute vec2 aN;varying vec4 m;varying float a;uniform vec2 uOff;uniform float uT;${RU}void main(){vec4 p=viewMatrix*vec4(vec3(perto(aM.xy-uOff),.0).xzy+vec3(0.,.012,0.),1.);m=aM;a=aN.y*smoothstep(22.,14.,uT-aN.x)*smoothstep(75.,35.,-p.z);gl_Position=a<=0.?vec4(2.,2.,2.,1.):projectionMatrix*p;}`;
-const FM = `varying vec4 m;varying float a;uniform float uReal;${RU}void main(){float u=m.z,s=m.w,b=1.-uReal,n=vn(vec2(u*3.,s*2.2)),bo=.86-b*.26*vn(vec2(sign(u)*7.,s*3.1)),f=smoothstep(1.,bo,abs(u));f*=mix(1.,.62+.38*smoothstep(.12,.3,abs(fract(u*2.)-.5)),.8);f*=.62+.38*n;f*=1.-b*.55*smoothstep(.66,.74,vn(vec2(u*7.,s*.7)));gl_FragColor=vec4(vec3(1.-a*.62*f),1.);}`;
+// marca de borracha: escura no meio dos sulcos, falhada nos grãos do asfalto e com a beirada mais carregada, onde o ombro do pneu apoia
+const VM = `attribute vec4 aM;attribute vec2 aN;varying vec4 m;varying vec2 a;uniform vec2 uOff;uniform float uT;${RU}void main(){vec4 p=viewMatrix*vec4(vec3(perto(aM.xy-uOff),.0).xzy+vec3(0.,.012,0.),1.);m=aM;a=vec2(aN.y*smoothstep(30.,18.,uT-aN.x)*smoothstep(85.,40.,-p.z),-p.z);gl_Position=a.x<=0.?vec4(2.,2.,2.,1.):projectionMatrix*p;}`;
+const FM = `varying vec4 m;varying vec2 a;${RU}void main(){float u=m.z,s=m.w,x=abs(u),lo=smoothstep(26.,7.,a.y);float bo=smoothstep(1.,.8,x+(vn(vec2(sign(u)*7.,s*9.))-.5)*.16),om=.72+.28*smoothstep(.45,.8,x),su=mix(.88,smoothstep(.06,.2,abs(fract(u*2.+.5)-.5)),.55*lo);float ar=vn(vec2(u*1.3+3.,s*.8))*.6+vn(vec2(u*5.,s*2.3))*.4,gr=mix(.6,smoothstep(.25,.75,vn(vec2(u*16.,s*150.))*.5+vn(vec2(u*34.+9.,s*310.))*.5),lo);float f=bo*om*su*(.55+.45*ar)*mix(1.,.5+.7*gr,.75);gl_FragColor=vec4(vec3(1.-min(.86,a.x*.8*f))*vec3(1.,.995,.985),1.);}`;
 
 // brilho em volta de cada luz e, no molhado, o rastro dela no chão: o mesmo desenho faz os dois
-const VL = `attribute vec4 aP,aC,aD;varying vec2 v;varying vec4 c;varying vec4 q;uniform float uMol,uNoite,uF;${RU}uniform vec2 uOff;
-void main(){v=position.xy;vec3 p=aP.xyz;vec3 o=cameraPosition-p;float D=length(o),f=aD.w<.5?1.:smoothstep(-.05,.6,dot(o/D,vec3(aD.x,0.,aD.y))),nb=exp(-uF*uF*D*D);c=vec4(aC.rgb*aC.a*f*nb,0.);q=vec4(aD.z,D,0.,0.);
- if(aD.z<.5){vec4 m=viewMatrix*vec4(p,1.);m.xy+=v*aP.w*(1.+D*.02);m.z+=.25;gl_Position=f<.01||uNoite<.01?vec4(2.,2.,2.,1.):projectionMatrix*m;c.rgb*=uNoite;return;}
+const VL = `attribute vec4 aP,aC,aD;varying vec2 v;varying vec4 c;varying vec4 q;uniform float uMol,uNoite,uF;uniform vec4 uNev;${RU}uniform vec2 uOff;
+void main(){v=position.xy;vec3 p=aP.xyz;vec3 o=cameraPosition-p;float D=length(o),f=aD.w<.5?1.:smoothstep(-.05,.6,dot(o/D,vec3(aD.x,0.,aD.y))),nb=exp(-uF*uF*D*D-uNev.x*D*.45)*(.3+.7*smoothstep(2.,14.,D));c=vec4(aC.rgb*aC.a*f*nb,0.);q=vec4(aD.z,D,0.,0.);
+ if(aD.z<.5){vec4 m=viewMatrix*vec4(p,1.);m.xy+=v*aP.w*(1.+D*.02)*(1.+uNev.x*110.)*(.6+.4*smoothstep(2.,14.,D));m.z+=.25;gl_Position=f<.01||uNoite<.01?vec4(2.,2.,2.,1.):projectionMatrix*m;c.rgb*=uNoite;return;}
  vec2 g=p.xz-cameraPosition.xz;float L=length(g);vec2 u=g/max(L,.01);float hc=cameraPosition.y,G=L*hc/(hc+p.y),a=G*.42,b=min(L*.985,G*1.5+1.);float s=mix(a,b,v.y*.5+.5),w=(.16+aP.w*.42)*(.55+s*.02);vec2 x=cameraPosition.xz+u*s+vec2(-u.y,u.x)*v.x*w*1.6;q.zw=x+uOff;c.a=log(s/G);c.rgb*=uMol*mix(.35,1.,uNoite)*(.35+.65*smoothstep(4.,40.,L));gl_Position=f<.01||uMol<.02?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(x.x,.02,x.y,1.);}`;
-const FL = `varying vec2 v;varying vec4 c;varying vec4 q;uniform float uReal;${RU}void main(){vec3 o;if(q.x<.5){float r=length(v),a=max(0.,1.-r);float cr=max(0.,1.-abs(v.x))*smoothstep(.035,.0,abs(v.y))+.55*max(0.,1.-abs(v.y)*1.9)*smoothstep(.028,.0,abs(v.x));o=c.rgb*(a*a*a*.55+a*a*a*a*a*a*1.2+cr*cr*.5*(1.-uReal*.6)+smoothstep(.13,.04,r)*1.8);}
+const FL = `varying vec2 v;varying vec4 c;varying vec4 q;${RU}void main(){vec3 o;if(q.x<.5){float r=length(v),a=max(0.,1.-r);float n=a*a*a;o=c.rgb*(n*.4+n*n*.9+n*n*n*n*n*3.);}
  else{float po=smoothstep(.42,.62,vn(q.zw*.42)*.65+vn(q.zw*1.7)*.35),on=(vn(q.zw*vec2(5.,5.))-.5)*mix(.7,.16,po),x=v.x*1.6+on;float s=c.a,y=exp(-s*s*(s<0.?9.:14.))*smoothstep(1.,.75,abs(v.y));float f=exp(-x*x*mix(3.2,7.,po))*y*mix(.35,1.15,po);f*=.72+.28*vn(vec2(q.z+q.w,q.w-q.z)*7.);o=c.rgb*f*.6;}
  if(max(o.r,max(o.g,o.b))<.002)discard;gl_FragColor=vec4(o,0.);${SAIDA}}`;
 
-const VC = `attribute vec4 aS;varying vec2 v;varying vec2 c;uniform vec3 uCam,uVel;uniform float uT,uChuva;uniform vec2 uOff;${RU}
-void main(){v=position.xy;c=vec2(1.,0.);if(aS.w>uChuva){gl_Position=vec4(2.,2.,2.,1.);return;}
+const VC = `attribute vec4 aS;varying vec2 v;varying vec2 c;uniform vec3 uCam,uVel;uniform float uT,uChuva,uPo,uPx;uniform vec3 uSol;uniform vec2 uOff;${RU}
+void main(){v=position.xy;c=vec2(1.,0.);
+ if(uPo>.001){ // no seco e contra o sol, a mesma malha vira poeira parada no ar
+  vec3 B=vec3(16.,6.,16.),p=uCam+(fract(aS.xyz+(vec3(.25,.03,.15)*uT-vec3(uCam.x+uOff.x,uCam.y,uCam.z+uOff.y))/B)-.5)*B,w=p-uCam;float l=length(w),f=pow(max(0.,dot(w/l,uSol)),9.)*smoothstep(1.2,2.5,l)*smoothstep(8.,5.,l);vec4 m=viewMatrix*vec4(p,1.);float g=.002+.003*fract(aS.w*31.),s=max(g,l*uPx*.7);c=vec2(uPo*f*min(1.,g/s*1.6),2.);m.xy+=v*s;gl_Position=c.x<.01||p.y<.05?vec4(2.,2.,2.,1.):projectionMatrix*m;return;}
+ if(aS.w>uChuva){gl_Position=vec4(2.,2.,2.,1.);return;}
  if(fract(aS.w*97.)<.22){ // pingo batendo no chão
   float t=uT*2.3+aS.x*7.,n=floor(t),k=fract(t);vec2 g=uCam.xz+(vec2(h1(vec2(n,aS.y*99.)),h1(vec2(n+31.,aS.z*99.)))-.5)*34.;vec4 m=viewMatrix*vec4(g.x+v.x*(.03+.13*k),.02,g.y+v.y*(.03+.13*k),1.);c=vec2((1.-k)*.34*smoothstep(1.5,4.,-m.z)*smoothstep(24.,9.,-m.z),1.);gl_Position=projectionMatrix*m;return;}
  vec3 B=vec3(20.,10.,20.),w=vec3(1.4,-11.,.8);vec3 p=uCam+(fract(aS.xyz+(w*uT-vec3(uCam.x+uOff.x,uCam.y,uCam.z+uOff.y))/B)-.5)*B;vec3 r=(w-uVel*.75)*.036;vec4 A=viewMatrix*vec4(p,1.),D=viewMatrix*vec4(p+r,1.);vec2 l=normalize(D.xy-A.xy+vec2(1e-4,0.));float de=-A.z;c.x=.7*smoothstep(2.4,4.,min(de,-D.z))*smoothstep(10.,7.,de)*step(0.,p.y);vec4 m=mix(A,D,v.y*.5+.5);m.xy+=vec2(-l.y,l.x)*v.x*.0065*max(1.,de*.24);gl_Position=c.x<.01?vec4(2.,2.,2.,1.):projectionMatrix*m;}`;
-const FC = `varying vec2 v;varying vec2 c;uniform vec3 uTom;void main(){float a;if(c.y>.5){float r=length(v);a=smoothstep(.3,.1,abs(r-.78)*1.6)*c.x;}else a=smoothstep(1.,.3,abs(v.x))*(1.-abs(v.y))*c.x;if(a<.004)discard;gl_FragColor=vec4(vec3(.8,.88,.96)*uTom*a,a);${SAIDA}}`;
+const FC = `varying vec2 v;varying vec2 c;uniform vec3 uTom,uSolC;void main(){float a;if(c.y>1.5){a=c.x*exp(-dot(v,v)*3.);gl_FragColor=vec4(uSolC*a,0.);${SAIDA}
+return;}if(c.y>.5){float r=length(v);a=smoothstep(.3,.1,abs(r-.78)*1.6)*c.x;}else a=smoothstep(1.,.3,abs(v.x))*(1.-abs(v.y))*c.x;if(a<.004)discard;gl_FragColor=vec4(vec3(.8,.88,.96)*uTom*a,a);${SAIDA}}`;
+
+
+const COR = Object.fromEntries(Object.entries({ pneu: [.70, .695, .69], terra: [.50, .34, .21], pista: [.52, .48, .43], agua: [.74, .79, .84], vapor: [.8, .81, .83], pedra: [.30, .26, .21], mato: [.22, .27, .07], seca: [.42, .29, .1], aco: [7, 5, 2.2], brasa: [5, 2.1, .5] }).map(([n, c]) => [n, new THREE.Color(...c)]));
+// faísca da derrapagem: quanto mais carregada, mais quente. Laranja, dourada e branca azulada
+const NIVEIS = [[3.6, 1.35, .22, 300, .5], [7.5, 5, 1.7, 520, .8], [7, 9, 14, 900, 1.2]].map(([r, g, b, n, f]) => ({ cor: new THREE.Color(r, g, b), luz: new THREE.Color(r, g, b).multiplyScalar(1 / Math.max(r, g, b)), n, f }));
+const FOGO = new THREE.Color(1, .55, .25), CINZA = new THREE.Color(), r = () => Math.random() - .5, sorte = Math.random;
 
 export class Efeitos {
-  // off: metros andados (U.off do mundo.js, volta a cada 5.000); modo: "desenhados", "realistas" ou "desligados"
-  constructor(cena, qual, U, neblina, modo = "desenhados") { const Q = this.Q = QUAL[qual], u = this.u = { uOff: U.off, uNoite: U.noite, uMol: U.molhado, uF: neblina, uT: { value: 0 }, uAsp: { value: 1 }, uReal: { value: 0 }, uLuz: { value: new THREE.Vector3(.4, .8, .45) }, uTom: { value: new THREE.Color(1, 1, 1) }, uCam: { value: new THREE.Vector3() }, uVel: { value: new THREE.Vector3() }, uChuva: { value: 0 } };
-    this.leve = qual === "leve"; this.ac = {}; this.ate = 0; this.t = 0; this.passo = 0;
+  // off: metros andados (U.off do mundo.js, volta a cada 5.000); modo: "ligados" ou "desligados"; amb: { R, sol, ceuLuz, ceu, cantos } de jogo.js (cantos só na média e na alta: empresta a profundidade da cena)
+  constructor(cena, qual, U, neblina, modo, amb) { const Q = this.Q = QUAL[qual], V3 = THREE.Vector3, V4 = THREE.Vector4, v = (value) => ({ value }), lista = () => v(Array.from({ length: NL }, () => new V4())), [tA, tB] = nuvens(amb.R, qual === "leve"), n = Q.f + Q.b + PRESOS, tR = this.tR = new THREE.DataTexture(this.reg = new Float32Array(n * 20), 5, n, THREE.RGBAFormat, THREE.FloatType); tR.needsUpdate = true;
+    const u = this.u = { uOff: U.off, uNoite: U.noite, uMol: U.molhado, uF: neblina, uNev, uT: v(0), uTom: v(new THREE.Color(1, 1, 1)), uCam: v(new V3()), uVel: v(new V3()), uChuva: v(0), uPo: v(0), uPx: v(.001), uVento: v(new THREE.Vector2(.9, .5)), tR: v(tR), tA: v(tA), tB: v(tB), tF: v(null), uSol: v(new V3(0, 1, 0)), uSolC: v(new THREE.Color()), uAlto: v(new THREE.Color()), uBaixo: v(new THREE.Color()), uSom: v(new V3()), tSom: v(null), uSomM: v(amb.sol.shadow.matrix), uLP: lista(), uLC: lista(), uLD: lista(), uCab: v(0), uRabo: v(0), uRabo2: v(0), uTopo: v(Q.f), uTopo2: v(Q.b), uAntes: v(1), uZ: v(0), uEsc: v(2), uJunta: v(0), ...(amb.cantos ? { tZ: amb.cantos.u.tZ, tg: amb.cantos.u.tg, pf: amb.cantos.u.pf, cima: amb.cantos.u.cima } : { tZ: v(null), tg: v(new THREE.Vector2()), pf: v(new THREE.Vector2()), cima: v(new V4()) }) };
+    this.leve = qual === "leve"; this.amb = amb; this.em = new Map(); this.t = 0; this.fila = [0, 1].map((i) => ({ de: i * Q.f, n: i ? Q.b : Q.f, cab: 0, rabo: 0, fim: new Float32Array(i ? Q.b : Q.f) })); this.presoAte = 0;
     const malha = (g, v, f, ordem, o) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: u, vertexShader: v, fragmentShader: f, depthWrite: false, ...o })); m.frustumCulled = false; m.renderOrder = ordem; m.visible = false; cena.add(m); return m; };
-    // partículas: primeiro o que tapa (fumaça), depois o que brilha, no fim 4 vagas presas ao carro
-    const b = this.b = new THREE.InstancedInterleavedBuffer(new Float32Array(Q.n * 16), 16).setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < Q.n; i++) b.array[i * 16 + 3] = -1e3, b.array[i * 16 + 7] = 1; this.nf = Math.floor(Q.n * .45); this.cf = 0; this.cb = this.nf; this.fim = Q.n - 4;
-    const parte = (de, ate, o) => { const g = quad(); ["aP", "aV", "aD", "aC"].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(b, 4, de * 16 + i * 4))); g.instanceCount = ate - de; return malha(g, VP, FP, de ? 8.1 : 8, { ...PRE, side: 2, ...o }); };
-    this.fu = parte(0, this.nf, { depthWrite: true, defines: { FUMO: 1 } }); this.br = parte(this.nf, Q.n); this.ate2 = 0; // a fumaça grava profundidade: bolas que se cruzam viram uma nuvem só, com um contorno só
+    this.fu = malha(quad(), VF, FF, 8, { ...PRE, side: 2 }); this.br = malha(quad(), VB, FB, 8.1, { ...PRE, side: 2 });
+    // de costas pro que ficou pra trás, a fumaça mais velha é a mais perto da câmera: desenha a nova primeiro
+    this.fu.onBeforeRender = (R, c, cam) => { const e = cam.matrixWorld.elements, w = u.uVel.value; u.uAntes.value = e[8] * w.x + e[10] * w.z <= 0 ? 1 : 0; };
+    if (amb.cantos) { this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); u.tF.value = this.rt.texture; this.fu.layers.set(4); /* direto na tela só no retrovisor; na câmera principal ela entra pela imagem de meia resolução */ this.br.onBeforeRender = (R, c, cam) => { u.uJunta.value = 0; if (cam === this.cam && this.fu.visible) this.embaca(R); }; }
     // marcas de pneu: multiplicam o chão já pintado, como as sombras de contato
-    { const n = Q.marcas * 2, q = new THREE.BufferGeometry(), ix = []; this.mM = new THREE.BufferAttribute(new Float32Array(n * 16), 4).setUsage(THREE.DynamicDrawUsage); this.mN = new THREE.BufferAttribute(new Float32Array(n * 8).fill(-1e3), 2).setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < n; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 3, i * 4, i * 4 + 3, i * 4 + 2); q.setAttribute("position", this.mM); q.setAttribute("aM", this.mM); q.setAttribute("aN", this.mN); q.setIndex(ix); this.nm = n; this.cm = 0; this.ult = [null, null]; this.marcaAte = 0;
+    { const n = Q.marcas * 2, q = new THREE.BufferGeometry(), ix = []; this.mM = new THREE.BufferAttribute(new Float32Array(n * 16), 4).setUsage(THREE.DynamicDrawUsage); this.mN = new THREE.BufferAttribute(new Float32Array(n * 8).fill(-1e3), 2).setUsage(THREE.DynamicDrawUsage); for (let i = 0; i < n; i++) ix.push(i * 4, i * 4 + 1, i * 4 + 3, i * 4, i * 4 + 3, i * 4 + 2); q.setAttribute("position", this.mM); q.setAttribute("aM", this.mM); q.setAttribute("aN", this.mN); q.setIndex(ix); this.nm = n; this.cm = 0; this.ult = {}; this.marcaAte = 0;
       this.ma = malha(q, VM, FM, 6.6, { side: 2, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, toneMapped: false }); }
     { const n = Q.luzes * 2, q = quad(); this.lz = ["aP", "aC", "aD"].map((k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); q.setAttribute(k, a); return a; }); q.instanceCount = 0; this.lu = malha(q, VL, FL, 7.2, { ...PRE, side: 2 }); }
     if (Q.chuva) { const a = new Float32Array(Q.chuva * 4), q = quad(); for (let i = 0; i < a.length; i++) a[i] = Math.random(); q.setAttribute("aS", new THREE.InstancedBufferAttribute(a, 4)); this.ch = malha(q, VC, FC, 9, { ...PRE, side: 2 }); this.ch.layers.set(1); } // camada 1: a câmera principal vê, o retrovisor não
     this.muda(modo); }
-  muda(modo) { this.modo = modo; this.liga = modo !== "desligados"; this.u.uReal.value = modo === "realistas" ? 1 : 0; this.fu.material.depthWrite = modo !== "realistas"; if (!this.liga) this.limpa(); }
-  limpa() { for (let i = 0; i < this.Q.n; i++) this.b.array[i * 16 + 3] = -1e3; this.b.needsUpdate = true; this.mN.array.fill(-1e3); this.mN.clearUpdateRanges(); this.mN.needsUpdate = true; this.ult = [null, null]; this.ate = this.ate2 = this.marcaAte = 0; }
-  // x, y, z em metros a partir do jogador
-  solta(tipo, x, y, z, vx, vy, vz, vida, tam, cor, forca = 1, extra = 0) { const t = T[tipo], fu = t < 1.5, i = fu ? this.cf : this.cb; if (fu) this.cf = (i + 1) % this.nf; else this.cb = i + 1 >= this.fim ? this.nf : i + 1; const o = this.u.uOff.value, p = t === 9; this.b.array.set([p ? x : x + o.x, y, p ? z : z + o.y, this.t, vx, vy, vz, vida, t, tam, Math.random(), extra, cor.r, cor.g, cor.b, forca], i * 16); this.sujo = true; if (fu) this.ate = Math.max(this.ate, this.t + vida); else this.ate2 = Math.max(this.ate2, this.t + vida); }
-  preso(i, tipo, x, y, z, vx, vy, vz, tam, cor, forca) { this.b.array.set([x, y, z, this.t, vx, vy, vz, .2, T[tipo], tam, .13 + i * .21, 0, cor.r, cor.g, cor.b, forca], (this.fim + i) * 16); this.sujo = true; this.ate2 = Math.max(this.ate2, this.t + .1); }
-  // quantas soltar neste passo, sem depender do FPS
-  conta(n, porSeg, dt) { const v = (this.ac[n] || 0) + porSeg * this.Q.taxa * dt, q = Math.floor(v); this.ac[n] = v - q; return q; }
-  marca(i, x, z, h, larg, forca) { const o = this.u.uOff.value, X = x + o.x, Z = z + o.y, u = this.ult[i], cx = Math.cos(h) * larg / 2, cz = Math.sin(h) * larg / 2, d = u && Math.hypot(X - u.x, Z - u.z); if (u && d < .35) return; const e = { x: X, z: Z, p: [X - cx, Z - cz, X + cx, Z + cz], s: u ? u.s + d : Math.random() * 90, f: u ? forca : 0 }; this.ult[i] = e; if (!u || d > 4) return; const k = this.cm; this.cm = (k + 1) % this.nm; const a = this.mM.array, b = this.mN.array; a.set([u.p[0], u.p[1], -1, u.s, u.p[2], u.p[3], 1, u.s, e.p[0], e.p[1], -1, e.s, e.p[2], e.p[3], 1, e.s], k * 16); b.set([this.t, u.f, this.t, u.f, this.t, e.f, this.t, e.f], k * 8); this.mM.addUpdateRange(k * 16, 16); this.mN.addUpdateRange(k * 8, 8); this.mM.needsUpdate = this.mN.needsUpdate = true; this.marcaAte = this.t + 22; }
+  muda(modo) { this.liga = modo !== "desligados"; if (!this.liga) this.limpa(); }
+  limpa() { for (const f of this.fila) f.rabo = f.cab; this.em.clear(); this.mN.array.fill(-1e3); this.mN.clearUpdateRanges(); this.mN.needsUpdate = true; this.ult = {}; this.marcaAte = this.presoAte = 0; }
+  // desenha a fumaça em meia resolução numa imagem à parte, cortada pela profundidade que os cantos já copiaram; quem junta na tela é a instância 0 dos pontos, no mesmo desenho deles
+  embaca(R) { const { u, fu, rt, amb: { cantos } } = this, tela = R.getRenderTarget(), w = Math.ceil(cantos.cor.width / 2), h = Math.ceil(cantos.cor.height / 2), a = R.getClearAlpha(), m = fu.layers.mask; if (!cantos.q.visible) cantos.copia(R); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+    u.uZ.value = 1; fu.material.depthTest = false; fu.layers.mask = 1; R.setClearAlpha(0); R.setRenderTarget(rt); R.clear(true, false, false); R.render(fu, this.cam); R.setRenderTarget(tela); R.setClearAlpha(a); fu.layers.mask = m; fu.material.depthTest = true; u.uZ.value = 0; u.uJunta.value = 1; }
+
+  // ---------- emissores ----------
+  registro(tp, X, y, Z, dx, dy, dz, vx, vy, vz, dura, vida, tam, forca, cor, esp) { const f = this.fila[tp > 3 ? 1 : 0], i = f.cab++ % f.n; if (f.cab - f.rabo > f.n) f.rabo = f.cab - f.n; f.fim[i] = this.t + vida * 1.35; this.reg.set([X, y, Z, this.t, vx, vy, vz, dura, tp, vida, tam, tp < 4 ? forca * this.Q.peso : forca, cor.r, cor.g, cor.b, sorte(), dx, dy, dz, esp], (f.de + i) * 20); this.sujo = true; }
+  // fonte contínua: junta até encher um registro e espalha as partículas pelo caminho que a fonte andou, sem depender do FPS. x, y, z em metros a partir do jogador; esp: quanto cada uma foge do rumo (m/s)
+  emite(nome, tipo, x, y, z, vx, vy, vz, porSeg, dt, vida, tam, forca, cor, esp) { if (porSeg <= 0) return; const o = this.u.uOff.value, X = x + o.x, Z = z + o.y, tp = T[tipo], K = tp > 3 ? KB : KF; let e = this.em.get(nome); if (!e) this.em.set(nome, e = { v: -9 }); if (this.t - e.v > .15) Object.assign(e, { x: X - vx * dt, y, z: Z - vz * dt, t: this.t - dt, a: sorte() * K }); e.v = this.t; e.a += porSeg * this.Q.taxa * dt; const n = Math.floor(e.a / K); if (!n) return; e.a -= n * K; let dx = X - e.x, dz = Z - e.z; if (Math.abs(dx) + Math.abs(dz) > 30) dx = dz = 0; for (let i = 0; i < n; i++) this.registro(tp, X, y, Z, dx, y - e.y, dz, vx, vy, vz, Math.min(.2, this.t - e.t), vida, tam, forca, cor, esp); Object.assign(e, { x: X, y, z: Z, t: this.t }); }
+  // estouro: n partículas de uma vez
+  rajada(tipo, n, x, y, z, vx, vy, vz, vida, tam, forca, cor, esp) { if (!this.liga) return; const o = this.u.uOff.value, tp = T[tipo]; for (let i = Math.max(1, Math.round(n * this.Q.taxa / (tp > 3 ? KB : KF))); i-- > 0;) this.registro(tp, x + o.x, y, z + o.y, 0, 0, 0, vx, vy, vz, .02, vida, tam, forca, cor, esp); }
+  // chama de um cano (0 a 7), presa ao carro: precisa ser chamada a cada passo
+  chama(i, x, y, z, vx, vy, vz, tam, forca) { this.reg.set([x, y, z, this.t, vx, vy, vz, 0, T.chama, 1, tam, forca, 1, 1, 1, .13 + i * .117, 0, 0, 0, 0], (this.Q.f + this.Q.b + i) * 20); this.sujo = true; this.presoAte = this.t + .05; this.luz(x, y, z, FOGO, .5, .5, vx, vz); }
+  marca(i, x, z, h, larg, forca) { const o = this.u.uOff.value, X = x + o.x, Z = z + o.y, u = this.ult[i], cx = Math.cos(h) * larg / 2, cz = Math.sin(h) * larg / 2, d = u && Math.hypot(X - u.x, Z - u.z); if (u && d < .35) return; const e = { x: X, z: Z, p: [X - cx, Z - cz, X + cx, Z + cz], s: u ? u.s + d : Math.random() * 90, f: u ? forca : 0 }; this.ult[i] = e; if (!u || d > 4) return; const k = this.cm; this.cm = (k + 1) % this.nm; const a = this.mM.array, b = this.mN.array; a.set([u.p[0], u.p[1], -1, u.s, u.p[2], u.p[3], 1, u.s, e.p[0], e.p[1], -1, e.s, e.p[2], e.p[3], 1, e.s], k * 16); b.set([this.t, u.f, this.t, u.f, this.t, e.f, this.t, e.f], k * 8); this.mM.addUpdateRange(k * 16, 16); this.mN.addUpdateRange(k * 8, 8); this.mM.needsUpdate = this.mN.needsUpdate = true; this.marcaAte = this.t + 30; }
   zeraLuzes() { this.nl = 0; }
   // dx, dz: pra onde a luz aponta (sem direção: acende pra todo lado)
   luz(x, y, z, cor, tam, forca = 1, dx = 0, dz = 0, reflexo = true) { if (x * dx + z * dz > 8) return; const n = this.Q.luzes * 2, [P, C, D] = this.lz, tem = dx || dz ? 1 : 0; for (let r = 0; r < 2; r++) { if (r && (!reflexo || this.leve || this.u.uMol.value < .02) || this.nl >= n) return; const i = this.nl++; P.setXYZW(i, x, y, z, tam); C.setXYZW(i, cor.r, cor.g, cor.b, forca); D.setXYZW(i, dx, dz, r, tem); } }
-  // c: { h, ang, v, derrapa 0..1, terra 0..1, raspa -1|0|1, turbo, cor, moto } do veículo do jogador, sempre no centro
-  jogador(c, dt) { if (!this.liga) return; const s = Math.sin(c.h), k = Math.cos(c.h), R = Math.random, W = (x, z) => [x * k - z * s, x * s + z * k], vx = Math.sin(c.ang) * c.v, vz = -Math.cos(c.ang) * c.v, va = Math.abs(c.v), mol = this.u.uMol.value, M = c.moto ? { r: 0, zr: .69, zt: 1.05, xl: 0, yl: .8, zl: .95, xe: .16, ye: .4, lat: .42 } : { r: .97, zr: 1.32, zt: 1.98, xl: .52, yl: 1.12, zl: 1.68, xe: .42, ye: .42, lat: 1.16 }, r = () => R() - .5, lado = c.moto ? [0] : [-1, 1], re = this.u.uReal.value > .5;
-    const cor = this.cor || (this.cor = { p: new THREE.Color(), t: new THREE.Color(.62, .36, .19), a: new THREE.Color(.62, .74, .84), b: new THREE.Color(1, 1, 1), l: new THREE.Color(5, 2.6, .9), r: new THREE.Color(3.4, .12, .05) }); cor.p.set(c.cor);
-    const der = c.derrapa * (1 - mol * .75) * (1 - c.terra);
-    if (der > .15) for (let n = this.conta("f", 44 * der, dt); n-- > 0;) { const l = lado[Math.floor(R() * lado.length)], [x, z] = W(l * M.r + r() * .25, M.zr + .2 + R() * .4); this.solta("fumaca", x, .22 + R() * .15, z, vx * (.42 + R() * .2) + r() * 1.5 + k * l * 1.3, .5 + R() * .6, vz * (.42 + R() * .2) + r() * 1.5 + s * l * 1.3, .75 + R() * .5, .5 + R() * .42, cor.p); }
-    if (c.nivel) for (let n = this.conta("d", 130, dt); n-- > 0;) { const l = lado[Math.floor(R() * lado.length)], [x, z] = W(l * M.r, M.zr + .3); this.solta("faisca", x, .08, z, vx * .7 + r() * 5, 1 + R() * 3.2, vz * .7 + r() * 5, .3 + R() * .35, .045, NIVEIS[c.nivel - 1], 1, 1); }
-    if (c.terra > .4 && va > 4) for (let n = this.conta("t", Math.min(62, 10 + va * 2.4), dt); n-- > 0;) { const l = lado[Math.floor(R() * lado.length)], [x, z] = W(l * M.r + r() * .3, M.zr + .2 + R() * .5); this.solta("poeira", x, .15, z, vx * (.3 + R() * .25) + r() * 2 + k * l, .7 + R() * 1.2, vz * (.3 + R() * .25) + r() * 2 + s * l, .6 + R() * .55, .5 + R() * .5, cor.t); if (R() < .35) this.solta("gota", x, .1, z, vx * .5 + r() * 5, 1.5 + R() * 3, vz * .5 + r() * 5, .6, .016, cor.t, .8); }
-    if (mol > .4 && va > 9 && c.terra < .4) for (let n = this.conta("a", Math.min(44, va * 1.7), dt); n-- > 0;) { const l = lado[Math.floor(R() * lado.length)], [x, z] = W(l * M.r, M.zr + .3 + R() * .4), q = k * l, w = s * l, f = 1 + R() * 2.2; this.solta("agua", x, .12, z, vx * (.45 + R() * .2) + q * f, .5 + R() * .6, vz * (.45 + R() * .2) + w * f, .26 + R() * .2, .2 + R() * .18, cor.a); for (let j = 0; j < 3; j++) this.solta("gota", x, .06, z, vx * (.6 + R() * .3) + q * f * 1.8 + r() * 2, .5 + R() * 1.3, vz * (.6 + R() * .3) + w * f * 1.8 + r() * 2, .32, .006 + R() * .006, cor.a, .5); }
-    // marcas: só em asfalto seco
-    lado.forEach((l, i) => { if (der > .2 && va > 2) { const [x, z] = W(l * M.r, M.zr); this.marca(i, x, z, c.ang, .21, Math.min(1, der * 1.1)); } else this.ult[i] = null; });
-    if (c.raspa && va > 3) { const l = c.raspa, [x, z] = W(l * M.lat, 0), nx = -k * l, nz = -s * l; for (let n = this.conta("s", 60 + va * 5, dt); n-- > 0;) { const [a, b] = W(l * M.lat, .3 + r() * 2.4), f = .45 + R() * .5, e = R() * R() * 4.5; this.solta("faisca", a, .32 + R() * .3, b, vx * f + nx * e + r() * 1.6, .4 + R() * 4.2, vz * f + nz * e + r() * 1.6, .35 + R() * .6, .011 + R() * .012, cor.b); } if (this.conta("cl", 20, dt)) this.solta("clarao", ...[W(l * (M.lat + .04), .9 + r() * .5)].flatMap(([a, b]) => [a, .5, b]), vx * .97, 0, vz * .97, .08, .3 + R() * .25, cor.l, .55); }
-    // turbo: chama nos dois canos, estouro ao ligar, rastro curto das lanternas
-    const tb = c.turbo ? 1 : 0; if (tb && !this.tb) { this.tb0 = this.t; const [x, z] = W(0, M.zt + .1); if (!re) this.solta("onda", x, .45, z, vx, 0, vz, .22, 1.5, cor.b, .25); for (const l of [-1, 1]) { const [a, b] = W(l * M.xe, M.zt + .15); this.solta("clarao", a, .34, b, vx, 0, vz, .12, .5, cor.l, .22); for (let j = 0; j < 9 * this.Q.taxa; j++) this.solta("faisca", a, .34, b, vx * .75 + r() * 5, r() * 3 + 1, vz * .75 + r() * 5, .3 + R() * .3, .017, cor.b, .5); } } this.tb = tb;
-    if (tb) { const ig = this.t - this.tb0, f = ig < .14 ? 1.45 : .92 + .16 * R(), L = (ig < .14 ? 1.5 : .95) * (.85 + .3 * R()); [-1, 1].forEach((l, i) => { const [x, z] = W(l * M.xe, M.zt), [a, b] = W(0, L); this.preso(i, "chama", x, M.ye, z, a, .16, b, .36, cor.b, f); }); }
-    if (tb || !this.leve && this.u.uNoite.value > .3 && va > 14) [-1, 1].forEach((l, i) => { const [x, z] = W(l * M.xl, M.zl), n = Math.min(1.7, va * .04) * (tb ? 1.25 : .7), a = -vx / (va || 1) * n, b = -vz / (va || 1) * n; this.preso(2 + i, "rastro", x, M.yl, z, a, -.05, b, .1, cor.r, tb ? .55 : .25); });
-    // traços de velocidade: só nas beiradas, nunca no meio nem embaixo
-    const vel = Math.max(tb * .7, Math.min(1, (va - 33) / 20)); if (vel > 0 && !re && !c.dentro) for (let n = this.conta("v", 80 * vel, dt); n-- > 0;) { const e = R() < .5 ? 0 : Math.PI, a = e + (R() - .32) * 1.15 * (e ? -1 : 1), q = .62 + R() * .26; this.solta("linha", a, q, q + .45 + R() * .5, 0, 0, 0, .1 + R() * .12, .012 + R() * .024, cor.b, .95); } }
-  // raspada perto (lado -1 ou 1) e medalha (lado 0): estalo desenhado longe da pista
-  estalo(c, lado, cor) { if (!this.liga || c.cam1 || this.u.uReal.value > .5) return; const s = Math.sin(c.h), k = Math.cos(c.h), x = lado * 1.45, z = lado ? .4 : 0, vx = Math.sin(c.ang) * c.v, vz = -Math.cos(c.ang) * c.v, K = new THREE.Color(cor); for (const [t, y, f, a] of lado ? [[.52, 1.55, 0, .95]] : [[.5, 1.2, -1.55, .95], [.5, 1.2, 1.55, .95]]) { const u = x + f; this.solta("estalo", u * k - z * s, y, u * s + z * k, vx, .5, vz, .34, t, K, a); } }
+
+  // ---------- quem solta o quê ----------
+  // pneus de qualquer veículo. c: { x, z (metros a partir do jogador), h, ang, v, derrapa 0..1, terra 0..1, moto, longo (meio comprimento) }
+  pneus(id, c, dt) { if (!this.liga) return; const x0 = c.x || 0, z0 = c.z || 0; if (x0 * x0 + z0 * z0 > this.Q.perto ** 2) return; const s = Math.sin(c.h), k = Math.cos(c.h), ang = c.ang ?? c.h, vx = Math.sin(ang) * c.v, vz = -Math.cos(ang) * c.v, va = Math.abs(c.v), mol = this.u.uMol.value, terra = c.terra || 0, zr = c.longo ? c.longo - .8 : c.moto ? .69 : 1.32, eu = id === "j", anda = Math.min(1, va / 9), der = (c.derrapa || 0) * (1 - mol * .8) * (1 - terra);
+    for (const l of c.moto ? [0] : [-1, 1]) { const a = l * (c.moto ? 0 : .95), x = x0 + a * k - zr * s, z = z0 + a * s + zr * k, fx = k * l, fz = s * l, n = id + l;
+      if (der > .12) this.emite(n + "f", "fumaca", x - s * .2, .12, z + k * .2, vx * .36 + fx * 1.1, .35, vz * .36 + fz * 1.1, (eu ? 125 : 80) * der * (.35 + .65 * anda), dt, 1.1 + .8 * anda, eu ? .3 : .34, .4 * Math.min(1, .35 + der) * (.45 + .55 * anda), COR.pneu, 1.05);
+      if (terra > .35 && va > 4) { this.emite(n + "t", "poeira", x - s * .3, .15, z + k * .3, vx * .48 + fx * .8, .7, vz * .48 + fz * .8, Math.min(90, 14 + va * 3), dt, 1.7, .4, .34, COR.terra, 1.6); this.emite(n + "p", "pedra", x, .06, z, vx * .5, 2.2, vz * .5, Math.min(90, va * 4), dt, .8, .017, 1, COR.pedra, 3.4); if (eu) this.emite(n + "m", "folha", x, .1, z, vx * .35, 1.6, vz * .35, Math.min(22, va), dt, 1.7, .035, 1, sorte() < .5 ? COR.mato : COR.seca, 2.4); }
+      if (mol > .3 && va > 7 && terra < .4) { const q = Math.min(1, (va - 7) / 18) * mol; this.emite(n + "a", "agua", x - s * .3, .16, z + k * .3, vx * .52 + fx * 1.2, .9, vz * .52 + fz * 1.2, 44 + 60 * q, dt, .95, c.longo > 3 ? .55 : .34, .07 + .1 * q, COR.agua, 1.7); if (eu || !this.leve) this.emite(n + "g", "gota", x, .06, z, vx * .6 + fx * 2.2, 1.5, vz * .6 + fz * 2.2, 300 * q, dt, .4, .0045, .7, COR.agua, 2.4); }
+      // marcas: só em asfalto seco
+      if (eu) if (der > .2 && va > 2) this.marca(l, x, z, ang, .21, Math.min(1, der * 1.1)); else this.ult[l] = null; } }
+  // trânsito em volta: respingo no molhado e pneu fritando em quem foi batido
+  transito(carros, h, dt) { if (!this.liga || this.u.uMol.value < .3 && !carros.some((c) => c.bat > 0)) return; const s = Math.sin(h), k = Math.cos(h); for (const c of carros) if (c.dist < this.Q.perto) this.pneus(c.ef ??= "t" + c.id, { x: c.df * s + c.dl * k, z: -c.df * k + c.dl * s, h: c.h, ang: c.bat > 0 ? c.ba : c.h, v: c.v, derrapa: c.bat > 0 ? .7 : 0, moto: c.tipo === "moto", longo: c.tipo === "onibus" || c.tipo === "caminhao" ? 5 : 0 }, dt); }
+  // o resto do veículo do jogador, sempre no centro. c: { h, ang, v, derrapa, terra, raspa -1|0|1, turbo, nivel 0..3, moto, mato, gas }
+  jogador(c, dt) { if (!this.liga) return; this.pneus("j", c, dt); const s = Math.sin(c.h), k = Math.cos(c.h), W = (x, z) => [x * k - z * s, x * s + z * k], vx = Math.sin(c.ang) * c.v, vz = -Math.cos(c.ang) * c.v, va = Math.abs(c.v), M = c.moto ? { r: 0, zr: .69, zt: 1.05, xe: .16, ye: .4, lat: .42 } : { r: .95, zr: 1.32, zt: 1.98, xe: .42, ye: .28, lat: 1.16 }, noite = this.u.uNoite.value, mol = this.u.uMol.value;
+    if (c.nivel) { const q = NIVEIS[c.nivel - 1]; for (const l of c.moto ? [0] : [-1, 1]) { const [x, z] = W(l * M.r, M.zr + .25); this.emite("d" + l, "faisca", x, .05, z, vx * .62 - s * 1.5, 1.9, vz * .62 + k * 1.5, q.n / (c.moto ? 1 : 2) / Math.min(1, this.Q.taxa * 2), dt, .34 + .1 * c.nivel, .0028 + .0007 * c.nivel, 1, q.cor, 2.6 + c.nivel); this.emite("dc" + l, "clarao", x, .12, z, vx, 0, vz, 60, dt, .07, .45 + .15 * c.nivel, .08 * q.f, q.luz, 0); this.luz(x, .12, z, q.luz, .5, .5 * q.f, -vx, -vz); } }
+    if (c.raspa && va > 3) { const l = c.raspa, [x, z] = W(l * M.lat, .2), nx = -k * l, nz = -s * l, q = Math.min(1, va / 25); this.emite("s", "faisca", x, .42, z, vx * .7 + nx * 2, 1.3, vz * .7 + nz * 2, 260 + 640 * q, dt, .55, .0032, 1, COR.aco, 3.2 + 1.8 * q); this.emite("sb", "faisca", x, .3, z, vx * .35 + nx, .6, vz * .35 + nz, 120, dt, .9, .003, .8, COR.brasa, 2.2); this.emite("sc", "clarao", x, .42, z, vx, 0, vz, 60, dt, .07, .55, .4 * q, FOGO, 0); this.emite("sf", "escape", x, .4, z, vx * .5 + nx, .2, vz * .5 + nz, 26 * q, dt, .8, .3, .13, COR.pneu, .7); this.luz(x, .42, z, FOGO, .6, .7 * q); }
+    // turbo: fogo nos dois canos, estouro ao ligar e um fio de fumaça
+    const tb = c.turbo ? 1 : 0, f0 = [-Math.sin(c.h), Math.cos(c.h)]; if (tb && !this.tb) { this.tb0 = this.t; for (const l of [-1, 1]) { const [x, z] = W(l * M.xe, M.zt + .1); this.rajada("faisca", 14, x, M.ye, z, vx + f0[0] * 4, .6, vz + f0[1] * 4, .35, .005, .8, COR.brasa, 2.2); this.rajada("escape", 5, x, M.ye, z, vx * .8 + f0[0] * 3, .2, vz * .8 + f0[1] * 3, .5, .3, .12, COR.pneu, .8); } } this.tb = tb;
+    if (tb) { const ig = this.t - this.tb0, F = ig < .16 ? 1.35 : .85 + .3 * Math.abs(Math.sin(this.t * 23) * Math.sin(this.t * 37)), L = ig < .16 ? 1.4 : 1.; [-1, 1].forEach((l, i) => { const [x, z] = W(l * M.xe, M.zt); this.chama(i, x, M.ye, z, f0[0] * L, .07, f0[1] * L, .17, F); }); }
+    // frio ou molhado, o escapamento solta um vapor fraco em baixa velocidade
+    else if ((mol > .3 || noite > .5 && va > .5) && va < 11) { const [x, z] = W(M.xe, M.zt); this.emite("e", "escape", x, M.ye, z, vx + f0[0] * 1.1, .12, vz + f0[1] * 1.1, 9 + 14 * (c.gas || 0), dt, 1.2, .12, .085 * (1 - va / 11), COR.vapor, .2); }
+    // folhas soltas que o vento do carro levanta na beira da estrada
+    if (c.mato && va > 14 && c.terra < .35 && mol < .3) { const l = sorte() < .8 ? 1 : -1, [x, z] = W(l * (1.6 + sorte() * 1.4), 2 + sorte() * 2); this.emite("l", "folha", x, .06, z, vx * .28 + r(), 1.1, vz * .28 + r(), va * .22, dt, 1.9, .032, 1, sorte() < .35 ? COR.mato : COR.seca, 1.5); } }
+  // raspada perto (lado -1 ou 1): o vento entre os dois carros levanta poeira e folha. Medalha (lado 0): chuva de faísca na cor dela, saindo dos dois lados
+  estalo(c, lado, cor) { if (!this.liga || c.cam1) return; const s = Math.sin(c.h), k = Math.cos(c.h), vx = Math.sin(c.ang) * c.v, vz = -Math.cos(c.ang) * c.v, x = lado * 1.35; if (lado) { this.rajada("poeira", 22, x * k - s, .2, x * s + k, vx * .55 + k * lado, .7, vz * .55 + s * lado, .8, .3, .2, COR.pista, 1.8); this.rajada("folha", 14, x * k - s, .1, x * s + k, vx * .5, 1.8, vz * .5, 1.5, .03, 1, COR.seca, 2.6); return; }
+    const K = new THREE.Color(cor).multiplyScalar(7); for (const l of [-1.3, 1.3]) for (const y of [2.5, 5]) this.rajada("faisca", 40, l * k - s, .2, l * s + k, vx, y, vz, .9, .008, 1, K, 2.6); }
+
   // no fim do passo, com a câmera já no lugar
-  atualiza(dt, cam, vel, chuva, sol, claro) { this.t += dt; const u = this.u; if (this.t > 3600) { this.t -= 3600; this.limpa(); } u.uT.value = this.t; u.uAsp.value = cam.aspect; u.uCam.value.copy(cam.position); u.uVel.value.copy(vel); u.uChuva.value = chuva; if (claro != null) u.uTom.value.setRGB(claro.r, claro.g, claro.b);
-    // luz do desenho: vem do sol, mas sempre um pouco de cima e de frente pra câmera
-    this.aux = this.aux || new THREE.Vector3(); u.uLuz.value.copy(this.aux.copy(sol).transformDirection(cam.matrixWorldInverse)); u.uLuz.value.z = Math.max(.25, u.uLuz.value.z); u.uLuz.value.y = Math.max(.45, u.uLuz.value.y); u.uLuz.value.normalize();
-    this.fu.visible = this.liga && this.ate > this.t; this.br.visible = this.liga && this.ate2 > this.t; if (this.sujo) { this.b.needsUpdate = true; this.sujo = false; } this.ma.visible = this.liga && this.marcaAte > this.t; if (this.ch) this.ch.visible = chuva > .02;
-    const g = this.lu.geometry; g.instanceCount = this.nl || 0; this.lu.visible = this.nl > 0 && (u.uNoite.value > .05 || u.uMol.value > .05); if (this.lu.visible) for (const a of this.lz) { a.clearUpdateRanges(); a.addUpdateRange(0, this.nl * 4); a.needsUpdate = true; } }
+  atualiza(dt, cam, vel, chuva) { const { u, amb: { R, sol, ceuLuz, ceu, cantos } } = this, noite = u.uNoite.value, nub = ceu.nub.value; this.cam = cam; this.t += dt; if (this.t > 3600) { this.t -= 3600; this.limpa(); } if (this.em.size > 600) this.em.clear(); u.uT.value = this.t; u.uCam.value.copy(cam.position); u.uVel.value.copy(vel); u.uChuva.value = chuva; u.uPx.value = 2 * Math.tan(cam.fov * Math.PI / 360) / R.domElement.height;
+    { const s = (1 - .64 * noite) * (1 - .3 * nub * (1 - noite)); u.uTom.value.setRGB(s, s * .98, s * (1 + noite * .12)); }
+    u.uPo.value = this.liga && chuva < .02 && vel.lengthSq() > 9 ? .5 * (1 - noite) * (1 - nub) : 0; if (this.ch) this.ch.visible = chuva > .02 || u.uPo.value > .05;
+    const vivo = this.fila.map((f) => { while (f.rabo < f.cab && f.fim[f.rabo % f.n] < this.t) f.rabo++; return f.cab - f.rabo; }), P = this.presoAte > this.t - .001; this.vivas = [vivo[0] * KF, vivo[1] * KB]; this.fu.visible = vivo[0] > 0; this.fu.geometry.instanceCount = vivo[0] * KF; this.br.visible = vivo[1] > 0 || P || !!cantos && vivo[0] > 0; this.br.geometry.instanceCount = vivo[1] ? 1 + PRESOS + vivo[1] * KB : P ? 1 + PRESOS : 1; u.uCab.value = this.fila[0].cab % this.Q.f; u.uRabo.value = this.fila[0].rabo % this.Q.f; u.uRabo2.value = this.fila[1].rabo % this.Q.b; if (this.sujo) { this.tR.needsUpdate = true; this.sujo = false; }
+    this.ma.visible = this.liga && this.marcaAte > this.t;
+    if (vivo[0] || vivo[1]) { // a mesma luz da cena: sol (ou lua), céu, chão e as lâmpadas mais perto
+      const S = u.uSolC.value.copy(sol.color).multiplyScalar(sol.intensity / Math.PI), a = u.uAlto.value.copy(ceu.zen.value).lerp(ceu.hor.value, .6).multiplyScalar(.95), b = ceuLuz.color, i = ceuLuz.intensity / Math.PI; a.r += b.r * i; a.g += b.g * i; a.b += b.b * i; { const l = a.r * .3 + a.g * .55 + a.b * .15; a.lerp(CINZA.setRGB(l * 1.01, l, l * 1.01), .72); a.addScalar(.03 * noite); const m = S.r * .3 + S.g * .55 + S.b * .15; S.lerp(CINZA.setRGB(m, m, m), .7 * noite); } /* o azul do céu se perde de tanto a luz rebater dentro da fumaça */ u.uSol.value.copy(ceu.sol.value); u.uBaixo.value.copy(S).multiplyScalar(ceu.sol.value.y).add(a).multiplyScalar(.3); if (!this.leve && sol.shadow.map) { u.tSom.value = sol.shadow.map.texture; u.uSom.value.set(1, sol.shadow.intensity * .85, 0); }
+      const l = [], [p, c, d] = this.lz.map((q) => q.array); if (noite > .05) for (let i = 0; i < this.nl * 4; i += 4) if (d[i + 2] < .5) { const e = c[i + 3] / (p[i] ** 2 + p[i + 2] ** 2 + p[i + 1] ** 2 + 6); if (e > .001) l.push([e, i]); } l.sort((x, y) => y[0] - x[0]); for (let n = 0; n < NL; n++) { const i = l[n] && l[n][1]; if (i == null) { u.uLC.value[n].set(0, 0, 0, 0); continue; } u.uLP.value[n].fromArray(p, i); u.uLC.value[n].fromArray(c, i).w *= noite * (d[i + 3] ? c[i + 1] > .5 ? 10 : .4 : p[i + 1] > 5 ? 22 : 3); u.uLD.value[n].fromArray(d, i).z = d[i + 3] && c[i + 1] > .5 ? 3 : .6; } }
+    const g = this.lu.geometry; g.instanceCount = this.nl || 0; this.lu.visible = this.nl > 0 && (noite > .05 || u.uMol.value > .05); if (this.lu.visible) for (const a of this.lz) { a.clearUpdateRanges(); a.addUpdateRange(0, this.nl * 4); a.needsUpdate = true; } }
 }
 
 // tempo de cada região: ruído que muda devagar no espaço (40 km) e no relógio (15 min). Mesmo lugar e mesma hora dão a mesma chuva pros dois jogadores

@@ -1,0 +1,81 @@
+// Tela inicial, corridas, garagem (também na pausa) e opções. A cena de trás é o próprio jogo parado num ponto da BR; aqui ficam as telas, a câmera delas e a navegação por teclado e controle.
+import * as THREE from "three";
+import { CARROS } from "./carros.js";
+
+// onde o carro espera em cada lado (h: rumo da pista, de costas pro sol da manhã) e a hora da cena
+export const CENA = { sg: { x: -4791520.8, z: 2607467, h: -1.854 }, fs: { x: -4337976.9, z: 1372036.9, h: -1.885 } }, AURORA = 6.55;
+const $ = (s) => document.querySelector(s), el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; }, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const LUGAR = ["", "Ouro", "Prata", "Bronze", "Chegou"];
+
+// as opções repetidas na pausa saem de lá, pra lista ser uma só
+export const preencher = () => { for (const s of document.querySelectorAll("#menu select[data-cfg]:empty")) s.innerHTML = $(`#pausa select[data-cfg=${s.dataset.cfg}]`).innerHTML; };
+// j: o que o jogo empresta. J, cena, som, corrida, PINT, partir, trocar, pintar, nomeCarro, batizar, corAtual, corOriginal, liberada, jogando, bate, calmo
+export function criarMenu(j) {
+  const { J, som, corrida } = j, telas = { entrar: $("#entrar"), inicio: $("#inicio"), corridas: $("#tCorridas"), garagem: $("#garagem"), opcoes: $("#tOpcoes") }, carros = [...Object.keys(CARROS), "moto"];
+  let tela = "", volta = null, rumo = null, tecla = false, giro = .75, vira = 0, alto = 1.25, perto = 1, som0 = 0;
+  const m = { vitrine: false, get tela() { return tela; } };
+
+  // ---------- telas ----------
+  function vai(t, foco) { tela = t; for (const n in telas) telas[n].hidden = n !== t; const menu = $("#menu"); menu.dataset.tela = t; m.vitrine = t === "garagem"; m.cena(rumo); document.body.classList.toggle("vitrine", m.vitrine); if (m.vitrine) { giro = .75; vira = .12; mostraCarro(); } if (t === "corridas") lista(); if (t && t !== "garagem") resumo(); const f = foco || (tecla || t === "entrar" && !j.toque ? telas[t] && itens(telas[t])[0] : null); f && f.focus({ preventScroll: true }); }
+  // dois: a mesma ficha da primeira vez, agora com a sala e o convite
+  function ficha(dois) { const f = telas.entrar; f.classList.toggle("dois2", dois); $("#eTitulo").textContent = dois ? "Jogar a dois" : "Antes de sair"; f.querySelector(".vai").textContent = dois ? "Pegar a estrada" : "Pronto"; vai("entrar"); }
+  m.abre = (convite) => { $("#menu").hidden = false; volta = null; convite && J.nome ? ficha(true) : J.nome ? vai("inicio") : ficha(false); };
+  m.fecha = () => { $("#menu").hidden = true; vai(""); };
+  m.dois = () => telas.entrar.classList.contains("dois2");
+  m.pronto = () => vai("inicio");
+  m.garagem = () => { volta = document.activeElement; $("#pausa").hidden = true; vai("garagem"); };
+  function voltar() { if (tela === "garagem" && j.jogando()) { const v = volta; vai(""); j.repausa(); v && v.focus && v.focus(); } else if (tela && tela !== "inicio" && J.nome) { const de = telas.inicio.querySelector(`[data-tela="${tela === "entrar" ? "dois" : tela}"]`); vai("inicio", tecla ? de : null); } }
+  for (const b of telas.inicio.querySelectorAll("[data-tela]")) b.onclick = () => b.dataset.tela === "dois" ? ficha(true) : vai(b.dataset.tela);
+  for (const b of document.querySelectorAll(".volta")) b.onclick = voltar; $("#seguir").onclick = () => j.partir(corrida.proxima()); $("#livre").onclick = () => j.partir(null); $("#bGaragem").onclick = m.garagem;
+
+  // ---------- viagem e corridas ----------
+  const contra = (d) => d.rivais.length ? "Contra " + corrida.nomes(d).join(", ").replace(/, ([^,]*)$/, " e $1") : "Contra o relógio";
+  function resumo() { const p = corrida.prog.le(J.lado), n = corrida.proxima(), d = corrida.lista[n], a = corrida.prog.andou(p), sg = J.lado === "sg", novo = !Object.keys(p.corridas).length; $("#seguir span").textContent = novo ? "Começar a viagem" : "Continuar viagem"; $("#seguir small").textContent = p.trava ? "Progresso de outra versão do jogo" : `Corrida ${n + 1}, ${d.nome}. ${contra(d)}`;
+    $("#vDe").textContent = sg ? "São Gonçalo" : "Feira de Santana"; $("#vPara").textContent = sg ? "Feira de Santana" : "São Gonçalo"; $("#vFalta").textContent = `Faltam ${corrida.META - a} km até o seu amor`; $("#viagem").style.setProperty("--f", a / corrida.META); }
+  for (const i of document.querySelectorAll("[name=lado]")) i.addEventListener("change", resumo);
+  function lista() { const p = corrida.prog.le(J.lado), n = corrida.proxima(); $("#tCorridas ol").replaceChildren(...corrida.lista.map((d, i) => { const li = el("li"), b = el("button"), t = el("span", d.nome), q = Math.min(4, p.lug[i + 1] || 0); t.append(el("small", contra(d))); b.append(el("b", i + 1), t, el("i", q ? LUGAR[q] : i === n ? "Próxima" : "", q && q < 4 ? "m-" + LUGAR[q].toLowerCase() : "")); if (p.metas[i + 1]) t.lastChild.append(el("em", " Selo: " + d.meta[0].toLowerCase())); b.onclick = () => j.partir(i); li.append(b); return li; })); }
+
+  // ---------- garagem ----------
+  const qual = () => J.vei === "moto" ? "moto" : J.mod, campo = $("#nomeCarro");
+  function mostraCarro() { const q = qual(), i = carros.indexOf(q); $("#gTipo").textContent = q === "moto" ? "Moto" : CARROS[q].tipo; $("#gNum").textContent = `${i + 1} de ${carros.length}`; campo.value = j.nomeCarro(q); campo.parentNode.firstChild.textContent = q === "moto" ? "Nome da moto" : "Nome do carro"; cores(); }
+  function passa(d) { const q = carros[(carros.indexOf(qual()) + d + carros.length) % carros.length]; campo.blur(); j.trocar(q); mostraCarro(); toca(1); }
+  // só o que a pessoa digita vira nome; campo vazio é carro sem nome
+  campo.oninput = () => j.batizar(qual(), campo.value); campo.onchange = () => j.avisaNome();
+  $("#gAnt").onclick = () => passa(-1); $("#gProx").onclick = () => passa(1);
+  function cores() { $("#gCores div").replaceChildren(...j.PINT.map(([n, pontos, cor], i) => { const l = el("label"), r = el("input"), s = el("span"); Object.assign(r, { type: "radio", name: "cor", value: i, disabled: !j.liberada(i), checked: i === j.corAtual() }); s.style.setProperty("--c", "#" + (cor || j.corOriginal()).toString(16).padStart(6, "0")); r.setAttribute("aria-label", r.disabled ? `${n}, libera com ${pontos.toLocaleString("pt-BR")} pontos` : n); r.onchange = () => { j.pintar(i); diz(); }; l.onpointerenter = r.onfocus = () => diz(i); l.onpointerleave = r.onblur = () => diz(); l.append(r, s); return l; })); diz(); }
+  function diz(i = j.corAtual()) { const [n, pontos] = j.PINT[i]; $("#gCor").textContent = j.liberada(i) ? n : `${n}: ${pontos.toLocaleString("pt-BR")} pontos`; }
+  { const g = $("#garagem"); let id = null, x = 0, y = 0; g.addEventListener("pointerdown", (e) => { if (e.target !== g) return; id = e.pointerId; x = e.clientX; y = e.clientY; g.setPointerCapture(id); }); g.addEventListener("pointermove", (e) => { if (e.pointerId !== id) return; giro += vira = (e.clientX - x) * -.007; vira *= 6; alto = clamp(alto + (e.clientY - y) * .006, .35, 2.6); x = e.clientX; y = e.clientY; }); for (const n of ["pointerup", "pointercancel"]) g.addEventListener(n, () => { id = null; }); }
+
+  // ---------- câmera ----------
+  const F = new THREE.Vector3(), L = new THREE.Vector3(), O = new THREE.Vector3(), P = (o, f, l, y) => o.set(F.x * f + L.x * l, y, F.z * f + L.z * l);
+  m.camera = (cam, dt, t) => {
+    const em = cam.aspect < 1, baixo = innerHeight < 520; if (m.vitrine) { const pa = j.calmo.matches; vira += ((pa ? 0 : .16) - vira) * (1 - Math.exp(-dt * 1.5)); giro += vira * dt; const a = J.h + giro; let d = em ? 11.5 : 6.9; perto += ((j.bate(a, d) ? .72 : 1) - perto) * (1 - Math.exp(-dt * 5)); d *= perto; cam.position.set(Math.sin(a) * d, alto, -Math.cos(a) * d); cam.fov = 40; cam.updateProjectionMatrix(); cam.lookAt(0, em ? -.6 : .5, 0); if (!em) cam.rotateY(.17 * Math.min(1, cam.aspect / 1.7)); return; }
+    if (rumo == null) rumo = J.h; F.set(Math.sin(rumo), 0, -Math.cos(rumo)); L.set(Math.cos(rumo), 0, Math.sin(rumo)); const s = j.calmo.matches ? 0 : 1, x = Math.sin(t * .23) * .1 * s, y = Math.sin(t * .31 + 1) * .035 * s;
+    // o carro à direita, o nome no chão à frente dele e o sol no fim da pista; em pé, tudo no meio e embaixo do menu
+    P(cam.position, em ? 11.5 : 10.8, (em ? .2 : -.2) + x, (em ? 2.5 : 2.3) + y); cam.fov = em ? 56 : 40; cam.updateProjectionMatrix(); cam.lookAt(P(O, 0, (em ? .1 : 1.9) + x * .5, em ? 2.1 : 0)); };
+  // chamado quando a cena da BR ficou pronta (rumo da pista) e quando o jogo sai dela
+  m.cena = (h) => { rumo = h; if (letreiro) { letreiro.visible = h != null && !m.vitrine; if (h != null) { F.set(Math.sin(h), 0, -Math.cos(h)); L.set(Math.cos(h), 0, Math.sin(h)); const em = innerWidth < innerHeight, q = em ? .72 : 1; P(letreiro.position, em ? 5 : 3.95, em ? .1 : 1.3, .02); letreiro.rotation.y = Math.PI - h; letreiro.scale.set(q, 1, q); } } };
+  // o nome do jogo pintado no asfalto, gasto por onde os pneus passam
+  let letreiro = null; document.fonts.load("900 100px Saira").catch(() => { }).then(() => { const c = el("canvas"), W = 2048, H = 1792; c.width = W; c.height = H; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.textAlign = "center";
+    const poe = (t, y, larg) => { x.save(); x.font = "900 400px Saira,sans-serif"; if ("fontStretch" in x) x.fontStretch = "condensed"; x.translate(W / 2, y); x.scale(larg / x.measureText(t).width, 800 / 285); x.fillText(t, 0, 0); x.restore(); }; poe("ME ESPERA", 860, 1960); poe("NA BR", 1770, 1010);
+    x.globalCompositeOperation = "destination-out"; let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 5200; i++) { x.globalAlpha = r() * .5; const q = 1 + r() ** 6 * 26; x.fillRect(r() * W, r() * H, q * (1 + r() * 3), q * .7); } x.globalAlpha = 1; for (const cx of [620, 1430]) { const g = x.createLinearGradient(cx - 130, 0, cx + 130, 0); g.addColorStop(0, "#0000"); g.addColorStop(.5, "#0005"); g.addColorStop(1, "#0000"); x.fillStyle = g; x.fillRect(cx - 130, 0, 260, H); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; letreiro = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 3.3).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: .75, color: 0xe8e6df, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, depthWrite: false })); letreiro.receiveShadow = true; letreiro.renderOrder = 5; j.cena.add(letreiro); m.cena(rumo); }); addEventListener("resize", () => m.cena(rumo));
+
+  // ---------- teclado e controle ----------
+  function toca(q) { const t = performance.now(); if (t - som0 < 60) return; som0 = t; som.ligar(); som.bip(q ? 660 : 440, .05, "triangle", .05); }
+  const itens = (r) => [...r.querySelectorAll("button,input,select,summary,a[href]")].filter((e) => !e.disabled && e.offsetParent && !(e.type === "radio" && !e.checked && r.querySelector(`input[name="${e.name}"]:checked`)));
+  const onde = () => m.vitrine ? telas.garagem : !$("#menu").hidden ? telas[tela] : !$("#pausa").hidden && !document.querySelector("#mapa:not([hidden]),#postal:not([hidden]),#bilhete:not([hidden]),#encontro:not([hidden]),#rPainel:not([hidden])") ? $("#pausa") : null;
+  // d: [x, y]. Escolhe o vizinho mais perto naquela direção; devolve false quando a tecla deve seguir a vida dela
+  function anda(r, dx, dy) { const l = itens(r), a = document.activeElement, eu = l.includes(a) ? a : null; tecla = true; if (!eu) { l[0] && l[0].focus(); return true; }
+    if (dx && eu.type === "text") return false; if (dx && eu.type === "radio") { const g = [...r.querySelectorAll(`input[name="${eu.name}"]`)].filter((e) => !e.disabled), n = g[(g.indexOf(eu) + dx + g.length) % g.length]; n.focus(); n.checked = true; n.dispatchEvent(new Event("change", { bubbles: true })); toca(1); return true; }
+    if (dx && eu.tagName === "SELECT") { let i = eu.selectedIndex; do i += dx; while (eu.options[i] && eu.options[i].disabled); if (eu.options[i]) { eu.selectedIndex = i; eu.dispatchEvent(new Event("change", { bubbles: true })); toca(1); } return true; }
+    if (dx && r === telas.garagem) { passa(dx); return true; } const c = (e) => { const b = (e.type === "radio" || e.type === "checkbox" ? e.closest("label") : e).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.width, b.height]; }, [x, y, w, h] = c(eu); let bom = null, bd = 1e9; for (const e of l) { if (e === eu) continue; const [X, Y, W, H] = c(e), f = (X - x) * dx + (Y - y) * dy, lado = dx ? Math.max(0, Math.abs(Y - y) - (H + h) / 2) : Math.max(0, Math.abs(X - x) - (W + w) / 2), q = f + lado * 4 + (dx ? Math.abs(Y - y) : 0) * .1; if (f > 4 && q < bd) { bd = q; bom = e; } }
+    if (!bom && dy) bom = dy > 0 ? l[0] : l[l.length - 1]; if (bom && bom !== eu) { bom.focus(); bom.scrollIntoView({ block: "nearest" }); toca(0); } return true; }
+  const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  addEventListener("keydown", (e) => { const r = onde(); if (!r) return; tecla = true; let fez = false; if (DIR[e.code]) fez = anda(r, ...DIR[e.code]); else if (m.vitrine && j.jogando() && /^Key/.test(e.code) && document.activeElement !== campo) fez = true; else if (e.code === "Escape") { fez = r !== $("#pausa"); if (fez) { voltar(); toca(0); } } if (fez) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  addEventListener("pointerdown", () => { tecla = false; }, true);
+  let ant = []; m.controle = () => { const gp = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find((p) => p && p.connected && p.buttons.length > 9); if (!gp) return; const b = (i) => gp.buttons[i] && gp.buttons[i].value > .5, x = gp.axes[0] || 0, y = gp.axes[1] || 0, agora = [b(12) || y < -.6, b(13) || y > .6, b(14) || x < -.6, b(15) || x > .6, b(0), b(1), b(9)], r = onde(), era = ant, t = performance.now(); ant = agora.map((v, i) => v ? era[i] || t : 0); if (!r) return;
+    const deu = (i) => agora[i] && (!era[i] || i < 4 && t - era[i] > 380 && (ant[i] = t - 250)); if (deu(0)) anda(r, 0, -1); if (deu(1)) anda(r, 0, 1); if (deu(2)) anda(r, -1, 0); if (deu(3)) anda(r, 1, 0); if (deu(4)) { const a = document.activeElement; if (!r.contains(a)) anda(r, 0, 1); else { toca(1); a.type === "text" || a.tagName === "SELECT" || a.type === "radio" ? 0 : a.click(); } } if (deu(5)) r === $("#pausa") ? j.despausa() : voltar(); else if (deu(6) && r === $("#pausa")) j.despausa(); };
+  $("#credCarros").replaceChildren("Carros: ", ...Object.values(CARROS).flatMap(({ cred: [t, a, u, l, x] }, i) => { const k = el("a", t); k.href = u; k.target = "_blank"; k.rel = "noopener"; return [i ? " " : "", k, `, de ${a} (${l}, modificado).${x ? " " + x : ""}`]; }));
+  return m;
+}
