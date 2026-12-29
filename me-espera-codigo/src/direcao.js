@@ -1,5 +1,6 @@
 // Jeito de cada carro (a tabela é o campo dir de carros.js), pneus e derrapagem. Aqui é só conta: mexe no J que recebe, não sorteia nada e anda em passos curtos, então dá igual em qualquer FPS.
 import { CARROS, MOTO } from "./carros.js";
+import { gira } from "./giro.js";
 const G = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, dAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 // aderência naquela velocidade: quem tem fech menor que 1 abre nas curvas lentas e só gruda acima de uns 120 km/h
@@ -10,7 +11,7 @@ const pneu = (x) => Math.sin(1.35 * Math.atan(2.32 * x)), PICO_F = 7 * G, PICO_T
 // amb: molhado, terra (0 a 1, conta grama), chao (rua de terra), fo (fora da pista), ajuda, auto, as (assistência na derrapagem: 0 desligada, .5 leve, 1 média), pista ({ h, t }: rumo e segundos até o ponto da pista logo à frente, ou null). Devolve a derrapagem que acabou agora, se acabou
 export function dirige(J, V, dt, amb) { let fim = null; J.perda = 0; const n = Math.ceil(dt * 200), h = dt / n;
   for (let i = 0; i < n; i++) { if (J.quer != null) { volante(J, h * V.re); }
-    if (amb.auto) J.dr = J.roda = null; if (J.roda) roda(J, h, n); else if (J.dr) fim = derrapa(J, V, h, n, amb) || fim; else anda(J, V, h, n, amb); }
+    if (amb.auto) J.dr = J.roda = J.gira = null; if (J.gira) gira(J, V, h, n, amb); else if (J.roda) roda(J, h, n); else if (J.dr) fim = derrapa(J, V, h, n, amb) || fim; else anda(J, V, h, n, amb); }
   return fim; }
 
 // volante: na tecla entra em rampa e assenta macio no fim, e soltando volta logo, então toque curto é correção curta; no toque e no controle só alisa
