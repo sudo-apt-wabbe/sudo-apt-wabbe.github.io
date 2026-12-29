@@ -25,7 +25,8 @@ export const PECAS = [
   ["totem", 6.32, 1, 0, 3, 0, 0, ["#ffffff"]],
 ];
 // objetos de rua novos (rua.glb), na ordem dos tipos em `obj` a partir do 10: nome, meia largura, meio fundo, voa ao bater
-export const RUA = [["cone", .29, .29, 1], ["cone_quebrado", .28, .28, 1], ["cavalete_p", .36, .25, 1], ["cavalete_m", 1, .47, 1], ["cavalete_g", 2.08, .49, 0], ["mureta_concreto", 1.02, .23, 0], ["mureta_plastica", .67, .23, 0], ["hidrante", .3, .3, 0], ["banco", .85, .32, 0], ["placa_obras", .5, .3, 0], ["placa_100", .65, .3, 0], ["placa_desvio", .7, .3, 0], ["pneus", .65, .43, 0], ["poste_luz", .2, .2, 0]], T_RUA = 10;
+export const RUA = [["cone", .29, .29, 1], ["cone_quebrado", .28, .28, 1], ["cavalete_p", .36, .25, 1], ["cavalete_m", 1, .47, 1], ["cavalete_g", 2.08, .49, 0], ["mureta_concreto", 1.02, .23, 0], ["mureta_plastica", .67, .23, 0], ["hidrante", .3, .3, 0], ["banco", .85, .32, 0], ["placa_obras", .5, .3, 0], ["placa_100", .65, .3, 0], ["placa_desvio", .7, .3, 0], ["pneus", .65, .43, 0], ["poste_luz", .2, .2, 0], ["rampa", 1.3, 2.3, 0], ["caixa_correio", .3, .25, 1], ["trave", 1.85, .45, 1], ["cerca", 1.15, .12, 1], ["caixote", .6, .25, 1], ["banca", 1.15, .75, 1]], T_RUA = 10;
+export const RAMPA = { L: 4.6, H: .75, W: 2.6 }, T_RAMPA = T_RUA + RUA.findIndex((r) => r[0] === "rampa"); // comprimento, altura da boca e largura
 const [VERDE, TIJOLO, LAJE, CIMENTO, FAVELA, PUXA, GARAGEM, TERREA, MODERNA, PREDIO, NOBRE, PORTAO, MURO, ESCADA, CAIXA, LANCHE, TOTEM] = PECAS.map((_, i) => i);
 export const N_CASAS = LANCHE, PASSO_MOD = 9; // x, z, giro, peça, escala x (negativa: espelhada), y, z, cor, sorteio
 // o que combina com cada lugar e o quanto destoa (soma no erro de tamanho). 0 baixa, 1 média-baixa, 2 alta; R: na roça, onde renda baixa é casa simples, nunca favela

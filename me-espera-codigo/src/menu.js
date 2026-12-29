@@ -1,22 +1,23 @@
 // Tela inicial, corridas, garagem (também na pausa) e opções. A cena de trás é o próprio jogo parado num ponto da BR; aqui ficam as telas, a câmera delas e a navegação por teclado e controle.
 import * as THREE from "three";
-import { CARROS } from "./carros.js";
+import { CARROS, MOTO } from "./carros.js";
+import { barras } from "./direcao.js";
+
+import { aba, atualiza, sobe, zona } from "./pausa.js";
 
 // onde o carro espera em cada lado (h: rumo da pista, de costas pro sol da manhã) e a hora da cena
 export const CENA = { sg: { x: -4791520.8, z: 2607467, h: -1.854 }, fs: { x: -4337976.9, z: 1372036.9, h: -1.885 } }, AURORA = 6.55;
 const $ = (s) => document.querySelector(s), el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; }, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const LUGAR = ["", "Ouro", "Prata", "Bronze", "Chegou"];
 
-// as opções repetidas na pausa saem de lá, pra lista ser uma só
-export const preencher = () => { for (const s of document.querySelectorAll("#menu select[data-cfg]:empty")) s.innerHTML = $(`#pausa select[data-cfg=${s.dataset.cfg}]`).innerHTML; };
-// j: o que o jogo empresta. J, cena, som, corrida, PINT, partir, trocar, pintar, nomeCarro, batizar, corAtual, corOriginal, liberada, jogando, bate, calmo
+// j: o que o jogo empresta. J, cena, som, corrida, PINT, partir, trocar, pintar, nomeCarro, batizar, corAtual, corOriginal, liberada, jogando, bate, calmo, esc
 export function criarMenu(j) {
-  const { J, som, corrida } = j, telas = { entrar: $("#entrar"), inicio: $("#inicio"), corridas: $("#tCorridas"), garagem: $("#garagem"), opcoes: $("#tOpcoes") }, carros = [...Object.keys(CARROS), "moto"];
+  const { J, som, corrida } = j, telas = { entrar: $("#entrar"), inicio: $("#inicio"), corridas: $("#tCorridas"), garagem: $("#garagem"), opcoes: $("#tOpcoes"), manobras: $("#tManobras") }, carros = [...Object.keys(CARROS), "moto"];
   let tela = "", volta = null, rumo = null, tecla = false, giro = .75, vira = 0, alto = 1.25, perto = 1, som0 = 0;
   const m = { vitrine: false, get tela() { return tela; } };
 
   // ---------- telas ----------
-  function vai(t, foco) { tela = t; for (const n in telas) telas[n].hidden = n !== t; const menu = $("#menu"); menu.dataset.tela = t; m.vitrine = t === "garagem"; m.cena(rumo); document.body.classList.toggle("vitrine", m.vitrine); if (m.vitrine) { giro = .75; vira = .12; mostraCarro(); } if (t === "corridas") lista(); if (t && t !== "garagem") resumo(); const f = foco || (tecla || t === "entrar" && !j.toque ? telas[t] && itens(telas[t])[0] : null); f && f.focus({ preventScroll: true }); }
+  function vai(t, foco) { tela = t; for (const n in telas) telas[n].hidden = n !== t; const menu = $("#menu"); menu.dataset.tela = t; m.vitrine = t === "garagem"; m.cena(rumo); document.body.classList.toggle("vitrine", m.vitrine); if (m.vitrine) { giro = .75; vira = .12; mostraCarro(); } if (t === "corridas") lista(); if (t === "opcoes") atualiza(); if (t === "manobras") j.manobras(telas.manobras); if (t && t !== "garagem") resumo(); const f = foco || (tecla || t === "entrar" && !j.toque ? telas[t] && itens(telas[t])[0] : null); f && f.focus({ preventScroll: true }); }
   // dois: a mesma ficha da primeira vez, agora com a sala e o convite
   function ficha(dois) { const f = telas.entrar; f.classList.toggle("dois2", dois); $("#eTitulo").textContent = dois ? "Jogar a dois" : "Antes de sair"; f.querySelector(".vai").textContent = dois ? "Pegar a estrada" : "Pronto"; vai("entrar"); }
   m.abre = (convite) => { $("#menu").hidden = false; volta = null; convite && J.nome ? ficha(true) : J.nome ? vai("inicio") : ficha(false); };
@@ -37,7 +38,7 @@ export function criarMenu(j) {
 
   // ---------- garagem ----------
   const qual = () => J.vei === "moto" ? "moto" : J.mod, campo = $("#nomeCarro");
-  function mostraCarro() { const q = qual(), i = carros.indexOf(q); $("#gTipo").textContent = q === "moto" ? "Moto" : CARROS[q].tipo; $("#gNum").textContent = `${i + 1} de ${carros.length}`; campo.value = j.nomeCarro(q); campo.parentNode.firstChild.textContent = q === "moto" ? "Nome da moto" : "Nome do carro"; cores(); }
+  function mostraCarro() { const q = qual(), i = carros.indexOf(q); $("#gTipo").textContent = q === "moto" ? "Moto" : CARROS[q].tipo; $("#gNum").textContent = `${i + 1} de ${carros.length}`; $("#gFrase").textContent = (q === "moto" ? MOTO : CARROS[q].dir).frase; $("#gJeito ul").replaceChildren(...barras(q).map(([n, v]) => { const l = el("li", n), b = el("i"); b.style.setProperty("--v", v); l.setAttribute("aria-label", `${n}: ${Math.round(v * 10)} de 10`); l.append(b); return l; })); campo.value = j.nomeCarro(q); campo.parentNode.firstChild.textContent = q === "moto" ? "Nome da moto" : "Nome do carro"; cores(); }
   function passa(d) { const q = carros[(carros.indexOf(qual()) + d + carros.length) % carros.length]; campo.blur(); j.trocar(q); mostraCarro(); toca(1); }
   // só o que a pessoa digita vira nome; campo vazio é carro sem nome
   campo.oninput = () => j.batizar(qual(), campo.value); campo.onchange = () => j.avisaNome();
@@ -49,7 +50,7 @@ export function criarMenu(j) {
   // ---------- câmera ----------
   const F = new THREE.Vector3(), L = new THREE.Vector3(), O = new THREE.Vector3(), P = (o, f, l, y) => o.set(F.x * f + L.x * l, y, F.z * f + L.z * l);
   m.camera = (cam, dt, t) => {
-    const em = cam.aspect < 1, baixo = innerHeight < 520; if (m.vitrine) { const pa = j.calmo.matches; vira += ((pa ? 0 : .16) - vira) * (1 - Math.exp(-dt * 1.5)); giro += vira * dt; const a = J.h + giro; let d = em ? 11.5 : 6.9; perto += ((j.bate(a, d) ? .72 : 1) - perto) * (1 - Math.exp(-dt * 5)); d *= perto; cam.position.set(Math.sin(a) * d, alto, -Math.cos(a) * d); cam.fov = 40; cam.updateProjectionMatrix(); cam.lookAt(0, em ? -.6 : .5, 0); if (!em) cam.rotateY(.17 * Math.min(1, cam.aspect / 1.7)); return; }
+    const em = cam.aspect < 1, baixo = innerHeight < 520; if (m.vitrine) { const pa = j.calmo.matches; vira += ((pa ? 0 : .16) - vira) * (1 - Math.exp(-dt * 1.5)); giro += vira * dt; const a = J.h + giro; let d = em ? 11.5 : 6.9; perto += ((j.bate(a, d) ? .72 : 1) - perto) * (1 - Math.exp(-dt * 5)); d *= perto; cam.position.set(Math.sin(a) * d, alto, -Math.cos(a) * d); cam.fov = 40; cam.updateProjectionMatrix(); cam.lookAt(0, em ? -1 : .5, 0); if (!em) cam.rotateY(.17 * Math.min(1, cam.aspect / 1.7)); return; }
     if (rumo == null) rumo = J.h; F.set(Math.sin(rumo), 0, -Math.cos(rumo)); L.set(Math.cos(rumo), 0, Math.sin(rumo)); const s = j.calmo.matches ? 0 : 1, x = Math.sin(t * .23) * .1 * s, y = Math.sin(t * .31 + 1) * .035 * s;
     // o carro à direita, o nome no chão à frente dele e o sol no fim da pista; em pé, tudo no meio e embaixo do menu
     P(cam.position, em ? 11.5 : 10.8, (em ? .2 : -.2) + x, (em ? 2.5 : 2.3) + y); cam.fov = em ? 56 : 40; cam.updateProjectionMatrix(); cam.lookAt(P(O, 0, (em ? .1 : 1.9) + x * .5, em ? 2.1 : 0)); };
@@ -63,19 +64,19 @@ export function criarMenu(j) {
 
   // ---------- teclado e controle ----------
   function toca(q) { const t = performance.now(); if (t - som0 < 60) return; som0 = t; som.ligar(); som.bip(q ? 660 : 440, .05, "triangle", .05); }
-  const itens = (r) => [...r.querySelectorAll("button,input,select,summary,a[href]")].filter((e) => !e.disabled && e.offsetParent && !(e.type === "radio" && !e.checked && r.querySelector(`input[name="${e.name}"]:checked`)));
-  const onde = () => m.vitrine ? telas.garagem : !$("#menu").hidden ? telas[tela] : !$("#pausa").hidden && !document.querySelector("#mapa:not([hidden]),#postal:not([hidden]),#bilhete:not([hidden]),#encontro:not([hidden]),#rPainel:not([hidden])") ? $("#pausa") : null;
+  const itens = (r) => [...r.querySelectorAll("button,input,textarea,a[href],[tabindex='0']")].filter((e) => !e.disabled && e.offsetParent && e.tabIndex >= 0 && !e.closest("[data-fora]") && !(e.type === "radio" && !e.checked && r.querySelector(`input[name="${e.name}"]:checked`)));
+  const onde = () => m.vitrine ? telas.garagem : !$("#menu").hidden ? telas[tela] : !$("#pausa").hidden && $("#mapa").hidden ? document.querySelector(".cx:not([hidden])") || $("#pausa") : null;
   // d: [x, y]. Escolhe o vizinho mais perto naquela direção; devolve false quando a tecla deve seguir a vida dela
-  function anda(r, dx, dy) { const l = itens(r), a = document.activeElement, eu = l.includes(a) ? a : null; tecla = true; if (!eu) { l[0] && l[0].focus(); return true; }
+  function anda(r, dx, dy) { tecla = true; r = zona(r, dx, dy); if (r === true) return true; const l = itens(r), a = document.activeElement, eu = l.includes(a) ? a : null; if (!eu) { l[0] && l[0].focus(); return true; }
     if (dx && eu.type === "text") return false; if (dx && eu.type === "radio") { const g = [...r.querySelectorAll(`input[name="${eu.name}"]`)].filter((e) => !e.disabled), n = g[(g.indexOf(eu) + dx + g.length) % g.length]; n.focus(); n.checked = true; n.dispatchEvent(new Event("change", { bubbles: true })); toca(1); return true; }
-    if (dx && eu.tagName === "SELECT") { let i = eu.selectedIndex; do i += dx; while (eu.options[i] && eu.options[i].disabled); if (eu.options[i]) { eu.selectedIndex = i; eu.dispatchEvent(new Event("change", { bubbles: true })); toca(1); } return true; }
+    if (dx && eu.muda) { if (eu.muda(dx)) toca(1); return true; }
     if (dx && r === telas.garagem) { passa(dx); return true; } const c = (e) => { const b = (e.type === "radio" || e.type === "checkbox" ? e.closest("label") : e).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.width, b.height]; }, [x, y, w, h] = c(eu); let bom = null, bd = 1e9; for (const e of l) { if (e === eu) continue; const [X, Y, W, H] = c(e), f = (X - x) * dx + (Y - y) * dy, lado = dx ? Math.max(0, Math.abs(Y - y) - (H + h) / 2) : Math.max(0, Math.abs(X - x) - (W + w) / 2), q = f + lado * 4 + (dx ? Math.abs(Y - y) : 0) * .1; if (f > 4 && q < bd) { bd = q; bom = e; } }
-    if (!bom && dy) bom = dy > 0 ? l[0] : l[l.length - 1]; if (bom && bom !== eu) { bom.focus(); bom.scrollIntoView({ block: "nearest" }); toca(0); } return true; }
+    if (!bom && dy) bom = dy > 0 ? l[0] : l[l.length - 1]; if (!bom && dx < 0 && $("#pausa").contains(r) && sobe()) toca(0); if (bom && bom !== eu) { bom.focus(); bom.scrollIntoView({ block: "nearest" }); toca(0); } return true; }
   const DIR = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-  addEventListener("keydown", (e) => { const r = onde(); if (!r) return; tecla = true; let fez = false; if (DIR[e.code]) fez = anda(r, ...DIR[e.code]); else if (m.vitrine && j.jogando() && /^Key/.test(e.code) && document.activeElement !== campo) fez = true; else if (e.code === "Escape") { fez = r !== $("#pausa"); if (fez) { voltar(); toca(0); } } if (fez) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  addEventListener("keydown", (e) => { const r = onde(), at = document.activeElement; if (!r || e.target.tagName === "TEXTAREA") return; tecla = true; let fez = false; if (DIR[e.code]) fez = anda(r, ...DIR[e.code]); else if (m.vitrine && j.jogando() && /^Key/.test(e.code) && document.activeElement !== campo) fez = true; else if (/Enter$/.test(e.code) && at.muda || e.code === "Space" && (at.muda || at.tagName === "BUTTON") && r.contains(at)) { fez = true; if (!e.repeat) { at.click(); toca(1); } } else if (e.code === "Escape" && !r.classList.contains("cx")) { fez = r !== $("#pausa") || sobe(); if (fez) { if (r !== $("#pausa")) voltar(); toca(0); } } if (fez) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   addEventListener("pointerdown", () => { tecla = false; }, true);
-  let ant = []; m.controle = () => { const gp = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find((p) => p && p.connected && p.buttons.length > 9); if (!gp) return; const b = (i) => gp.buttons[i] && gp.buttons[i].value > .5, x = gp.axes[0] || 0, y = gp.axes[1] || 0, agora = [b(12) || y < -.6, b(13) || y > .6, b(14) || x < -.6, b(15) || x > .6, b(0), b(1), b(9)], r = onde(), era = ant, t = performance.now(); ant = agora.map((v, i) => v ? era[i] || t : 0); if (!r) return;
-    const deu = (i) => agora[i] && (!era[i] || i < 4 && t - era[i] > 380 && (ant[i] = t - 250)); if (deu(0)) anda(r, 0, -1); if (deu(1)) anda(r, 0, 1); if (deu(2)) anda(r, -1, 0); if (deu(3)) anda(r, 1, 0); if (deu(4)) { const a = document.activeElement; if (!r.contains(a)) anda(r, 0, 1); else { toca(1); a.type === "text" || a.tagName === "SELECT" || a.type === "radio" ? 0 : a.click(); } } if (deu(5)) r === $("#pausa") ? j.despausa() : voltar(); else if (deu(6) && r === $("#pausa")) j.despausa(); };
+  let ant = []; m.controle = () => { const gp = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find((p) => p && p.connected && p.buttons.length > 9); if (!gp) return; const b = (i) => gp.buttons[i] && gp.buttons[i].value > .5, x = gp.axes[0] || 0, y = gp.axes[1] || 0, agora = [b(12) || y < -.6, b(13) || y > .6, b(14) || x < -.6, b(15) || x > .6, b(0), b(1), b(9), b(4), b(5)], r = onde(), era = ant, t = performance.now(); ant = agora.map((v, i) => v ? era[i] || t : 0); const deu = (i) => agora[i] && (!era[i] || i < 4 && t - era[i] > 380 && (ant[i] = t - 250)); if (!r) { if (deu(5) && !$("#pausa").hidden) j.esc(); return; }
+    if (deu(7)) aba(-1); if (deu(8)) aba(1); if (deu(0)) anda(r, 0, -1); if (deu(1)) anda(r, 0, 1); if (deu(2)) anda(r, -1, 0); if (deu(3)) anda(r, 1, 0); if (deu(4)) { const a = document.activeElement; if (!r.contains(a)) anda(r, 0, 1); else { toca(1); /^text/.test(a.type) || a.type === "radio" ? 0 : a.click(); } } if (deu(5)) r === $("#pausa") ? sobe() ? toca(0) : j.despausa() : r.classList.contains("cx") ? j.esc() : voltar(); else if (deu(6) && r === $("#pausa")) j.despausa(); };
   $("#credCarros").replaceChildren("Carros: ", ...Object.values(CARROS).flatMap(({ cred: [t, a, u, l, x] }, i) => { const k = el("a", t); k.href = u; k.target = "_blank"; k.rel = "noopener"; return [i ? " " : "", k, `, de ${a} (${l}, modificado).${x ? " " + x : ""}`]; }));
   return m;
 }

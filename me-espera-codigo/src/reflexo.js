@@ -15,9 +15,9 @@ vec2 pingos(vec2 p,float w){vec2 r=vec2(0.);for(int i=0;i<2;i++){vec2 g=p*(2.1+f
   get liso() { return `else if(uEsp.x>.5){float ds=0.;as*=1.-.42*uMolhado;asp=mix(asp,.42,uMolhado);relevo*=1.-.34*uMolhado;${this.poca}}`; },
   // troca o reflexo genérico pela cena espelhada. O asfalto é um monte de espelhinhos inclinados: somados, esticam a imagem na vertical, como na rua de verdade
   luz: `#include <lights_fragment_end>
-if(filme>.01){vec3 V=normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz),soma=vec3(0.);vec2 fr=normalize(V.xz),on=relevo*(1.-poca)*.12+pingos(vL.xz+uOff,pix())*uEsp.y*poca*.05;float ab=mix(.075,.009,poca),pe=0.,lod=max(.6,log2(ab*4./NE*float(textureSize(tEsp,0).y))-.6);
-for(float i=.5;i<NE;i++){float t=i/NE*2.-1.,w=exp(-t*t*2.5);vec3 d=reflect(V,normalize(vec3(fr*t*ab+on,1.).xzy));d.y=-max(d.y,.003);vec4 e=uEspM*vec4(d,0.);soma+=min(textureLod(tEsp,vec2(e.x,-e.y)/e.w*.5+.5,lod).rgb,vec3(8.))*w;pe+=w;}
-float fz=pow(1.+V.y,5.);reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,soma/pe*mix(.07+.4*fz,.09+.72*fz,poca),filme);}`,
+if(filme>.01){vec3 V=normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz),soma=vec3(0.);vec2 fr=normalize(V.xz),on=relevo*(1.-poca)*.12+pingos(vL.xz+uOff,pix())*uEsp.y*poca*.05;float ab=mix(.075+.05*uNoite,.009+.012*uNoite,poca),pe=0.,lod=max(.6,log2(ab*4./NE*float(textureSize(tEsp,0).y))-.6);
+for(float i=.5;i<NE;i++){float t=i/NE*2.-1.,w=exp(-t*t*2.5);vec3 d=reflect(V,normalize(vec3(fr*t*ab+on,1.).xzy));d.y=-max(d.y,.003);vec4 e=uEspM*vec4(d,0.);soma+=min(textureLod(tEsp,vec2(e.x,-e.y)/e.w*.5+.5,lod).rgb,vec3(8.+10.*uNoite))*w;pe+=w;}
+float fz=pow(1.+V.y,5.);reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular,soma/pe*mix(.12+.6*fz,.15+.85*fz,poca)*(1.5+.3*uNoite),filme);}`,
 };
 
 export class Reflexo {

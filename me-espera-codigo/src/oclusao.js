@@ -23,7 +23,8 @@ else { vec2 raio = vec2( clamp( soma / nb * shadowRadius, 1.2 * ${lado} / shadow
 shadow = texture( shadowMap, shadowCoord.xyz );
 #endif`);
   // o alfa da cena, que ninguém usava, leva quanto da cor veio da luz ambiente: é essa parte que escurece nos cantos. Sol e faróis contam pouco; lâmpadas e telas, nada
-  K.opaque_fragment = K.opaque_fragment.replace("diffuseColor.a = 1.0;", "#ifdef STANDARD\ndiffuseColor.a = clamp( dot( reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular, vec3( 1. ) ) / max( dot( outgoingLight - .6 * ( reflectedLight.directDiffuse + reflectedLight.directSpecular ), vec3( 1. ) ), 1e-4 ), 0., 1. );\n#else\ndiffuseColor.a = 0.;\n#endif");
+  // abaixo de zero ele diz outra coisa: quanto o ponto acende (-1 = farol, janela, letreiro). É só isso que ganha brilho em volta (imagem.js). Chão iluminado por poste não conta
+  K.opaque_fragment = K.opaque_fragment.replace("diffuseColor.a = 1.0;", "#ifdef STANDARD\ndiffuseColor.a = clamp( dot( reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular, vec3( 1. ) ) / max( dot( outgoingLight - .6 * ( reflectedLight.directDiffuse + reflectedLight.directSpecular ), vec3( 1. ) ), 1e-4 ), 0., 1. );\ndiffuseColor.a = mix( diffuseColor.a, - 1., smoothstep( .3, 1.1, max( totalEmissiveRadiance.r, max( totalEmissiveRadiance.g, totalEmissiveRadiance.b ) ) ) * smoothstep( .95, .7, dot( normal, viewMatrix[ 1 ].xyz ) ) );\n#else\ndiffuseColor.a = - smoothstep( 1., 2.2, max( outgoingLight.r, max( outgoingLight.g, outgoingLight.b ) ) );\n#endif");
 }
 
 // ---------- cantos ----------
@@ -46,11 +47,11 @@ void main(){ivec2 T=textureSize(tZ,0)-1,p=min(ivec2(gl_FragCoord.xy)*2,T);vec3 P
 vec3 n;if(chao(p,P))n=cima.xyz;else{ivec2 x=ivec2(1,0),y=ivec2(0,1);vec3 a=lugar(min(p+x,T))-P,b=P-lugar(max(p-x,ivec2(0))),c=lugar(min(p+y,T))-P,d=P-lugar(max(p-y,ivec2(0)));n=normalize(cross(p.x<1||p.x<T.x&&abs(a.z)<abs(b.z)?a:b,p.y<1||p.y<T.y&&abs(c.z)<abs(d.z)?c:d));}
 float alt=float(T.y),px=alt*.5/tg.y/z,r=min(R,alt*.16/px),r2=r*r,s=0.;ivec2 g=ivec2(gl_FragCoord.xy)&3;float k=float((g.x*4+g.y)*7&15)/16.,fi=k*6.2832;
 for(int i=0;i<${N};i++){float t=(float(i)+.3+.7*k)/N,an=float(i)*2.399963+fi;ivec2 q=p+ivec2(vec2(cos(an),sin(an))*t*r*px);if(q.x<0||q.y<0||q.x>T.x||q.y>T.y)continue;vec3 v=lugar(q)-P;float vv=dot(v,v),f=max(0.,1.-vv/r2);s+=f*f*max(0.,dot(v,n)-.015-z*.0012)/(vv+.01*r2)*t;}
-gl_FragColor=vec4(1.-perde*(1.-exp(-s*r*16./N)),n.z<0.?-z:z,n.xy);}`);
+gl_FragColor=vec4(1.-perde*(1.-exp(-s*r*23./N)),n.z<0.?-z:z,n.xy);}`);
     // 2: média de 4 x 4, que desfaz exatamente o desenho das amostras, sem passar de uma superfície pra outra
     this.m2 = mat(`uniform sampler2D tA;void main(){ivec2 c=ivec2(gl_FragCoord.xy),M=textureSize(tA,0)-1;vec4 e=texelFetch(tA,c,0);vec3 P=raio(c*2)*abs(e.y);float s=e.x*1e-3,t=1e-3;for(int i=-2;i<2;i++)for(int j=-2;j<2;j++){ivec2 o=clamp(c+ivec2(i,j),ivec2(0),M);vec4 q=texelFetch(tA,o,0);${PERTO}s+=q.x*w;t+=w;}gl_FragColor=vec4(s/t,e.yzw);}`);
     // 3: volta pra resolução cheia e multiplica a cena. O teste de profundidade ao contrário deixa de fora o pedaço de céu dentro do pixel: sem isso os beirais ficavam serrilhados
-    this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(`uniform sampler2D tA,tCor;void main(){ivec2 p=ivec2(gl_FragCoord.xy),c=(p-1)/2,M=textureSize(tA,0)-1;vec3 P=lugar(p);float s=0.,t=1e-4;for(int i=0;i<4;i++){ivec2 o=clamp(c+ivec2(i&1,i>>1),ivec2(0),M);vec4 q=texelFetch(tA,o,0);${PERTO}s+=q.x*w;t+=w;}gl_FragColor=vec4(vec3(1.-(1.-(s+1e-4)/t)*texelFetch(tCor,p,0).a),1.);gl_FragDepth=dot(raio(p),cima.xyz)<0.?1.:.999999;}`, { depthTest: true, depthFunc: THREE.GreaterEqualDepth, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor }));
+    this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(`uniform sampler2D tA,tCor;void main(){ivec2 p=ivec2(gl_FragCoord.xy),c=(p-1)/2,M=textureSize(tA,0)-1;vec3 P=lugar(p);float s=0.,t=1e-4;for(int i=0;i<4;i++){ivec2 o=clamp(c+ivec2(i&1,i>>1),ivec2(0),M);vec4 q=texelFetch(tA,o,0);${PERTO}s+=q.x*w;t+=w;}gl_FragColor=vec4(vec3(1.-(1.-(s+1e-4)/t)*max(0.,texelFetch(tCor,p,0).a)),0.);gl_FragDepth=dot(raio(p),cima.xyz)<0.?1.:.999999;}`, { depthTest: true, depthFunc: THREE.GreaterEqualDepth, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendEquationAlpha: THREE.MinEquation /* o alfa fica só com a parte de quem acende */ }));
     this.q.frustumCulled = false; this.q.renderOrder = 6.3; this.q.layers.set(1); this.q.onBeforeRender = (R) => this.calcula(R); this.t = new FullScreenQuad(); cena.add(this.q);
   }
   tamanho(w, h) { this.cor.setSize(w, h); this.a.setSize(Math.ceil(w / 2), Math.ceil(h / 2)); this.b.setSize(this.a.width, this.a.height); }

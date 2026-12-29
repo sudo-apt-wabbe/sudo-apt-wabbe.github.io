@@ -2,6 +2,7 @@
 // Um BatchedMesh por arquivo: uma textura, um material e uma chamada, com modelos diferentes. Só entra o que está perto; de longe fica a caixa simples de sempre.
 // Os arquivos vêm depois que o mapa já apareceu. Se algum falhar, fica tudo como era.
 import * as THREE from "three";
+import { pecasNovas } from "./pecas.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { k } from "./geo.js";
@@ -65,7 +66,7 @@ export class Bairros {
     try { const [a, b] = await Promise.all([abre("modelos/casas.glb"), abre("modelos/lanchonete.glb")]), G = {}, L = {}; PECAS.forEach(([n, , , , , , vira], i) => { for (const l of [0, 1]) { const g = padrao((i < N_CASAS ? a : b).g[n + "_" + l]); (i < N_CASAS ? G : L)[i + "_" + l] = g; if (vira) G[i + "e" + l] = espelho(g); } });
       const casas = await this.entra(G, matCasa(a.mat, U), this.capC, this.r1); this.lanche = await this.entra(L, matCasa(b.mat, U), 12, this.r1 * 1.4); this.casas = casas; casas.simples = this.leve; /* na leve a sombra sai do modelo de longe */ this.sujo = true; } catch (e) { console.warn("casas dos bairros", e.message); }
     const tudo = ({ g }) => { const G = {}; for (const n in g) G[n] = padrao(g[n]); return G; };
-    try { const r = await abre("modelos/rua.glb"), o = await this.entra(tudo(r), matCasa(r.mat, U), this.leve ? 90 : 220, 1e9, this.cenario.g); o.layers.disable(2); this.cenario.rua = o; this.cenario.sujo = true; } catch (e) { console.warn("objetos de rua", e.message); }
+    try { const r = await abre("modelos/rua.glb"), o = await this.entra({ ...tudo(r), ...tudo({ g: pecasNovas() }) }, matCasa(r.mat, U), this.leve ? 90 : 220, 1e9, this.cenario.g); o.layers.disable(2); this.cenario.rua = o; this.cenario.sujo = true; } catch (e) { console.warn("objetos de rua", e.message); }
     try { const r = await abre("modelos/natureza.glb"), G = tudo(r), A = this.arvores, o = await this.entra(G, matPlanta(r.mat, U), A.cap + A.capA, this.leve ? 10 : 24, A.g); o.receiveShadow = !this.leve; o.layers.disable(2); for (let i = 10; i < NL; i++) { const [n, w, h, f] = NOVAS[i]; Object.assign(A.L[i], { g: G[n + "_0"], gw: w / f, gh: h / f, novo: true }); } A.refoto(matFoto(r.mat)); A.nat = o; A.x = 1e12; } catch (e) { console.warn("plantas novas", e.message); }
     this.pronto = true; }
   atualizar(P, tiles, mudou) {

@@ -19,5 +19,7 @@ export function verniz(m, extra) {
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLa,vNo;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLa=position;vNo=normal;");
     s.fragmentShader = s.fragmentShader.replace("#include <clearcoat_pars_fragment>", "#include <clearcoat_pars_fragment>\n" + TOPO).replace("#include <clearcoat_normal_fragment_maps>", "#include <clearcoat_normal_fragment_maps>\nfloat molha=0.;" + FLOCO + "\n" + CAMADA)
       // água por cima: a tinta escurece um pouco. De perto cada gota aparece; de longe elas só abrem um pouco o brilho
-      .replace("#include <lights_physical_fragment>", "diffuseColor.rgb*=1.-.16*uMolhado;\n#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoatRoughness=material.clearcoatRoughness+.1*(uMolhado-molha);\n#endif"); };
+      .replace("#include <lights_physical_fragment>", "diffuseColor.rgb*=(1.-.16*uMolhado)*(1.-.2*smoothstep(.4,.9,min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b))));\n#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoatRoughness=material.clearcoatRoughness+.1*(uMolhado-molha);\n#endif")
+      // o sol na tinta clara satura aos poucos em vez de virar mancha; o entorno no verniz aparece mais e desenha a forma
+      .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n#ifdef USE_CLEARCOAT\nreflectedLight.directSpecular/=1.+.5*max3(reflectedLight.directSpecular);clearcoatSpecularIndirect*=mix(1.4,.7,smoothstep(.1,.3,material.clearcoatRoughness));\n#endif"); };
   m.customProgramCacheKey = () => "verniz" + (extra ? extra.name : ""); return m; }

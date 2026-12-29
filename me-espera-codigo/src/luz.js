@@ -26,7 +26,7 @@ export class Sonda {
     this.R = R; this.cena = cena; this.sol = sol; this.U = U; this.min = alta ? 350 : leve ? 1500 : 700; const p = this.p = new THREE.PMREMGenerator(R); p._setSize(256); this.alvos = [p._allocateTarget(), p._allocateTarget()]; this.i = 0; this.et = -1; this.suja = false; this.ult = -1e9; this.t = 0;
     this.d = new Uint8Array(N * 4); this.cur = new Float32Array(N * 2); this.alvo = new Float32Array(N * 2); this.tV = new THREE.DataTexture(this.d, N, 1); this.tV.wrapS = THREE.RepeatWrapping; this.tV.magFilter = this.tV.minFilter = THREE.LinearFilter; this.tV.needsUpdate = true; this.lamp = 1; this.chao = new THREE.Color(.2, .19, .15);
     const troca = (s, a, b) => { if (!s.includes(a)) throw new Error("céu mudou: " + a.slice(0, 40)); return s.replace(a, b); }; let f = ceu.material.fragmentShader;
-    f = troca(f, "pow(sd,2600.)*9.+", ""); f = troca(f, "if(v.y<=0.)c=mix(hor*vec3(.6),vec3(.13,.14,.09)*(1.-noite*.92),smoothstep(0.,-.12,v.y));gl_FragColor=vec4(c,1.);", "gl_FragColor=vec4(min(volta(v,c),vec3(24.)),1.);"); f = troca(f, "void main(){", VOLTA + "\nvoid main(){");
+    f = troca(f, "di*9.+", ""); f = troca(f, "if(v.y<=0.)c=mix(hor*vec3(.6),vec3(.13,.14,.09)*(1.-noite*.92),smoothstep(0.,-.12,v.y));gl_FragColor=vec4(c,-di*(1.-nub));", "gl_FragColor=vec4(min(volta(v,c),vec3(24.)),1.);"); f = troca(f, "void main(){", VOLTA + "\nvoid main(){");
     this.u = { ...ceu.material.uniforms, tV: { value: this.tV }, uSolV: { value: new THREE.Color() }, uChaoV: { value: new THREE.Color(.2, .19, .15) }, uLamp: { value: 1 }, uAcesas: U.acesas };
     this.m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, depthWrite: false, fog: false, uniforms: this.u, vertexShader: "varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: f });
     R.domElement.addEventListener("webglcontextrestored", () => { this.et = -1; this.suja = true; });
@@ -69,7 +69,7 @@ export function contraLuz() { const K = THREE.ShaderChunk, n = "lights_physical_
 const NOMES = [[/Headlight/i, "farol"], [/Brakelight|Taillight/i, "freio"], [/Signallight/i, "seta"], [/Reverselight/i, "re"], [/Dashboard/i, "painel"]];
 export function acender(raiz, e) {
   let l = raiz.userData.luzes; if (!l || l.n !== raiz.children.length || l.a !== raiz.children[0]) { l = []; l.n = raiz.children.length; l.a = raiz.children[0]; raiz.traverse((o) => { const m = o.isMesh && o.material, t = m && m.emissive && NOMES.find(([r]) => r.test(m.name)); if (t && !l.some((q) => q.m === m)) l.push({ m, t: t[1] }); }); raiz.userData.luzes = l; }
-  const on = e.ligado || e.noite > .3; for (const { m, t } of l) { if (t === "farol") m.emissiveIntensity = on ? 2.6 : .9; else if (t === "freio") m.emissiveIntensity = e.freando ? 2.2 : on ? .5 : .1; else if (t === "re") m.emissiveIntensity = e.re ? 1.6 : 0; else if (t === "painel") m.emissiveIntensity = on ? .5 : .15; }
+  const on = e.ligado || e.noite > .3; for (const { m, t } of l) { if (t === "farol") m.emissiveIntensity = on ? 2.6 : .9; else if (t === "freio") m.emissiveIntensity = e.freando ? 2.4 : on ? .6 : .1; else if (t === "re") m.emissiveIntensity = e.re ? 1.6 : 0; else if (t === "painel") m.emissiveIntensity = on ? .5 : .15; }
 }
 // brilho em volta dos semáforos acesos; o de efeitos.js já sabe crescer na neblina
 const CORES = [null, new THREE.Color(.1, 1, .45), new THREE.Color(1, .62, .06), new THREE.Color(1, .1, .05)];
