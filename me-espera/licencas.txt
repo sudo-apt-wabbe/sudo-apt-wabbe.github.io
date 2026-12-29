@@ -458,6 +458,10 @@ Mesmos termos MIT do three.js.
 Renda por setor censitário: IBGE, Censo Demográfico 2022 (dados adaptados)
 
 ======================================================================
+Texturas do cenário (pasta texturas/), reduzidas e compactadas: Poly Haven, https://polyhaven.com, CC0 1.0 (domínio público)
+asphalt_02, asphalt_04, brown_mud_dry, clay_roof_tiles_02, concrete_pavement, concrete_wall_003, corrugated_iron, cracked_concrete_wall, leafy_grass, painted_plaster_wall, plastered_wall_04, red_brick_03
+
+======================================================================
 Fotos do céu (pasta ceu/), modificadas: Poly Haven, https://polyhaven.com, CC0 1.0 (domínio público)
 kloofendal_48d_partly_cloudy_puresky, belfast_sunset_puresky, kloofendal_overcast_puresky, qwantani_night_puresky
 

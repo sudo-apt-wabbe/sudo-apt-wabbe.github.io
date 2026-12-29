@@ -9,6 +9,7 @@ import { Bairros, SOMB_TROCA, SOME } from "./bairros.js";
 import { TS, k, tileOf, tileW, latZ, lonX, zLat, xLon, hash } from "./geo.js";
 import { MOLHADO } from "./efeitos.js";
 import { ESP, ESPELHO } from "./reflexo.js";
+import { TEX, ligaTex, TOPO, PELE, RELEVO, carregaTex } from "./texturas.js";
 import { ASF, VELHO, lugarAsf, texAsfalto } from "./asfalto.js";
 
 let LEVE = false, ALTA = false;
@@ -34,20 +35,21 @@ ${GRAO}
 float pix(){vec3 a=dFdx(vViewPosition),b=dFdy(vViewPosition);return sqrt(max(dot(a,a),dot(b,b)));}
 float gn(vec2 p,float s,float w){return mix(vn(p*s),.5,smoothstep(.4,1.3,s*w));}
 uniform float uNoite,uTempo,uMolhado,uAcesas;uniform mediump sampler2DArray tAlfa;
-#define LUA (vec3(.16,.22,.36)*uNoite)`;
+TOPO_TEX#define LUA (vec3(.16,.22,.36)*uNoite)`;
 
-function material(o, vars, vert, frag, plano) {
+function material(o, vars, vert, frag, plano, relevo) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .95, metalness: 0, ...o });
   if (plano) m.depthWrite = false;
   m.onBeforeCompile = (s) => {
-    s.uniforms.tAlfa = ALFA; s.uniforms.uNoite = U.noite; s.uniforms.uAcesas = U.acesas; s.uniforms.uTempo = U.tempo; s.uniforms.uMolhado = U.molhado; s.uniforms.uOff = U.off; s.uniforms.uReg = U.regiao;
+    ligaTex(s); s.uniforms.tAlfa = ALFA; s.uniforms.uNoite = U.noite; s.uniforms.uAcesas = U.acesas; s.uniforms.uTempo = U.tempo; s.uniforms.uMolhado = U.molhado; s.uniforms.uOff = U.off; s.uniforms.uReg = U.regiao;
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\n" + vars.map((v) => `attribute ${v[0]} ${v[1]};varying ${v[0]} v${v[1]};`).join("") + "varying vec3 vL;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvL=position;" + vars.map((v) => `v${v[1]}=${v[1]};`).join("") + vert);
     if (plano) s.vertexShader = s.vertexShader.replace("#include <beginnormal_vertex>", "vec3 objectNormal=vec3(0.,1.,0.);");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + vars.map((v) => `varying ${v[0]} v${v[1]};`).join("") + "varying vec3 vL;uniform vec2 uOff;vec3 brilho;float asp;vec2 relevo;\n" + (LEVE ? "#define LEVE\n" : "") + RUIDO)
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\n" + vars.map((v) => `varying ${v[0]} v${v[1]};`).join("") + "varying vec3 vL;uniform vec2 uOff;vec3 brilho;float asp;vec2 relevo;\n" + (LEVE ? "#define LEVE\n" : "") + RUIDO.replace("TOPO_TEX", TOPO(LEVE)))
       .replace("#include <color_fragment>", "brilho=vec3(0.);asp=roughness;relevo=vec2(0.);{" + frag + "}")
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=asp;")
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=brilho;");
+    if (relevo && !LEVE) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_maps>", RELEVO);
     if (plano) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_maps>", "normal=normalize((viewMatrix*vec4(relevo.x,1.,relevo.y,0.)).xyz);").replace("#include <fog_fragment>", `#include <fog_fragment>\ngl_FragColor.rgb*=mix(vec3(1.),pow(${LONGE},vec3(${LEVE ? ".4545" : "1."})),fogLonge);`);
   };
   m.customProgramCacheKey = () => (LEVE ? "l" : "") + frag.length + "_" + vars.length + (plano ? "p" : "");
@@ -55,15 +57,15 @@ function material(o, vars, vert, frag, plano) {
 }
 
 export const MAT = {
-  chao: material({}, [], "", `vec2 p=vL.xz+uOff;vec3 g;${TINTA.chao}float w=pix(),b=gn(p,1.7,w)*.6+gn(p,.31,w)*.45,c=gn(p,9.,w),pe=exp(-length(vViewPosition)*.03);diffuseColor.rgb=g*(.55+.38*b+(.45*c+.35*(gn(p,31.,w)-.3))*pe);brilho=diffuseColor.rgb*LUA;`, true),
-  verde: material({}, [["float", "aT"]], "", `vec2 p=vL.xz;vec3 g;${TINTA.verde}float w=pix(),b=gn(vL.xz,1.7,w)*.6+gn(vL.xz,.31,w)*.45;if(vaT>1.2&&vaT<1.4)g*=vec3(1.25,1.12,.9)*(1.+.22*sin(vL.x*2.2+vL.z*1.1)*exp(-length(vViewPosition)*.02)*smoothstep(1.2,.4,w));float pe=exp(-length(vViewPosition)*.03);diffuseColor.rgb=g*(.6+.45*b+(.4*gn(vL.xz,9.,w)+.3*gn(vL.xz,31.,w)-.2)*pe);brilho=diffuseColor.rgb*LUA;`, true),
+  chao: material({}, [], "", `vec2 p=vL.xz+uOff;vec3 g;${TINTA.chao}float w=pix(),b=gn(p,1.7,w)*.6+gn(p,.31,w)*.45,c=gn(p,9.,w),pe=exp(-length(vViewPosition)*.03);diffuseColor.rgb=g*(.55+.38*b+(.45*c+.35*(gn(p,31.,w)-.3))*pe);brilho=diffuseColor.rgb*LUA;${PELE.chao}`, true),
+  verde: material({}, [["float", "aT"]], "", `vec2 p=vL.xz;vec3 g;${TINTA.verde}float w=pix(),b=gn(vL.xz,1.7,w)*.6+gn(vL.xz,.31,w)*.45;if(vaT>1.2&&vaT<1.4)g*=vec3(1.25,1.12,.9)*(1.+.22*sin(vL.x*2.2+vL.z*1.1)*exp(-length(vViewPosition)*.02)*smoothstep(1.2,.4,w));float pe=exp(-length(vViewPosition)*.03);diffuseColor.rgb=g*(.6+.45*b+(.4*gn(vL.xz,9.,w)+.3*gn(vL.xz,31.,w)-.2)*pe);brilho=diffuseColor.rgb*LUA;${PELE.verde}`, true),
   agua: material({ roughness: .08, metalness: .1 }, [], "", `float n=fbm(vL.xz*.25+uTempo*.25);diffuseColor.rgb=mix(vec3(.02,.07,.08),vec3(.05,.13,.13),n);asp=.05+.12*n;`, true),
   calc: material({}, [["vec2", "aC"], ["vec2", "aP"]], "", `vec2 q=vL.xz;float fw=length(fwidth(q)),r=vn(q*.8),jx=abs(fract(vaC.y/1.5)-.5)*1.5,jy=abs(fract(vaC.x/1.15)-.5)*1.15,j=smoothstep(.022+fw,.0,min(jx,jy))*smoothstep(.12,.02,fw);float pl=h21(floor(vec2(vaC.y/1.5+.5,vaC.x/1.15+.5)));vec3 c=mix(vec3(.37,.36,.335),vec3(.27,.26,.245),r)*(.85+.25*gn(q,7.,fw))*(.9+.16*mix(pl,.5,smoothstep(.4,1.4,fw)));c*=1.-.4*j;c=mix(c,vec3(.24,.19,.14)*(.8+.4*gn(q,5.,fw)),smoothstep(.72,.8,fbm(q*.13)));
     #ifndef LEVE
     c=mix(c,vec3(.13,.17,.06),smoothstep(.35,.8,j)*smoothstep(.55,.75,vn(q*.6+4.))*.8);float tr=abs(vn(q*1.7+vn(q*6.)*.35)-.5);c*=1.-.35*smoothstep(.012,.0,tr)*step(.55,vn(q*.21+2.))*smoothstep(.1,.02,fw);
     #endif
-    diffuseColor.rgb=c;float pg=vaP.x>90.?.12:exp(-pow(mod(vaC.y-vaP.y-5.+16.,32.)-16.,2.)/70.)*exp(-pow(vaC.x-vaP.x,2.)/70.);brilho=c*vec3(1.,.62,.28)*uNoite*(.05+pg*2.6);`, true),
-  meio: material({}, [["vec2", "aG"]], "", `float cai=step(5.,vaG.y),gy=vaG.y-cai*10.,n=vn(vL.xz*3.),j=smoothstep(.03,.0,abs(fract(vaG.x)-.5)-.47+.0);vec3 c=mix(vec3(.4,.39,.365),vec3(.3,.29,.27),n);c=mix(c,vec3(.74,.73,.69)*(.75+.3*n),cai*step(gy,1.25)*smoothstep(.2,.42,vn(vL.xz*2.3)+.12));c*=.72+.28*j;c*=gy<1.?.55+.45*gy:1.;c=mix(c,vec3(.32,.31,.29)*(.8+.3*n),smoothstep(1.2,1.5,gy));diffuseColor.rgb=c;brilho=c*vec3(1.,.62,.28)*uNoite*.5;`),
+    ${PELE.calc}diffuseColor.rgb=c;float pg=vaP.x>90.?.12:exp(-pow(mod(vaC.y-vaP.y-5.+16.,32.)-16.,2.)/70.)*exp(-pow(vaC.x-vaP.x,2.)/70.);brilho=c*vec3(1.,.62,.28)*uNoite*(.05+pg*2.6);`, true),
+  meio: material({}, [["vec2", "aG"]], "", `float cai=step(5.,vaG.y),gy=vaG.y-cai*10.,n=vn(vL.xz*3.),j=smoothstep(.03,.0,abs(fract(vaG.x)-.5)-.47+.0);vec3 c=mix(vec3(.4,.39,.365),vec3(.3,.29,.27),n);c=mix(c,vec3(.74,.73,.69)*(.75+.3*n),cai*step(gy,1.25)*smoothstep(.2,.42,vn(vL.xz*2.3)+.12));c*=.72+.28*j;c*=gy<1.?.55+.45*gy:1.;c=mix(c,vec3(.32,.31,.29)*(.8+.3*n),smoothstep(1.2,1.5,gy));${PELE.meio}diffuseColor.rgb=c;brilho=c*vec3(1.,.62,.28)*uNoite*.5;`),
   rua: material({}, [["vec2", "aU"], ["vec4", "aI"], ["vec3", "aE"]], "", `
     float u=vaU.x,s=vaU.y,hw=vaI.x,urb=step(9.5,vaI.y),tp=vaI.y-urb*10.,L=vaE.x,fl=vaE.y;vec2 q=vL.xz;float fw=max(length(fwidth(q)),.004);
     vec2 gs=uDir(s);float gr=vn(q*24.)*exp(-fw*14.),man=fbm(q*.35);vec3 as=vec3(.07,.071,.074)*(.78+.5*man)+gr*.035;as*=1.-.18*smoothstep(.68,.7,vn(floor(q*.22)*7.7))*smoothstep(.0,.03,.5-abs(fract(q.x*.22)-.5));{float fx=fbm(vec2(u*2.6,s*.035));as*=.82+.36*fx;}as=mix(as,as*1.16,smoothstep(.25,.1,abs(abs(fract((u+hw)/3.4)-.5)-.24))*.35);
@@ -71,6 +73,7 @@ export const MAT = {
     #ifndef LEVE
     float pertoA=smoothstep(.09,.012,fw);relevo=(vec2(vn(q*19.),vn(q*19.+31.))-.5)*.3*pertoA;
     #endif
+    ${PELE.rua}
     ${VELHO.base}
     if(tp>4.5){as=mix(vec3(.3,.19,.11),vec3(.4,.27,.17),man)*(.75+.4*vn(q*5.));as*=1.-.25*smoothstep(.5,.2,abs(abs(u)-.75));asp=1.;}
     else if(hw<90.){
@@ -134,11 +137,12 @@ export const MAT = {
     if(tp>1.5&&tp<2.5){float sc=step(.5,r2)*smoothstep(.0,.04,q.y)*step(q.y,1.)*step(cw*.5-abs(q.x),cw*.5)*step(3.,v)*step(mod(cx,2.),.5);c=mix(c,c*.72,sc*(1.-jan));}
     float lj2=smoothstep(.16,.12,abs(v-an*fh))*step(2.5,v);c*=1.-.18*lj2;c=mix(c,c*1.15,step(H-.3,v));
     c*=1.-.3*smoothstep(1.1,.0,v);
+    ${PELE.pred}
     #ifdef LEVE
     c*=(1.-.2*smoothstep(2.4,.0,v))*(1.-.22*smoothstep(H-.9,H,v)); // faz as vezes da oclusão em tela, que o leve não tem
     #endif
     brilho+=c*vec3(1.,.6,.28)*uNoite*(.34*exp(-v*.2)*(.35+.8*vn(vec2(u*.07+sd*9.,2.)))+.012);
-    diffuseColor.rgb=c;`),
+    diffuseColor.rgb=c;`, false, true),
   // muro, cerca, capim, barranco, casinha, gado... (worker, parte 8). aV: cor e tipo
   vida: material({ shadowSide: THREE.FrontSide }, [["vec4", "aV"]], "", `float tp=floor(vaV.a*6.375+.5),w=pix(),y=vL.y;vec3 c=vaV.rgb*vaV.rgb;vec2 q=vec2(vL.x+vL.z,y);float n=gn(vL.xz+y*vec2(.7,1.3),1.9,w)*.6+gn(vL.xz*1.3-y*vec2(1.1,.6),6.,w)*.4;if(tp<.5||tp>2.5&&tp<4.5)n=gn(q*vec2(1.,.45),1.1,w)*.6+gn(q*vec2(1.,.3)+9.,5.,w)*.4;
     if(tp<.5)c*=(.78+.4*n)*(.72+.28*smoothstep(0.,.5,y));
@@ -147,15 +151,16 @@ export const MAT = {
     else if(tp<3.5)c*=(.75+.35*mix(step(.5,fract(q.x*4.)),.5,smoothstep(.05,.2,w)))*(.8+.3*n);
     else if(tp<4.5){vec2 b=vec2(q.x*2.4+step(.5,fract(y*2.5))*.5,y*5.);vec2 f=abs(fract(b)-.5);c*=(.75+.4*n)*(1.-.3*max(step(.45,f.x),step(.42,f.y))*smoothstep(.12,.03,w))*(.65+.35*smoothstep(0.,.6,y));}
     else c*=.62+.75*n;
-    if(tp<.5||tp>1.5)brilho=c*mix(tp>1.5&&tp<2.5?vec3(.6,.6,.45):vec3(.05,.055,.06),vec3(.055,.075,.13),uNoite);diffuseColor.rgb=c;`),
-  mur: material({}, [["vec2", "aC"]], "", `float n=fbm(vaC*vec2(.5,2.)),m=vn(vaC*vec2(4.,9.));vec3 c=vec3(.33,.325,.305)*(.72+.5*n)*(.9+.2*m);c*=1.-.45*smoothstep(.35,.0,vaC.y);\n#ifdef LEVE\nc*=1.-.25*smoothstep(1.3,.0,vaC.y);\n#endif\nc*=1.-.35*smoothstep(.03,.0,abs(fract(vaC.x/6.)-.5)*6.);c=mix(c,c*.55,smoothstep(.55,.75,vn(vec2(vaC.x*1.3,vaC.y*.5)))*smoothstep(.2,.9,vaC.y));diffuseColor.rgb=c;`),
-  telha: material({ flatShading: true }, [["vec2", "aS"]], "", `float sd=vaS.x;vec2 q=vL.xz;float n=fbm(q*.7);vec3 c;if(vaS.y>.5){c=mix(vec3(.42,.17,.085),vec3(.3,.135,.08),n);float f=exp(-length(vViewPosition)*.02);c*=1.-.35*f*smoothstep(.2,.5,abs(fract((q.x+q.y)*3.2)-.5));}else{c=mix(vec3(.4,.39,.37),vec3(.25,.245,.235),n);if(vaS.y<-.5)c=mix(vec3(.2,.225,.24),vec3(.2,.12,.08),smoothstep(.55,.85,n)*.6);}diffuseColor.rgb=c*(.85+.3*sd);`),
+    ${PELE.vida}
+    if(tp<.5||tp>1.5)brilho=c*mix(tp>1.5&&tp<2.5?vec3(.6,.6,.45):vec3(.05,.055,.06),vec3(.055,.075,.13),uNoite);diffuseColor.rgb=c;`, false, true),
+  mur: material({}, [["vec2", "aC"]], "", `float n=fbm(vaC*vec2(.5,2.)),m=vn(vaC*vec2(4.,9.));vec3 c=vec3(.33,.325,.305)*(.72+.5*n)*(.9+.2*m);c*=1.-.45*smoothstep(.35,.0,vaC.y);\n#ifdef LEVE\nc*=1.-.25*smoothstep(1.3,.0,vaC.y);\n#endif\nc*=1.-.35*smoothstep(.03,.0,abs(fract(vaC.x/6.)-.5)*6.);c=mix(c,c*.55,smoothstep(.55,.75,vn(vec2(vaC.x*1.3,vaC.y*.5)))*smoothstep(.2,.9,vaC.y));${PELE.mur}diffuseColor.rgb=c;`),
+  telha: material({ flatShading: true }, [["vec2", "aS"]], "", `float sd=vaS.x;vec2 q=vL.xz;float n=fbm(q*.7);vec3 c;if(vaS.y>.5){c=mix(vec3(.42,.17,.085),vec3(.3,.135,.08),n);float f=exp(-length(vViewPosition)*.02);c*=1.-.35*f*smoothstep(.2,.5,abs(fract((q.x+q.y)*3.2)-.5));}else{c=mix(vec3(.4,.39,.37),vec3(.25,.245,.235),n);if(vaS.y<-.5)c=mix(vec3(.2,.225,.24),vec3(.2,.12,.08),smoothstep(.55,.85,n)*.6);}${PELE.telha}diffuseColor.rgb=c*(.85+.3*sd);`, false, true),
 };
 { const f = MAT.vida.onBeforeCompile; MAT.vida.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;"); }; }
 // asfalto molhado que espelha a cena; no leve o desenho fica como era
 { const f = MAT.rua.onBeforeCompile; MAT.rua.onBeforeCompile = (s) => { f(s); Object.assign(s.uniforms, ASF); s.vertexShader = VELHO.vert(s.vertexShader); s.fragmentShader = s.fragmentShader.replace("uniform vec2 uReg;", VELHO.topo + "uniform vec2 uReg;").replace("ESPELHO_POCA", LEVE ? "" : ESPELHO.poca).replace("ESPELHO_LISO", LEVE ? "" : ESPELHO.liso); if (LEVE) return; Object.assign(s.uniforms, ESP); s.fragmentShader = s.fragmentShader.replace("#define LUA", ESPELHO.topo(ALTA) + "\n#define LUA").replace("brilho=vec3(0.);", "brilho=vec3(0.);poca=filme=0.;").replace("#include <lights_fragment_end>", ESPELHO.luz); }; }
 // parede: aB chega apertado (ver parede() no worker); o desenho continua com a posição na parede (vaF) e seed, tipo, altura, largura (vaB)
-{ const f = MAT.pred.onBeforeCompile; MAT.pred.onBeforeCompile = (s) => { f(s); s.vertexShader = s.vertexShader.replace("attribute vec2 aF;", "").replace("attribute vec4 aB;", "attribute vec3 aB;").replace("vaF=aF;vaB=aB;", "float cod=floor(aB.y/1024.),canto=mod(cod,4.);vaB=vec4(aB.x,floor(cod/4.),aB.y-cod*1024.,aB.z);vaF=vec2(aB.z*(canto>1.5?.5:canto),position.y);"); }; }
+{ const f = MAT.pred.onBeforeCompile; MAT.pred.onBeforeCompile = (s) => { f(s); s.vertexShader = s.vertexShader.replace("attribute vec2 aF;", "").replace("attribute vec4 aB;", "attribute vec3 aB;").replace("vaF=aF;vaB=aB;", "float cod=floor(aB.y/1024.),canto=mod(cod,4.);vaB=vec4(aB.x,mod(floor(cod/4.),4.)+floor(cod/16.)*.1,aB.y-cod*1024.,aB.z);vaF=vec2(aB.z*(canto>1.5?.5:canto),position.y);"); }; }
 // casa que tem modelo 3D: a caixa some onde ele aparece (bairros.js)
 for (const m of [MAT.pred, MAT.telha]) { const f = m.onBeforeCompile; m.onBeforeCompile = (s) => { f(s); SOME(s); }; }
 // caixas da vida no modo leve: uma forma só, repetida. aX: lugar e afinamento do topo; aD: tamanho e se tem tampa; aR: giro
@@ -221,7 +226,7 @@ export class Mundo {
   constructor(cena, qual, aviso, R, neblina) { const leve = qual === "leve"; LEVE = leve; ALTA = qual === "alta"; this.cena = cena; this.leve = leve; this.aviso = aviso; this.tiles = new Map(); this.nos = new Map(); this.grade = new Map(); this.w = []; this.seq = 0; this.cb = new Map(); this.falhas = 0; this.url = null; this.foraAte = 0; this.semF = []; this.semPausa = 0; this.cx = this.cz = 1e12;
     for (let i = 0; i < (leve ? 1 : 2); i++) this.trabalhador(i);
     // renda dos bairros (renda.js, no worker): baixa uma vez e vai junto com o primeiro pedaço, igual pros dois workers. Sem ela em 15 s, o mapa segue como sempre foi
-    this.renda = Promise.race([fetch("mapa/renda.bin?v=" + VERSAO).then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }), new Promise((_, no) => setTimeout(() => no(Error("demorou")), 15000))]).catch((e) => { console.warn("renda dos bairros", e.message); return null; }); texAsfalto(leve);
+    this.renda = Promise.race([fetch("mapa/renda.bin?v=" + VERSAO).then((r) => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }), new Promise((_, no) => setTimeout(() => no(Error("demorou")), 15000))]).catch((e) => { console.warn("renda dos bairros", e.message); return null; }); texAsfalto(leve); carregaTex(R, leve);
     geometrias(); this.arvores = new Arvores(cena, R, qual, U.tempo, U.noite); this.espelha = new Set(leve ? [] : [GEO.mp, GEO.ml, this.arvores.ml, MAT.pred, MAT.telha, MAT.mur]); /* o que aparece no asfalto molhado: camada 2, só de perto */ this.cenario = new Cenario(cena, qual, U); this.grama = new Grama(cena, qual, U, GRAO, TINTA); this.recortes = new Recortes(cena, R, qual, U); this.bairros = new Bairros(cena, R, qual, U, this.cenario, this.arvores); this.juntas = new Juntas(cena, { poste: [GEO.poste, GEO.mp, 600, { corta: 1, sombra: 1, espelha: 1 }], ...(leve ? {} : { posteL: [GEO.posteL, GEO.mp, 1500, { corta: 1, sombra: 1, espelha: 1 }] }), lamp: [GEO.lamp, GEO.ml, 2000, { corta: 1, camada: 1, espelha: 1 }], cx: [GEO.cx, GEO.mx, 60, {}], disco: [GEO.disco, GEO.ms, 3000, { camada: 1, ordem: 6.35 /* depois dos cantos, antes das setas */ }], arv: [this.arvores.longa(3000), this.arvores.ml, 3000, { espelha: 1 }] }, leve); this.andou = { x: 0, z: 0 }; const g = new THREE.PlaneGeometry(4200, 4200, 12, 12); g.rotateX(-Math.PI / 2); this.chao = new THREE.Mesh(g, MAT.chao); this.chao.renderOrder = ORD.chao; this.moita = new THREE.InstancedMesh(GEO.moita, GEO.mm, leve ? 1000 : 600); this.moita.count = 0; this.moita.frustumCulled = false; this.moita.receiveShadow = true; this.moita.layers.set(1); this.mx = 1e12; this.mz = 0; cena.add(this.moita); this.chao.receiveShadow = true; this.chao.frustumCulled = false; cena.add(this.chao);
     R.domElement.addEventListener("webglcontextrestored", () => { for (const [q, t] of this.tiles) if (t.g) { t.g.visible = t.pl.visible = false; this.pedir(q, t); } }); }
   // se o worker quebrar, devolve erro pra quem esperava e abre outro no próximo pedido

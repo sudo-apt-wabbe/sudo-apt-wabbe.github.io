@@ -1,9 +1,11 @@
 // Árvores em dois níveis. Perto: modelo com galhos, folhas, vento e luz atravessando a copa.
-// Longe: uma "foto" da mesma árvore num retângulo que olha pra câmera (2 triângulos).
+// Longe: uma "foto" da mesma árvore num retângulo que olha pra câmera (2 triângulos). São várias fotos em volta, e vale a do lado que se está vendo: a silhueta da troca é a mesma do modelo.
+// NIVEL: até onde vai o modelo de longe da árvore e do arbusto (m), quantos cabem, fotos em meia volta (a outra meia é o espelho) e tamanho de cada uma
 import * as THREE from "three";
 import { k, rng } from "./geo.js";
 
 export const PASSO_ARV = 5; // x, z, tamanho, sorteio, espécie
+export const NIVEL = { leve: { arvore: 42, cabe: 46, arbusto: 24, cabeA: 40, fotos: 2, foto: [192, 128], cheia: 14 }, media: { arvore: 78, cabe: 170, arbusto: 42, cabeA: 110, fotos: 4, foto: [192, 192], cheia: 34 }, alta: { arvore: 105, cabe: 210, arbusto: 55, cabeA: 190, fotos: 4, foto: [256, 256], cheia: 42 } }; // cheia: distância em que as plantas do natureza.glb deixam o modelo completo
 const V3 = THREE.Vector3, UP = new V3(0, 1, 0);
 // espécies do natureza.glb (bairros.js carrega): [forma, meia largura, altura, escala, quem faz as vezes dela enquanto não chega]. 15 em diante é arbusto; de 18 pra cima é planta pequena, que só existe de perto
 export const NOVAS = { 10: ["arv_larga", 4.6, 8.1, .82, 0], 11: ["arv_frondosa", 4.4, 8.3, .83, 0], 12: ["arv_alta", 3.8, 11, .92, 3], 13: ["arv_rua", 3.1, 6.6, 1, 0], 14: ["arv_ipe", 3.2, 7.1, 1, 2], 15: ["arbusto_a", 1.05, 1.67, 1, 4], 16: ["arbusto_b", 1.36, 1.32, 1, 5], 17: ["arbusto_flor", 1.12, 1.98, 1, 7], 18: ["samambaia", 0, 0, 1.2, 6], 19: ["planta_a", 0, 0, 1, 6], 20: ["planta_b", 0, 0, 1.2, 6], 21: ["flor_a", 0, 0, 1, 7], 22: ["flor_b", 0, 0, 1, 7], 23: ["trevo", 0, 0, 1.2, 4] }, NL = 18;
@@ -101,25 +103,30 @@ function matPerto(tex, tempo, formas) {
 }
 // a sombra lê a mesma tabela
 function sombraArb(formas) { const m = new THREE.MeshDepthMaterial(); m.onBeforeCompile = (s) => { s.uniforms.tFo = { value: formas }; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aCor;" + LER).replace("void main() {", "void main() {\nler(int(aCor.w+.5));"); }; m.customProgramCacheKey = () => "somArb"; return m; }
-function matLonge(tex, n) {
+function matLonge([tex, dad], n, vistas, larg) {
   const m = new THREE.MeshStandardMaterial({ alphaTest: .4, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .9 });
-  m.onBeforeCompile = (s) => { s.uniforms.uFoto = { value: tex }; s.uniforms.uLod = LOD; s.uniforms.uLodA = LODA; s.uniforms.uAlc = ALC; s.uniforms.uNoite = NOITE;
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 aCor;varying vec3 vCorF;varying vec4 vUD;uniform float uLod,uLodA,uAlc;")
+  m.onBeforeCompile = (s) => { s.uniforms.uFoto = { value: tex }; s.uniforms.uDado = { value: dad }; s.uniforms.uLarg = { value: larg }; s.uniforms.uLod = LOD; s.uniforms.uLodA = LODA; s.uniforms.uAlc = ALC; s.uniforms.uNoite = NOITE;
+    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nattribute vec4 aCor;varying vec3 vCorF;varying vec4 vUD;varying vec4 vVi;uniform float uLod,uLodA,uAlc,uLarg[${n}];`)
       .replace("#include <beginnormal_vertex>", `vec3 cen=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;vec2 olho=normalize(cameraPosition.xz-cen.xz+vec2(1e-4));vec3 lado=vec3(olho.y,0.,-olho.x);vec3 objectNormal=normalize(lado*position.x*1.1+vec3(0.,position.y*1.3-.25,0.)+vec3(olho.x,0.,olho.y)*.55);`)
       .replace("#include <defaultnormal_vertex>", "vec3 transformedNormal=(viewMatrix*vec4(objectNormal,0.)).xyz;")
-      .replace("#include <begin_vertex>", `vec3 transformed=position;float ds=length(cen.xz);vCorF=aCor.rgb;float esp=floor(aCor.w),vira=fract(aCor.w)>.25?-1.:1.;bool ab=esp>14.5||esp>3.5&&esp<9.5;float lo=ab?uLodA:uLod,ta=ab?smoothstep(uAlc,uAlc*.75,ds):1.;vUD=vec4((esp+.5+position.x*.5*vira)/${n}.,position.y,ds,lo);`)
-      .replace("#include <project_vertex>", `vec3 wp=cen+(lado*position.x*instanceMatrix[0][0]+vec3(0.,position.y*instanceMatrix[1][1],0.))*ta;if(ds<lo-${FAIXA})wp=cen;vec4 mvPosition=viewMatrix*vec4(wp,1.);gl_Position=projectionMatrix*mvPosition;`);
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vCorF;varying vec4 vUD;uniform sampler2D uFoto;uniform float uNoite;")
-      .replace("#include <map_fragment>", `if(${PONTILHADO}>=smoothstep(vUD.w-${FAIXA},vUD.w-${FAIXA}*.5,vUD.z))discard;vec4 ft=texture2D(uFoto,vUD.xy);vec3 cf=floor(vUD.x*${n}.)==7.?mix(vec3(1.,1.15,.8),vCorF,smoothstep(.76,.88,ft.b/max(ft.g,.01))):vCorF; /* no florido, só a flor leva a cor */ diffuseColor=vec4(ft.rgb*ft.rgb*cf,ft.a);`)
-      .replace("#include <normal_fragment_begin>", NORMAL_FOLHA).replace("#include <lights_fragment_end>", ATRAVES(".8")).replace("#include <emissivemap_fragment>", `if(vUD.x*${n}.>4.&&(vUD.x*${n}.<10.||vUD.x*${n}.>15.))${LUAR}`); };
+      .replace("#include <begin_vertex>", `vec3 transformed=position;float ds=length(cen.xz);vCorF=aCor.rgb;float esp=floor(aCor.w),larg=instanceMatrix[0][0]*uLarg[int(esp)],vi=mod((fract(aCor.w)*6.2831853-atan(olho.x,olho.y))*${(vistas / Math.PI).toFixed(5)}+${vistas * 4}.,${vistas * 2}.);vVi=vec4(floor(vi),fract(vi),olho);bool ab=esp>14.5||esp>3.5&&esp<9.5;float lo=ab?uLodA:uLod,ta=ab?smoothstep(uAlc,uAlc*.75,ds):1.;vUD=vec4((esp+.5+position.x*.5)/${n}.,position.y,ds,lo);`)
+      .replace("#include <project_vertex>", `vec3 wp=cen+(lado*position.x*larg+vec3(0.,position.y*instanceMatrix[1][1],0.))*ta;if(ds<lo-${FAIXA})wp=cen;vec4 mvPosition=viewMatrix*vec4(wp,1.);gl_Position=projectionMatrix*mvPosition;`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vCorF;varying vec4 vUD;varying vec4 vVi;uniform sampler2D uFoto,uDado;uniform float uNoite;")
+      .replace("#include <map_fragment>", `if(${PONTILHADO}>=smoothstep(vUD.w-${FAIXA},vUD.w-${FAIXA}*.5,vUD.z))discard;
+/* entre dois lados as fotos se misturam pontilhadas; do outro lado da árvore é a mesma foto espelhada */ float lv=vVi.x+step(fract(${PONTILHADO}+.5),smoothstep(.4,.6,vVi.y));lv=mod(lv,${vistas * 2}.);float vira=lv>${vistas}.-.5?-1.:1.,ce=floor(vUD.x*${n}.)+.5;vec2 uf=vec2((ce+clamp((vUD.x*${n}.-ce)*vira,-.49,.49))/${n}.,(mod(lv,${vistas}.)+clamp(vUD.y,.01,.985))/${vistas}.),dx=vec2(dFdx(vUD.x),dFdx(vUD.y)/${vistas}.),dy=vec2(dFdy(vUD.x),dFdy(vUD.y)/${vistas}.);vec4 ft=textureGrad(uFoto,uf,dx,dy);vec3 fd=textureGrad(uDado,uf,dx,dy).rgb; /* giro da folha e quanto é folha */ fd.xy=fd.xy*2.-1.;vec3 cf=floor(vUD.x*${n}.)==7.?mix(vec3(1.,1.15,.8),vCorF,smoothstep(.76,.88,ft.b/max(ft.g,.01)))*1.:mix(vec3(1.),vCorF,fd.z); /* no florido, só a flor leva a cor */ diffuseColor=vec4(ft.rgb*ft.rgb*cf,ft.a);`)
+      .replace("#include <normal_fragment_begin>", "vec3 copa=normalize(vNormal),normal=normalize((viewMatrix*vec4(vVi.w*fd.x*vira+vVi.z*sqrt(max(0.,1.-dot(fd.xy,fd.xy))),fd.y,-vVi.z*fd.x*vira+vVi.w*sqrt(max(0.,1.-dot(fd.xy,fd.xy))),0.)).xyz);vec3 nonPerturbedNormal=normal;float faceDirection=1.;")
+      /* a copa faz sombra nela mesma e no tronco, como o mapa de sombra faz no modelo */ .replace("#include <lights_fragment_end>", "#if NUM_DIR_LIGHTS > 0\nreflectedLight.directDiffuse*=mix(.22,smoothstep(-.3,.6,dot(copa,directionalLights[0].direction)),fd.z);\n#endif\n" + ATRAVES(".8")).replace("#include <emissivemap_fragment>", `if(vUD.x*${n}.>4.&&(vUD.x*${n}.<10.||vUD.x*${n}.>15.))${LUAR}`); };
   m.customProgramCacheKey = () => "arvLonge" + n; return m;
 }
-// fotografa cada espécie de lado, sem luz, pra usar de longe
-function fotografar(R, L, tex, N, rt, mn) {
-  const n = L.length; rt ||= new THREE.WebGLRenderTarget(N * n, N, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 4 }); const cena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-n / 2, n / 2, 1, 0, .1, 100); cam.position.z = 50;
-  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: { value: tex } }, vertexShader: "attribute vec3 aF;varying vec2 v;varying vec3 f;void main(){v=uv;f=aF;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform sampler2D t;varying vec2 v;varying vec3 f;void main(){vec4 c=texture2D(t,v);if(f.x>.5&&c.a<.45)discard;gl_FragColor=vec4(sqrt(c.rgb*f.z),1.);}" });
-  L.forEach((e, i) => { const me = new THREE.Mesh(e.g, e.novo ? mn : m); me.position.x = i - n / 2 + .5; me.scale.set(.5 / (e.gw || e.w), 1 / (e.gh || e.h), .1); cena.add(me); });
-  const cor = R.getClearColor(new THREE.Color()).clone(), al = R.getClearAlpha(); R.setClearColor(new THREE.Color(.09, .13, .04), 0); R.setRenderTarget(rt); R.clear(); R.render(cena, cam); R.setRenderTarget(null); R.setClearColor(cor, al); m.dispose(); return rt;
+// fotografa cada espécie de vários lados, sem luz, pra usar de longe. larg: quanto a foto é mais larga que a medida da espécie (copa torta não sai cortada)
+function fotografar(R, L, tex, { fotos: V, foto: [W, H] }, larg, rt, mn, md) {
+  const n = L.length, mesa = new THREE.WebGLRenderTarget(W * n, H, { samples: 4 }); meia = new THREE.WebGLRenderTarget(W * n / 2, H / 2, { samples: 4 }); rt ||= [1, 2].map((d) => new THREE.WebGLRenderTarget(W * n / d, H * V / d, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4, depthBuffer: false })); /* a cor e, na metade do tamanho, o giro das folhas (pra luz) */ rt.forEach((q) => R.initRenderTarget(q)); const cena = new THREE.Scene(), cam = new THREE.OrthographicCamera(-n / 2, n / 2, 1, 0, .1, 100); cam.position.z = 50;
+  const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: { value: tex } }, vertexShader: "attribute vec3 aF;varying vec2 v;varying vec3 f;void main(){v=uv;f=aF;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform sampler2D t;varying vec2 v;varying vec3 f;void main(){vec4 c=texture2D(t,v);if(f.x>.5&&c.a<.45)discard;gl_FragColor=vec4(sqrt(c.rgb*f.z),1.);}" }), d = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { t: { value: tex } }, vertexShader: "uniform mat4 uG;attribute vec3 aF;varying vec2 v;varying vec3 f;void main(){v=uv;f=vec3(normalize(mat3(uG)*normal).xy,aF.x);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform sampler2D t;varying vec2 v;varying vec3 f;void main(){if(f.z>.5&&texture2D(t,v).a<.45)discard;gl_FragColor=vec4(f.xy*.5+.5,f.z,1.);}" });
+  const me = L.map((e, i) => { const me = new THREE.Mesh(e.g), p = e.g.attributes.position, w = e.gw || e.w; let r = 0; for (let j = 0; j < p.count; j++) r = Math.max(r, Math.hypot(p.getX(j), p.getZ(j))); larg[i] = Math.max(1, r * 1.02 / w); me.matrixAutoUpdate = false; me.frustumCulled = false; cena.add(me); return me; });
+  const cor = R.getClearColor(new THREE.Color()).clone(), al = R.getClearAlpha(), O = new THREE.Vector2(), G = new THREE.Matrix4(); for (const q of [d, md]) if (q) q.uniforms.uG = { value: G };
+  for (let v = 0; v < V; v++) { G.makeRotationY(v * Math.PI / V); me.forEach((q, i) => { const e = L[i]; q.matrix.makeScale(.5 / ((e.gw || e.w) * larg[i]), 1 / (e.gh || e.h), .1).multiply(G).setPosition(i - n / 2 + .5, 0, 0); });
+    [[mesa, m, mn, .09, .13, .04], [meia, d, md, .5, .7, 1]].forEach(([alvo, a, b, ...c], j) => { me.forEach((q, i) => { q.material = L[i].novo ? b : a; }); R.setClearColor(new THREE.Color(...c), 0); R.setRenderTarget(alvo); R.clear(); R.render(cena, cam); R.setRenderTarget(null); R.copyTextureToTexture(alvo.texture, rt[j].texture, null, O.set(0, v * alvo.height)); }); }
+  R.setClearColor(cor, al); for (const q of [mesa, meia, m, d]) q.dispose(); return rt;
 }
 
 const cor = new THREE.Color();
@@ -131,11 +138,13 @@ function tinta(esp, r) { // variação de cor por árvore
   const s = (r * 7.3) % 1; return cor.setRGB(.95 + s * .5, 1.12 + s * .16, .8 + (r * 3.1 % 1) * .3);
 }
 
+// o mesmo giro do modelo de perto, em voltas
+const giro = (e, r) => Math.min(.998, (e > 3 ? r * 97 / (Math.PI * 2) : r) % 1);
 export class Arvores {
   constructor(cena, R, qual, tempo, noite) {
-    const leve = qual === "leve"; NOITE = noite; this.raio = leve ? 36 : qual === "media" ? 60 : 88; const cap = leve ? 40 : 130; LOD.value = this.raio;
-    const tex = atlas(leve ? 512 : 1024); this.L = especies(leve); for (let i = 10; i < NL; i++) { const [, w, h, , o] = NOVAS[i]; this.L[i] = { g: this.L[o].g, w, h, gw: this.L[o].w, gh: this.L[o].h }; } const lado = leve ? 128 : 256, foto = fotografar(R, this.L, tex, lado); this.ml = matLonge(foto.texture, NL); this.refoto = (m) => fotografar(R, this.L, tex, lado, foto, m); const mp = matPerto(tex, tempo);
-    this.g = new THREE.Group(); cena.add(this.g); this.cap = cap; this.raioA = leve ? 24 : qual === "media" ? 42 : 55; this.capA = leve ? 40 : qual === "media" ? 110 : 190; LODA.value = this.raioA; this.me = this.L.slice(0, 4).map((e) => { const m = new THREE.InstancedMesh(e.g, mp, cap); e.g.setAttribute("aCor", this.cor(cap, 3)); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = !leve; this.g.add(m); return m; });
+    const leve = qual === "leve"; NOITE = noite; const NV = this.nv = NIVEL[qual]; this.raio = NV.arvore; const cap = NV.cabe; LOD.value = this.raio;
+    const tex = atlas(leve ? 512 : 1024); this.L = especies(leve); for (let i = 10; i < NL; i++) { const [, w, h, , o] = NOVAS[i]; this.L[i] = { g: this.L[o].g, w, h, gw: this.L[o].w, gh: this.L[o].h }; } const larg = new Array(NL).fill(1), foto = fotografar(R, this.L, tex, NV, larg); this.ml = matLonge(foto.map((q) => q.texture), NL, NV.fotos, larg); this.refoto = (m, d) => fotografar(R, this.L, tex, NV, larg, foto, m, d); const mp = matPerto(tex, tempo);
+    this.g = new THREE.Group(); cena.add(this.g); this.cap = cap; this.raioA = NV.arbusto; this.capA = NV.cabeA; LODA.value = this.raioA; this.me = this.L.slice(0, 4).map((e) => { const m = new THREE.InstancedMesh(e.g, mp, cap); e.g.setAttribute("aCor", this.cor(cap, 3)); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = !leve; this.g.add(m); return m; });
     { const fo = tabela(this.L.slice(4, 10)), g = this.L[4].g.clone(); g.setAttribute("aCor", this.cor(this.capA, 4)); const m = this.arb = new THREE.InstancedMesh(g, matPerto(tex, tempo, fo), this.capA); m.customDepthMaterial = sombraArb(fo); m.count = 0; m.frustumCulled = false; m.castShadow = true; m.receiveShadow = !leve; this.g.add(m); }
     this.q = new THREE.PlaneGeometry(2, 1).translate(0, .5, 0); this.x = 1e12; this.z = 0; { const n = leve ? 900 : 2200, g = this.q.clone(); g.setAttribute("aCor", this.cor(n, 4)); const m = this.arbL = new THREE.InstancedMesh(g, this.ml, n); m.count = 0; m.frustumCulled = false; m.layers.set(1); cena.add(m); this.ax = 1e12; this.az = 0; }
   }
@@ -143,7 +152,7 @@ export class Arvores {
   // malha das árvores distantes de uma célula do mapa
   longe(arv, l) {
     if (!l.length) return null; const m = new Float32Array(l.length * 16), cor = new Float32Array(l.length * 4), M = new THREE.Matrix4();
-    l.forEach((i, j) => { const [x, z, s, r, e] = arv.subarray(i, i + PASSO_ARV), E = this.L[e], t = tinta(e, r), y = s * (.85 + r * .4); M.makeScale(E.w * s, E.h * y, 1).setPosition(x, -.05, z).toArray(m, j * 16); cor.set([t.r, t.g, t.b, e + (r * 5 % 1 > .5 ? .5 : 0)], j * 4); }); return { m, cor };
+    l.forEach((i, j) => { const [x, z, s, r, e] = arv.subarray(i, i + PASSO_ARV), E = this.L[e], t = tinta(e, r), y = s * (.85 + r * .4); M.makeScale(E.w * s, E.h * y, 1).setPosition(x, -.05, z).toArray(m, j * 16); cor.set([t.r, t.g, t.b, e + giro(e, r)], j * 4); }); return { m, cor };
   }
   longa(n) { const g = this.q.clone(); g.setAttribute("aCor", this.cor(n, 4)); return g;
   }
@@ -151,7 +160,7 @@ export class Arvores {
   emVolta(t, P, R, f) { const ox = (P.x - t.X0) * t.K, oz = (P.z - t.Z0) * t.K, a = t.arbs, R2 = R * R; if (ox < -R || oz < -R || ox > t.S + R || oz > t.S + R) return; let i = 0, j = a.length / 5; while (i < j) { const m = (i + j) >> 1; a[m * 5] < ox - R ? i = m + 1 : j = m; } for (i *= 5; i < a.length && a[i] < ox + R; i += 5) { const x = a[i] - ox, z = a[i + 1] - oz, d = x * x + z * z; if (d < R2) f(d, x, z, i, a); } }
   // arbustos distantes numa malha só, até uns 380 m; refaz a cada 35 m
   arbustos(P, kk, tiles, mudou) { const m = this.arbL; if (mudou || Math.hypot(P.x - this.ax, P.z - this.az) * kk > 35) { this.ax = P.x; this.az = P.z; const R = 380, l = [], A = m.instanceMatrix.array, c = m.geometry.attributes.aCor, N = m.instanceMatrix.count; for (const t of tiles.values()) if (t.arbs) this.emVolta(t, P, R, (d, x, z, i, a) => { if (a[i + 4] < NL && (a[i + 4] < 8 || a[i + 2] > .5 || d < 2e4)) /* tufo pequeno não aparece de longe */ l.push([d, x, z, i, a]); }); if (l.length > N) { l.sort((a, b) => a[0] - b[0]); l.length = N; }
-      l.forEach(([, x, z, i, a], j) => { const s = a[i + 2], r = a[i + 3], e = a[i + 4], E = this.L[e], t = tinta(e, r); j *= 16; A.fill(0, j, j + 16); A[j] = A[j + 10] = E.w * s; A[j + 5] = E.h * s * (.85 + r * .4); A[j + 12] = x; A[j + 13] = -.05; A[j + 14] = z; A[j + 15] = 1; c.setXYZW(j / 16, t.r, t.g, t.b, e + (r * 5 % 1 > .5 ? .5 : 0)); }); this.alc = l.length < N ? R : Math.sqrt(l[N - 1][0]); m.count = l.length; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = c.needsUpdate = true; } ALC.value = this.alc - 36; m.position.set((this.ax - P.x) * kk, 0, (this.az - P.z) * kk); }
+      l.forEach(([, x, z, i, a], j) => { const s = a[i + 2], r = a[i + 3], e = a[i + 4], E = this.L[e], t = tinta(e, r); j *= 16; A.fill(0, j, j + 16); A[j] = A[j + 10] = E.w * s; A[j + 5] = E.h * s * (.85 + r * .4); A[j + 12] = x; A[j + 13] = -.05; A[j + 14] = z; A[j + 15] = 1; c.setXYZW(j / 16, t.r, t.g, t.b, e + giro(e, r)); }); this.alc = l.length < N ? R : Math.sqrt(l[N - 1][0]); m.count = l.length; m.visible = m.count > 0; m.instanceMatrix.needsUpdate = c.needsUpdate = true; } ALC.value = this.alc - 36; m.position.set((this.ax - P.x) * kk, 0, (this.az - P.z) * kk); }
   // refaz a lista das árvores detalhadas quando o jogador anda alguns metros
   atualizar(P, tiles, mudou) {
     const kk = k(P.z); this.arbustos(P, kk, tiles, mudou); if (mudou || Math.hypot(P.x - this.x, P.z - this.z) * kk > 7) {
