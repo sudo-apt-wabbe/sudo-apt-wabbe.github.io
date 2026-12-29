@@ -142,8 +142,10 @@ export class Arvores {
   cor(n, s) { return new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); }
   // malha das árvores distantes de uma célula do mapa
   longe(arv, l) {
-    if (!l.length) return null; const g = this.q.clone(); const c = this.cor(l.length, 4); g.setAttribute("aCor", c); const m = new THREE.InstancedMesh(g, this.ml, l.length), M = new THREE.Matrix4();
-    l.forEach((i, j) => { const [x, z, s, r, e] = arv.subarray(i, i + PASSO_ARV), E = this.L[e], t = tinta(e, r), y = s * (.85 + r * .4); m.setMatrixAt(j, M.makeScale(E.w * s, E.h * y, 1).setPosition(x, -.05, z)); c.setXYZW(j, t.r, t.g, t.b, e + (r * 5 % 1 > .5 ? .5 : 0)); }); m.computeBoundingSphere(); m.boundingSphere.radius += 14; return m;
+    if (!l.length) return null; const m = new Float32Array(l.length * 16), cor = new Float32Array(l.length * 4), M = new THREE.Matrix4();
+    l.forEach((i, j) => { const [x, z, s, r, e] = arv.subarray(i, i + PASSO_ARV), E = this.L[e], t = tinta(e, r), y = s * (.85 + r * .4); M.makeScale(E.w * s, E.h * y, 1).setPosition(x, -.05, z).toArray(m, j * 16); cor.set([t.r, t.g, t.b, e + (r * 5 % 1 > .5 ? .5 : 0)], j * 4); }); return { m, cor };
+  }
+  longa(n) { const g = this.q.clone(); g.setAttribute("aCor", this.cor(n, 4)); return g;
   }
   // arbustos do pedaço a menos de R metros. Vêm do worker em ordem de x, então procura só na faixa certa
   emVolta(t, P, R, f) { const ox = (P.x - t.X0) * t.K, oz = (P.z - t.Z0) * t.K, a = t.arbs, R2 = R * R; if (ox < -R || oz < -R || ox > t.S + R || oz > t.S + R) return; let i = 0, j = a.length / 5; while (i < j) { const m = (i + j) >> 1; a[m * 5] < ox - R ? i = m + 1 : j = m; } for (i *= 5; i < a.length && a[i] < ox + R; i += 5) { const x = a[i] - ox, z = a[i + 1] - oz, d = x * x + z * z; if (d < R2) f(d, x, z, i, a); } }

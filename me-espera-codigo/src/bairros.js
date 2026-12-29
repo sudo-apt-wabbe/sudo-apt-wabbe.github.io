@@ -6,6 +6,7 @@ import { pecasNovas } from "./pecas.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { k } from "./geo.js";
+import { cai, olho } from "./corte.js";
 import { LOD, LODA, NL, NOVAS, PONTILHADO } from "./arvores.js";
 import { PECAS, N_CASAS, PASSO_MOD } from "./lotes.js";
 
@@ -49,9 +50,9 @@ class Lote extends THREE.BatchedMesh {
   poe(x, z, h, a, b, ex, ey, ez, cor, r, y = 0) { const c = Math.cos(h), s = Math.sin(h); return this.poeM([c * ex, 0, s * ex, 0, 0, ey, 0, 0, -s * ez, 0, c * ez, 0, x, y, z, 1], a, b, cor, r, ey, Math.max(ex, ey, ez)); }
   poeM(M, a, b, cor, r, ey = 1, m = 1) { if (this.n >= this.cap) return false; const i = this.n++, [cy, ra] = this.raios[a], x = M[12], z = M[14]; this._matricesTexture.image.data.set(M, i * 16); this._colorsTexture.image.data.set([cor.r, cor.g, cor.b, r], i * 4); this.P.set([x, M[13] + cy * ey, z, ra * m, Math.hypot(x, z)], i * 5); this.A[i * 2] = a; this.A[i * 2 + 1] = b; return true; }
   fim() { this._matricesTexture.needsUpdate = this._colorsTexture.needsUpdate = true; this.visible = this.n > 0; }
-  onBeforeShadow(R, o, c, cs) { this.escolhe(cs, this.simples ? 0 : this.lim * .5, 1e9); }
+  onBeforeShadow(R, o, c, cs) { this.escolhe(cs, this.simples ? 0 : this.lim * .5, 1e9, olho(c, this.matrixWorld)); }
   onBeforeRender(R, cena, cam) { const e = cam.layers.mask === 4; this.escolhe(cam, e ? this.lim * .4 : this.lim, e ? 110 : 1e9); }
-  escolhe(cam, lim, max) { _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(this.matrixWorld), cam.coordinateSystem, cam.reversedDepth); const pl = _f.planes, { P, A } = this, st = this._multiDrawStarts, co = this._multiDrawCounts, id = this._indirectTexture.image.data, by = this.geometry.index.array.BYTES_PER_ELEMENT; let n = 0; for (let i = 0; i < this.n; i++) { const j = i * 5, d = P[j + 4]; if (d > max) continue; const x = P[j], y = P[j + 1], z = P[j + 2], r = -P[j + 3]; let ok = true; for (let q = 0; q < 6 && ok; q++) { const p = pl[q], v = p.normal; ok = v.x * x + v.y * y + v.z * z + p.constant >= r; } if (!ok) continue; const g = this._geometryInfo[A[i * 2 + (d > lim ? 1 : 0)]]; st[n] = g.start * by; co[n] = g.count; id[n++] = i; } this._indirectTexture.needsUpdate = true; this._multiDrawCount = n; this._multiDrawBytesPerElement = by; }
+  escolhe(cam, lim, max, ve) { _f.setFromProjectionMatrix(_m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(this.matrixWorld), cam.coordinateSystem, cam.reversedDepth); const pl = _f.planes, { P, A } = this, st = this._multiDrawStarts, co = this._multiDrawCounts, id = this._indirectTexture.image.data, by = this.geometry.index.array.BYTES_PER_ELEMENT; let n = 0; for (let i = 0; i < this.n; i++) { const j = i * 5, d = P[j + 4]; if (d > max) continue; const x = P[j], y = P[j + 1], z = P[j + 2], r = -P[j + 3]; let ok = true; for (let q = 0; q < 6 && ok; q++) { const p = pl[q], v = p.normal; ok = v.x * x + v.y * y + v.z * z + p.constant >= r; } if (!ok || ve && !cai(ve, x, y, z, -r)) continue; const g = this._geometryInfo[A[i * 2 + (d > lim ? 1 : 0)]]; st[n] = g.start * by; co[n] = g.count; id[n++] = i; } this._indirectTexture.needsUpdate = true; this._multiDrawCount = n; this._multiDrawBytesPerElement = by; }
 }
 
 // deixa todas as geometrias com os mesmos campos (o BatchedMesh pede) e faz a versão espelhada
