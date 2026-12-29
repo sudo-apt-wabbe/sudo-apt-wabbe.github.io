@@ -9,7 +9,7 @@ import { Bairros, SOMB_TROCA, SOME } from "./bairros.js";
 import { TS, k, tileOf, tileW, latZ, lonX, zLat, xLon, hash } from "./geo.js";
 import { MOLHADO } from "./efeitos.js";
 import { ESP, ESPELHO } from "./reflexo.js";
-import { TEX, ligaTex, TOPO, PELE, RELEVO, carregaTex } from "./texturas.js";
+import { TEX, ligaTex, TOPO, PELE, RELEVO, carregaTex, CHANFRO, GASTO, QUINA } from "./texturas.js";
 import { ASF, VELHO, lugarAsf, texAsfalto } from "./asfalto.js";
 
 let LEVE = false, ALTA = false;
@@ -37,7 +37,7 @@ float gn(vec2 p,float s,float w){return mix(vn(p*s),.5,smoothstep(.4,1.3,s*w));}
 uniform float uNoite,uTempo,uMolhado,uAcesas;uniform mediump sampler2DArray tAlfa;
 TOPO_TEX#define LUA (vec3(.16,.22,.36)*uNoite)`;
 
-function material(o, vars, vert, frag, plano, relevo) {
+function material(o, vars, vert, frag, plano, relevo, canto) {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: .95, metalness: 0, ...o });
   if (plano) m.depthWrite = false;
   m.onBeforeCompile = (s) => {
@@ -49,6 +49,7 @@ function material(o, vars, vert, frag, plano, relevo) {
       .replace("#include <color_fragment>", "brilho=vec3(0.);asp=roughness;relevo=vec2(0.);{" + frag + "}")
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=asp;")
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=brilho;");
+    if (canto && !LEVE) s.fragmentShader = s.fragmentShader.replace("void main() {", QUINA + "void main() {").replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + CHANFRO[canto] + GASTO);
     if (relevo && !LEVE) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_maps>", RELEVO);
     if (plano) s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_maps>", "normal=normalize((viewMatrix*vec4(relevo.x,1.,relevo.y,0.)).xyz);").replace("#include <fog_fragment>", `#include <fog_fragment>\ngl_FragColor.rgb*=mix(vec3(1.),pow(${LONGE},vec3(${LEVE ? ".4545" : "1."})),fogLonge);`);
   };
@@ -65,7 +66,7 @@ export const MAT = {
     c=mix(c,vec3(.13,.17,.06),smoothstep(.35,.8,j)*smoothstep(.55,.75,vn(q*.6+4.))*.8);float tr=abs(vn(q*1.7+vn(q*6.)*.35)-.5);c*=1.-.35*smoothstep(.012,.0,tr)*step(.55,vn(q*.21+2.))*smoothstep(.1,.02,fw);
     #endif
     ${PELE.calc}diffuseColor.rgb=c;float pg=vaP.x>90.?.12:exp(-pow(mod(vaC.y-vaP.y-5.+16.,32.)-16.,2.)/70.)*exp(-pow(vaC.x-vaP.x,2.)/70.);brilho=c*vec3(1.,.62,.28)*uNoite*(.05+pg*2.6);`, true),
-  meio: material({}, [["vec2", "aG"]], "", `float cai=step(5.,vaG.y),gy=vaG.y-cai*10.,n=vn(vL.xz*3.),j=smoothstep(.03,.0,abs(fract(vaG.x)-.5)-.47+.0);vec3 c=mix(vec3(.4,.39,.365),vec3(.3,.29,.27),n);c=mix(c,vec3(.74,.73,.69)*(.75+.3*n),cai*step(gy,1.25)*smoothstep(.2,.42,vn(vL.xz*2.3)+.12));c*=.72+.28*j;c*=gy<1.?.55+.45*gy:1.;c=mix(c,vec3(.32,.31,.29)*(.8+.3*n),smoothstep(1.2,1.5,gy));${PELE.meio}diffuseColor.rgb=c;brilho=c*vec3(1.,.62,.28)*uNoite*.5;`),
+  meio: material({}, [["vec2", "aG"]], "", `float cai=step(5.,vaG.y),gy=vaG.y-cai*10.,n=vn(vL.xz*3.),j=smoothstep(.03,.0,abs(fract(vaG.x)-.5)-.47+.0);vec3 c=mix(vec3(.4,.39,.365),vec3(.3,.29,.27),n);c=mix(c,vec3(.74,.73,.69)*(.75+.3*n),cai*step(gy,1.25)*smoothstep(.2,.42,vn(vL.xz*2.3)+.12));c*=.72+.28*j;c*=gy<1.?.55+.45*gy:1.;c=mix(c,vec3(.32,.31,.29)*(.8+.3*n),smoothstep(1.2,1.5,gy));${PELE.meio}diffuseColor.rgb=c;brilho=c*vec3(1.,.62,.28)*uNoite*.5;`, false, false, "meio"),
   rua: material({}, [["vec2", "aU"], ["vec4", "aI"], ["vec3", "aE"]], "", `
     float u=vaU.x,s=vaU.y,hw=vaI.x,urb=step(9.5,vaI.y),tp=vaI.y-urb*10.,L=vaE.x,fl=vaE.y;vec2 q=vL.xz;float fw=max(length(fwidth(q)),.004);
     vec2 gs=uDir(s);float gr=vn(q*24.)*exp(-fw*14.),man=fbm(q*.35);vec3 as=vec3(.07,.071,.074)*(.78+.5*man)+gr*.035;as*=1.-.18*smoothstep(.68,.7,vn(floor(q*.22)*7.7))*smoothstep(.0,.03,.5-abs(fract(q.x*.22)-.5));{float fx=fbm(vec2(u*2.6,s*.035));as*=.82+.36*fx;}as=mix(as,as*1.16,smoothstep(.25,.1,abs(abs(fract((u+hw)/3.4)-.5)-.24))*.35);
@@ -142,7 +143,7 @@ export const MAT = {
     c*=(1.-.2*smoothstep(2.4,.0,v))*(1.-.22*smoothstep(H-.9,H,v)); // faz as vezes da oclusão em tela, que o leve não tem
     #endif
     brilho+=c*vec3(1.,.6,.28)*uNoite*(.34*exp(-v*.2)*(.35+.8*vn(vec2(u*.07+sd*9.,2.)))+.012);
-    diffuseColor.rgb=c;`, false, true),
+    diffuseColor.rgb=c;`, false, true, "pred"),
   // muro, cerca, capim, barranco, casinha, gado... (worker, parte 8). aV: cor e tipo
   vida: material({ shadowSide: THREE.FrontSide }, [["vec4", "aV"]], "", `float tp=floor(vaV.a*6.375+.5),w=pix(),y=vL.y;vec3 c=vaV.rgb*vaV.rgb;vec2 q=vec2(vL.x+vL.z,y);float n=gn(vL.xz+y*vec2(.7,1.3),1.9,w)*.6+gn(vL.xz*1.3-y*vec2(1.1,.6),6.,w)*.4;if(tp<.5||tp>2.5&&tp<4.5)n=gn(q*vec2(1.,.45),1.1,w)*.6+gn(q*vec2(1.,.3)+9.,5.,w)*.4;
     if(tp<.5)c*=(.78+.4*n)*(.72+.28*smoothstep(0.,.5,y));
@@ -152,8 +153,8 @@ export const MAT = {
     else if(tp<4.5){vec2 b=vec2(q.x*2.4+step(.5,fract(y*2.5))*.5,y*5.);vec2 f=abs(fract(b)-.5);c*=(.75+.4*n)*(1.-.3*max(step(.45,f.x),step(.42,f.y))*smoothstep(.12,.03,w))*(.65+.35*smoothstep(0.,.6,y));}
     else c*=.62+.75*n;
     ${PELE.vida}
-    if(tp<.5||tp>1.5)brilho=c*mix(tp>1.5&&tp<2.5?vec3(.6,.6,.45):vec3(.05,.055,.06),vec3(.055,.075,.13),uNoite);diffuseColor.rgb=c;`, false, true),
-  mur: material({}, [["vec2", "aC"]], "", `float n=fbm(vaC*vec2(.5,2.)),m=vn(vaC*vec2(4.,9.));vec3 c=vec3(.33,.325,.305)*(.72+.5*n)*(.9+.2*m);c*=1.-.45*smoothstep(.35,.0,vaC.y);\n#ifdef LEVE\nc*=1.-.25*smoothstep(1.3,.0,vaC.y);\n#endif\nc*=1.-.35*smoothstep(.03,.0,abs(fract(vaC.x/6.)-.5)*6.);c=mix(c,c*.55,smoothstep(.55,.75,vn(vec2(vaC.x*1.3,vaC.y*.5)))*smoothstep(.2,.9,vaC.y));${PELE.mur}diffuseColor.rgb=c;`),
+    if(tp<.5||tp>1.5)brilho=c*mix(tp>1.5&&tp<2.5?vec3(.6,.6,.45):vec3(.05,.055,.06),vec3(.055,.075,.13),uNoite);diffuseColor.rgb=c;`, false, true, "vida"),
+  mur: material({}, [["vec2", "aC"]], "", `float n=fbm(vaC*vec2(.5,2.)),m=vn(vaC*vec2(4.,9.));vec3 c=vec3(.33,.325,.305)*(.72+.5*n)*(.9+.2*m);c*=1.-.45*smoothstep(.35,.0,vaC.y);\n#ifdef LEVE\nc*=1.-.25*smoothstep(1.3,.0,vaC.y);\n#endif\nc*=1.-.35*smoothstep(.03,.0,abs(fract(vaC.x/6.)-.5)*6.);c=mix(c,c*.55,smoothstep(.55,.75,vn(vec2(vaC.x*1.3,vaC.y*.5)))*smoothstep(.2,.9,vaC.y));${PELE.mur}diffuseColor.rgb=c;`, false, true, "mur"),
   telha: material({ flatShading: true }, [["vec2", "aS"]], "", `float sd=vaS.x;vec2 q=vL.xz;float n=fbm(q*.7);vec3 c;if(vaS.y>.5){c=mix(vec3(.42,.17,.085),vec3(.3,.135,.08),n);float f=exp(-length(vViewPosition)*.02);c*=1.-.35*f*smoothstep(.2,.5,abs(fract((q.x+q.y)*3.2)-.5));}else{c=mix(vec3(.4,.39,.37),vec3(.25,.245,.235),n);if(vaS.y<-.5)c=mix(vec3(.2,.225,.24),vec3(.2,.12,.08),smoothstep(.55,.85,n)*.6);}${PELE.telha}diffuseColor.rgb=c*(.85+.3*sd);`, false, true),
 };
 { const f = MAT.vida.onBeforeCompile; MAT.vida.onBeforeCompile = (s) => { f(s); s.fragmentShader = s.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;float faceDirection=1.;"); }; }

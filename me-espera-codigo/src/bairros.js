@@ -6,7 +6,7 @@ import { pecasNovas } from "./pecas.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { k } from "./geo.js";
-import { CASA, RELEVO, TOPO, VN, ligaTex } from "./texturas.js";
+import { CASA, CHANFRO, GASTO, QUINA, quinas, semQuina, RELEVO, TOPO, VN, ligaTex } from "./texturas.js";
 import { cai, olho } from "./corte.js";
 import { LOD, LODA, NL, NOVAS, PONTILHADO } from "./arvores.js";
 import { PECAS, N_CASAS, PASSO_MOD } from "./lotes.js";
@@ -24,10 +24,10 @@ async function abre(url) { const { scene } = await new GLTFLoader().setMeshoptDe
 const COR = THREE.ShaderChunk.color_vertex.replace(/vColor \*= getBatchingColor\( getIndirectIndex\( gl_DrawID \) \);/, "vTinta=getBatchingColor(getIndirectIndex(gl_DrawID));");
 // alfa do desenho: .6 + .4 x máscara de pintura, ou recorte (_dados.z = 1). O que acende: _dados.x é o número da janela, .y se acende (a parte acesa segue a hora, como nas casas do mapa: U.acesas; acima de .996 é letreiro, a noite toda), .w alerta que pisca
 let LEVE = false;
-function matCasa(m, U, folha = true) {
+function matCasa(m, U, folha = true, canto = folha && !LEVE) {
   m.alphaTest = .5; m.transparent = false; m.onBeforeCompile = (s) => { s.uniforms.uNoite = U.noite; s.uniforms.uAcesas = U.acesas; s.uniforms.uMolhado = U.molhado; s.uniforms.uTempo = U.tempo; ligaTex(s);
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 _dados;varying vec4 vTinta,vDados;varying float vAlt;varying vec3 vLoc,vNl;").replace("#include <color_vertex>", "vTinta=vec4(1.);\n" + COR + "\nvDados=_dados;if(_dados.x<.996)vDados.x=fract(_dados.x+vTinta.a*37.7);").replace("#include <project_vertex>", "vAlt=(batchingMatrix*vec4(transformed,1.)).y;vLoc=transformed*vec3(length(batchingMatrix[0].xyz),length(batchingMatrix[1].xyz),length(batchingMatrix[2].xyz));vNl=normal;\n#include <project_vertex>");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vTinta,vDados;varying float vAlt;varying vec3 vLoc,vNl;uniform float uNoite,uMolhado,uTempo,uAcesas;\n" + VN + TOPO(LEVE)).replace("#include <map_fragment>", "vec4 tx=texture2D(map,vMapUv);diffuseColor.rgb*=tx.rgb*mix(vec3(1.),vTinta.rgb,clamp((tx.a-.6)/.4,0.,1.)*(1.-vDados.z));diffuseColor.a=tx.a;" + (folha ? CASA : "")).replace("#include <normal_fragment_maps>", folha && !LEVE ? RELEVO : "").replace("#include <roughnessmap_fragment>", "float roughnessFactor=" + (folha ? "aspT" : "roughness") + ";\nroughnessFactor*=1.-.4*uMolhado;")
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 _dados;varying vec4 vTinta,vDados;varying float vAlt;varying vec3 vLoc,vNl;" + (canto ? "attribute vec4 _q;varying vec3 vQ;" : "")).replace("#include <color_vertex>", "vTinta=vec4(1.);\n" + COR + "\nvDados=_dados;if(_dados.x<.996)vDados.x=fract(_dados.x+vTinta.a*37.7);").replace("#include <project_vertex>", "vAlt=(batchingMatrix*vec4(transformed,1.)).y;vLoc=transformed*vec3(length(batchingMatrix[0].xyz),length(batchingMatrix[1].xyz),length(batchingMatrix[2].xyz));vNl=normal;" + (canto ? "vQ=_q.xyz*16.;" : "") + "\n#include <project_vertex>");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vTinta,vDados;varying float vAlt;varying vec3 vLoc,vNl;uniform float uNoite,uMolhado,uTempo,uAcesas;\n" + VN + TOPO(LEVE) + (canto ? "varying vec3 vQ;" + QUINA : "")).replace("#include <map_fragment>", "vec4 tx=texture2D(map,vMapUv);diffuseColor.rgb*=tx.rgb*mix(vec3(1.),vTinta.rgb,clamp((tx.a-.6)/.4,0.,1.)*(1.-vDados.z));diffuseColor.a=tx.a;" + (folha ? CASA : "")).replace("#include <normal_fragment_maps>", folha && !LEVE ? RELEVO + (canto ? CHANFRO.casa + GASTO : "") : "").replace("#include <roughnessmap_fragment>", "float roughnessFactor=" + (folha ? "aspT" : "roughness") + ";\nroughnessFactor*=1.-.4*uMolhado;")
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=texture2D(emissiveMap,vEmissiveMapUv).rgb*vDados.y*mix(uNoite*(vDados.x>.996?1.05:1.7*smoothstep(.02,0.,vDados.x-uAcesas)),2.5*step(.5,fract(uTempo*.9+vTinta.a)),step(.5,vDados.w))+diffuseColor.rgb*vec3(1.,.6,.28)*uNoite*(.24*exp(-vAlt*.2)+.012);"); }; m.customProgramCacheKey = () => "bairro" + folha; return m;
 }
 
@@ -66,7 +66,7 @@ export class Bairros {
   // prepara o desenho antes de entrar em cena: sem isso a primeira aparição travava o jogo
   async entra(geos, mat, cap, perto, onde = this.g) { const o = new Lote(geos, mat, cap, perto); for (const t of [mat.map, mat.emissiveMap]) if (t) this.R.initTexture(t); if (this.aquecer) await this.aquecer(o); onde.add(o); return o; }
   async carrega() { if (this.foi) return; this.foi = true; const { U } = this;
-    try { const [a, b] = await Promise.all([abre("modelos/casas.glb"), abre("modelos/lanchonete.glb")]), G = {}, L = {}; PECAS.forEach(([n, , , , , , vira], i) => { for (const l of [0, 1]) { const g = padrao((i < N_CASAS ? a : b).g[n + "_" + l]); (i < N_CASAS ? G : L)[i + "_" + l] = g; if (vira) G[i + "e" + l] = espelho(g); } });
+    try { const [a, b] = await Promise.all([abre("modelos/casas.glb"), abre("modelos/lanchonete.glb")]), G = {}, L = {}; PECAS.forEach(([n, , , , , , vira], i) => { for (const l of [0, 1]) { const g = this.leve ? padrao((i < N_CASAS ? a : b).g[n + "_" + l]) : (l ? semQuina : quinas)(padrao((i < N_CASAS ? a : b).g[n + "_" + l])); (i < N_CASAS ? G : L)[i + "_" + l] = g; if (vira) G[i + "e" + l] = espelho(g); } });
       const casas = await this.entra(G, matCasa(a.mat, U), this.capC, this.r1); this.lanche = await this.entra(L, matCasa(b.mat, U), 12, this.r1 * 1.4); this.casas = casas; casas.simples = this.leve; /* na leve a sombra sai do modelo de longe */ this.sujo = true; } catch (e) { console.warn("casas dos bairros", e.message); }
     const tudo = ({ g }) => { const G = {}; for (const n in g) G[n] = padrao(g[n]); return G; };
     try { const r = await abre("modelos/rua.glb"), o = await this.entra({ ...tudo(r), ...tudo({ g: pecasNovas() }) }, matCasa(r.mat, U, false), this.leve ? 90 : 220, 1e9, this.cenario.g); o.layers.disable(2); this.cenario.rua = o; this.cenario.sujo = true; } catch (e) { console.warn("objetos de rua", e.message); }
