@@ -44,7 +44,7 @@
         "login": "sudo-apt-wabbe"
       },
       "pushed_at": "2026-12-31T17:03:28Z",
-      "size": 31,
+      "size": 32,
       "stargazers_count": 0,
       "topics": []
     },
@@ -111,7 +111,7 @@
       "owner": {
         "login": "sudo-apt-wabbe"
       },
-      "pushed_at": "2026-12-31T06:23:45Z",
+      "pushed_at": "2026-12-31T17:14:03Z",
       "size": 15588,
       "stargazers_count": 0,
       "topics": [
@@ -166,8 +166,8 @@
       "owner": {
         "login": "wabbe-flatpak"
       },
-      "pushed_at": "2026-12-29T07:17:29Z",
-      "size": 5046,
+      "pushed_at": "2026-12-31T17:17:08Z",
+      "size": 4960,
       "stargazers_count": 0,
       "topics": [
         "competitive",
@@ -228,5 +228,5 @@
       "topics": []
     }
   ],
-  "updated": "2026-12-31T17:14:02Z"
+  "updated": "2026-12-31T23:37:42Z"
 }
