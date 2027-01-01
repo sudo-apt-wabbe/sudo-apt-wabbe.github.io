@@ -88,7 +88,7 @@ export function criarManobras(j) {
   // quem estava na frente ficou pra trás (tráfego perto ou rival)
   function passou(c) { if (agora - (c.passT ?? -99) < 12) return; c.passT = agora; if (A.ar && A.t > .12) fez("puloPassa"); if (c === V.c && agora - V.t < 5 && V.n) { V.n = 0; fez("vacBote"); } if (S.on) { S.pas = (S.pas || 0) + 1; if (S.pas % 3 === 0) fez("triPassa"); } }
   const limpa = () => { S.on = false; S.rasp = S.obj = S.pulo = S.pas = 0; tb.multiplicador = 1; };
-  function guarda() { const v = Math.round(S.soma * S.mult), f = faixa(v), i = f ? FAIXAS.indexOf(f) : -1, rec = f && v > g.rec; limpa(); if (rec) { g.rec = v; mudou = true; } salva(); fim(v, f ? f[1] : "", rec ? "Seu recorde" : "", f ? "guardou" : "quieto", f ? 2300 + i * 120 : 500); if (!f) return j.credita(v); for (let q = 0; q <= Math.min(3, i >> 1); q++) som.bip([523, 659, 784, 1047][q], .34, "triangle", .07, q * .09); if (!j.calmo.matches && i > 2) j.tremer(.08 + i * .02); j.credita(v); }
+  function guarda() { const v = Math.round(S.soma * S.mult), f = faixa(v), i = f ? FAIXAS.indexOf(f) : -1, rec = f && v > g.rec; limpa(); if (rec) { g.rec = v; mudou = true; } salva(); fim(v, f ? f[1] : "", rec ? "Seu recorde" : "", f ? "guardou" : "quieto", f ? 2300 + i * 120 : 500); if (!f) return j.credita(v); for (let q = 0; q <= Math.min(3, i >> 1); q++) som.bip([523, 659, 784, 1047][q], .34, "triangle", .07, q * .09); j.credita(v); }
   function perde(por = "Bateu") { if (!S.on) return; const v = Math.round(S.soma * S.mult); limpa(); salva(); v < 60 ? fim(v, "", "", "quieto", 300) : fim(v, por, "Sequência perdida", "perdeu", 1700); }
 
   // ---------- tela: só mexe no que mudou ----------
