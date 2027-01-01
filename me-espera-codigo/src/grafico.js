@@ -5,10 +5,10 @@ import { uNev } from "./bruma.js";
 
 const $ = (s) => document.querySelector(s), NIVEIS = ["leve", "media", "alta"], NOMES = ["Leve", "Médio", "Alto", "Automático", "Do meu jeito"], NEV = uNev.value;
 // valor de fábrica de cada item do perfil. Em cfg só entra o que a pessoa mudou; sombra depende do nível
-const FABRICA = { nitidez: "auto", sombra: null, visao: "1", grama: "1", transito: "1", brilho: "1", cantos: true, reflexo: true, raios: true, neblina: "1", desfoque: true, sep: true }, SO_AQUI = ["nitidez", "sombra", "visao", "grama", "transito", "quadros", "fps", "brilho", "neblina", "sep", "volM", "volE"], PESAM = [...Object.keys(FABRICA), "cor"];
+const FABRICA = { nitidez: "auto", sombra: null, visao: "1", grama: "1", transito: "1", brilho: "1", cantos: true, reflexo: true, raios: true, neblina: "1", ...(matchMedia("(prefers-reduced-motion:reduce)").matches ? { desfoque: "normal", lente: "0" } : { desfoque: "forte", lente: "1" }), sep: true }, SO_AQUI = ["nitidez", "sombra", "visao", "grama", "transito", "quadros", "fps", "brilho", "neblina", "desfoque", "lente", "sep", "volM", "volE"], PESAM = [...Object.keys(FABRICA), "cor"];
 const sempre = (toque) => toque ? "leve" : "alta";
 // antes de o jogo escolher o nível: quem nunca mexeu fica no automático; quem já tinha escolhido continua com a escolha
-export function prepara(cfg, salvo, toque) { cfg.auto ??= !salvo; cfg.camera ??= "suave"; cfg.assistDrift ??= "media"; if (cfg.auto) cfg.qual = NIVEIS.includes(cfg.autoQ) ? cfg.autoQ : sempre(toque); if (!NIVEIS.includes(cfg.qual)) cfg.qual = sempre(toque); }
+export function prepara(cfg, salvo, toque) { cfg.auto ??= !salvo; if (cfg.desfoque === false) cfg.desfoque = "desligado"; else if (cfg.desfoque === true) delete cfg.desfoque; /* era liga/desliga */ cfg.camera ??= "suave"; cfg.assistDrift ??= "media"; if (cfg.auto) cfg.qual = NIVEIS.includes(cfg.autoQ) ? cfg.autoQ : sempre(toque); if (!NIVEIS.includes(cfg.qual)) cfg.qual = sempre(toque); }
 // o seletor de perfil em pausa.js fala com o jogo por aqui
 export const perfil = { nomes: NOMES, le: () => 0, texto: () => "", frase: () => "", aplica() { } };
 
@@ -47,8 +47,8 @@ export function criarGrafico(j) {
   };
   // sem sombra o mapa fica em branco e ninguém mais desenha nele: nenhum material precisa ser refeito, então a troca é instantânea
   const cor = new THREE.Color(); function limpaSombra() { const s = sol.shadow, m = s.map, d = m && m.depthTexture; if (!d || !R.properties.get(d).__webglTexture) return; const al = R.getRenderTarget(), a = R.getClearAlpha(); R.getClearColor(cor); R.setRenderTarget(m); R.setClearColor(0xffffff, 1); R.clear(true, true, false); R.setRenderTarget(al); R.setClearColor(cor, a); s.autoUpdate = false; }
-  // desfoque e dispersão só existem andando: na prévia a imagem finge 130 km/h, o carro não sai do lugar
-  const correndo = Object.create(J, { v: { value: 36 } }); G.J = () => previa === "desfoque" || previa === "sep" ? correndo : J;
+  // desfoque e dispersão só existem andando: na prévia a imagem finge 180 km/h, o carro não sai do lugar
+  const correndo = Object.create(J, { v: { value: 50 } }); G.J = () => ["desfoque", "lente", "sep"].includes(previa) ? correndo : J; G.le = le;
   // limite de quadros, contador e medida de peso. Devolve true quando este quadro deve ser pulado
   let ult = 0, n = 0, t0 = 0, med = 0, som = 0, nm = -1, base = 0;
   G.pula = (t) => {
@@ -100,6 +100,6 @@ export function criarGrafico(j) {
   for (const e of meus) e.onchange = () => { const c = e.dataset.cfg, v = e.type === "checkbox" ? e.checked : e.value; if (v === fab(c)) delete cfg[c]; else cfg[c] = v; grava(); faz(c); };
   document.addEventListener("change", (e) => { const c = e.target.dataset.cfg; if (!c || c === "qual") return; if (PESAM.includes(c)) { ultimo = velho; velho = tira(); base = med; som = 0; nm = 0; for (const [, b] of pes) b.hidden = true; } mostra(); if (PESAM.includes(c) || c === "hora" || c === "chuva") vista(e.target.closest(".op"), c, previaLonga(c)); });
   const previaLonga = (c) => c === "hora" || c === "chuva" ? 2400 : 1700; for (const x of ["pointerdown", "focusin"]) document.addEventListener(x, (e) => { if (linha && !linha.contains(e.target)) foraVista(); });
-  for (const e of meus) if (e.dataset.cfg === "brilho" && !bloom || e.dataset.cfg === "sep" && !borrao || e.dataset.cfg === "volM" && !j.som.volumeMotor || e.dataset.cfg === "volE" && !j.som.volumeEfeitos) e.parentNode.hidden = true;
+  for (const e of meus) if (e.dataset.cfg === "brilho" && !bloom || ["desfoque", "lente", "sep"].includes(e.dataset.cfg) && !borrao || e.dataset.cfg === "volM" && !j.som.volumeMotor || e.dataset.cfg === "volE" && !j.som.volumeEfeitos) e.parentNode.hidden = true;
   return G;
 }
