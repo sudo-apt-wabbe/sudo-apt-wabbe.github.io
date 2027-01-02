@@ -1,8 +1,8 @@
 // Giro da batida: o empurrão vezes a distância até o centro do carro vira rotação, e o pneu escorregando gasta. Só conta, em passos curtos e sem sorteio.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), dAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), MAX = 9;
 
-// quanto o carro resiste a rodar (m²): o pesado resiste mais; a moto só balança
-const inercia = (V) => V.L < 2 ? 6 : 1.9 * Math.sqrt(V.m / 1.1);
+// quanto o carro resiste a rodar (m²): o pesado resiste mais
+const inercia = (V) => 1.9 * Math.sqrt(V.m / 1.1);
 // giro (rad/s) de um empurrão i (m/s) no ponto p, medido do centro do carro
 export const torque = (V, px, pz, ix, iz) => (px * iz - pz * ix) / inercia(V);
 // ponto da frente em que dois carros se tocam: meio do pedaço que coincide. l: quanto o outro está pro lado; a e b: meia largura de cada um

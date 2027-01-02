@@ -75,7 +75,7 @@ export class Imagem extends ShaderPass {
     if (!u.uLiga.value) return;
     // antes = giro desfeito; uD: onde um ponto parado do mundo estava, visto da câmera de agora
     tmp.setFromAxisAngle(o.copy(this.giro).normalize(), a).invert(); const antes = tmp.multiply(cam.quaternion).invert(), m4 = M4.makeRotationFromQuaternion(cam.quaternion); u.uR.value.setFromMatrix4(m4); u.uM.value.setFromMatrix4(N4.makeRotationFromQuaternion(antes).multiply(m4)); u.uC.value.copy(cam.position);
-    const vx = Math.sin(J.ang) * J.v + this.vel.x, vz = -Math.cos(J.ang) * J.v + this.vel.z; u.uD.value.set(vx, this.vel.y, vz).multiplyScalar(TF).applyQuaternion(antes); const mt = J.vei === "moto"; u.uJ.value.set(Math.sin(J.h), -Math.cos(J.h), mt ? 1.3 : 2.5, mt ? .62 : 1.14);
+    const vx = Math.sin(J.ang) * J.v + this.vel.x, vz = -Math.cos(J.ang) * J.v + this.vel.z; u.uD.value.set(vx, this.vel.y, vz).multiplyScalar(TF).applyQuaternion(antes); u.uJ.value.set(Math.sin(J.h), -Math.cos(J.h), 2.5, 1.14);
     // veículos por perto: cada um é uma caixa com a própria velocidade, por isso quem corre junto fica nítido e quem vem de frente borra mais
     const l = this.perto; let n = 0; const poe = (x, z, h, v, t) => { const d = x * x + z * z; if (d > 14400) return; const q = l[n++] ||= {}; q.x = x; q.z = z; q.h = h; q.v = v || 0; q.t = t; q.d = d + (x * Math.sin(J.h) - z * Math.cos(J.h) < -9 ? 1e6 : 0); };
     for (const c of j.listas) for (const r of c) poe((r.x - J.x) * j.k, (r.z - J.z) * j.k, r.h, r.v, j.tipos[r.tipo]); if (j.outro) poe(j.outro.x, j.outro.z, j.outro.h, j.outro.v); for (let i = n; i < l.length; i++) l[i].d = 1e9; l.sort((a, b) => a.d - b.d);

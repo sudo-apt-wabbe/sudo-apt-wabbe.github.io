@@ -13,7 +13,7 @@ const VOL = Array.from({ length: 11 }, (_, i) => [String(i), i * 10 + "%"]), GRU
 const DERRAPA = "Pra derrapar, segura o freio de mão na curva e solta quando a faísca mudar de cor.", COMANDOS = [
   ["Teclado", [["WASD ou setas", "Dirigir"], ["F ou Shift", "Turbo"], ["Espaço", "Freio de mão"], ["G", "Poder da corrida"], ["R", "Voltar pra pista"], ["C", "Trocar câmera"], ["Q e E", "Olhar pros lados"], ["M", "Mapa"], ["H", "Buzina"], ["L", "Farol"], ["P", "Piloto automático"], ["T", "Mensagens"], ["B", "Rádio"], ["N", "Próxima música"], ["Esc", "Pausa"]], DERRAPA],
   ["Controle", [["Analógico", "Virar"], ["Direito", "Olhar pros lados"], ["RT", "Acelerar"], ["LT", "Frear"], ["RB", "Turbo"], ["A", "Freio de mão"], ["LB", "Poder da corrida"], ["Y", "Trocar câmera"], ["X", "Farol"], ["B", "Buzina"], ["Select", "Mapa"], ["Start", "Pausa"], ["Cima", "Voltar pra pista"], ["Baixo", "Piloto automático"], ["Esquerda", "Mensagens"], ["Direita", "Próxima música"]], DERRAPA],
-  ["Toque", [["Barra", "Arrasta pra virar"], ["Acelera", "Segura pra andar"], ["Freio", "Freia e dá ré"], ["Turbo", "Segura pra gastar"], ["Usar", "Poder da corrida"], ["Mapinha", "Abre o mapa"], ["Coração", "Mensagens"]], "Pra derrapar, na curva arrasta o dedo do Acelera até o Freio e solta quando a faísca mudar de cor."],
+  ["Toque", [["Barra", "Arrasta pra virar"], ["Acelera", "Segura pra andar"], ["Freio", "Freia e dá ré"], ["Turbo", "Segura pra gastar"], ["Usar", "Poder da corrida"], ["Mapinha", "Abre o mapa"], ["Balão", "Mensagens"]], "Pra derrapar, na curva arrasta o dedo do Acelera até o Freio e solta quando a faísca mudar de cor."],
 ];
 
 // ---------- controles ----------
@@ -74,17 +74,17 @@ export function aba(d) { const t = [...document.querySelectorAll("#pausa:not([hi
 
 // j: J, corrida, camera (nome da câmera de agora). Tudo aqui só roda na hora em que a pausa abre ou fecha
 export function criarPausa(j) {
-  const { J, corrida } = j, radio = $("#rPainel"), dica = $("#pDica"), sg = () => J.lado === "sg", DICA = { bPista: "Voltar pra pista, no sentido certo", auto: "Piloto automático segue o GPS", bMapa: "Mapa com a rota e o outro lado", bGaragem: "Trocar de carro, pintura e nome" }, diz = (e) => { const b = e.target.closest("#acoes button"); dica.textContent = b ? DICA[b.id] || "Câmera: " + j.camera() : ""; };
+  const { J, corrida } = j, radio = $("#rPainel"), dica = $("#pDica"), sg = () => J.lado === "sg", DICA = { bPista: "Voltar pra pista, no sentido certo", auto: "Piloto automático segue o GPS", bMapa: "Mapa com a rota", bGaragem: "Trocar de carro, pintura e nome" }, diz = (e) => { const b = e.target.closest("#acoes button"); dica.textContent = b ? DICA[b.id] || "Câmera: " + j.camera() : ""; };
   for (const n of ["pointerover", "focusin", "click"]) nav.addEventListener(n, diz);
   { const m = $("#pManobras:not(.pp)"), p = $("#pManobras.pp"); if (m) { p.append(...m.childNodes); m.remove(); } }
   function abriu() {
-    const p = corrida.prog.le(J.lado), a = corrida.prog.andou(p), c = $("#pViagem .via"); $("#pSub").textContent = corrida.on ? `Corrida ${corrida.corr + 1}, ${corrida.def.nome}. ${corrida.riv.length ? `Você está em ${corrida.pos}º` : "Contra o relógio"}` : `${a} de ${corrida.META} km até o seu amor`;
+    const p = corrida.prog.le(J.lado), a = corrida.prog.andou(p), c = $("#pViagem .via"); $("#pSub").textContent = corrida.on ? `Corrida ${corrida.corr + 1}, ${corrida.def.nome}. ${corrida.riv.length ? `Você está em ${corrida.pos}º` : "Contra o relógio"}` : `${a} de ${corrida.META} km até ${j.chegada()}`;
     c.style.setProperty("--f", a / corrida.META); c.firstChild.textContent = sg() ? "São Gonçalo" : "Feira de Santana"; c.lastChild.lastChild.textContent = sg() ? "Feira de Santana" : "São Gonçalo";
     $("#nManobras").hidden = !$("#pManobras").childElementCount; $("#pRadio").append(radio); radio.hidden = false; atualiza(); dica.textContent = ""; if (!pausa.contains(document.activeElement)) { abre(""); $("#continuar").focus({ preventScroll: true }); }
   }
   // o mesmo painel de rádio serve pra tecla B, dirigindo, e pra pausa
   function fechou() { radio.hidden = true; document.body.append(radio); }
   new MutationObserver(() => pausa.hidden ? fechou() : abriu()).observe(pausa, { attributeFilter: ["hidden"] });
-  // saiu do mapa, do postal ou do bilhete: o marcador volta pra onde estava
-  const fora = new MutationObserver(([{ target: t }]) => { if (pausa.hidden) return; if (!t.hidden) { if (t.id === "postal") $("#guardaFoto").focus(); } else if (ultimo && ultimo.offsetParent) ultimo.focus(); }); for (const s of ["#postal", "#bilhete", "#mapa"]) fora.observe($(s), { attributeFilter: ["hidden"] });
+  // saiu do mapa ou da foto: o marcador volta pra onde estava
+  const fora = new MutationObserver(([{ target: t }]) => { if (pausa.hidden) return; if (!t.hidden) { if (t.id === "postal") $("#guardaFoto").focus(); } else if (ultimo && ultimo.offsetParent) ultimo.focus(); }); for (const s of ["#postal", "#mapa"]) fora.observe($(s), { attributeFilter: ["hidden"] });
 }

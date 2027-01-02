@@ -11,7 +11,6 @@ export const MOTORES = {
   cometa: { giro: [950, 8300], fogo: reto(8), lado: [0, 1], b2: .6, des: .34, dur: [.0035, .028], corpo: [230, 1, 4], cano: [1250, 1.2, 11], eco: [2.7, .4], abre: [800, 2600, 2500], forca: 2.4, adm: [1500, .8], turbo: .9, estalo: 4, corte: .05, vol: 0.125 },
   tufao: { giro: [1150, 8500], fogo: reto(8), lado: [0, 1], b2: .9, des: .06, dur: [.0018, .016], corpo: [330, 1.2, 3], cano: [1600, 2.2, 12], eco: [1.6, .55], abre: [900, 3200, 3400], forca: 3.2, adm: [2300, .6], turbo: .3, estalo: 5, corte: .05, vol: 0.14 },
   rubi: { giro: [650, 6600], fogo: reto(8), lado: [0, 1, 1, 0, 1, 0, 0, 1], b2: .4, des: .2, dur: [.005, .045], corpo: [82, 1.4, 6], cano: [330, 1.1, 9], eco: [7.5, .4], abre: [520, 1400, 1800], forca: 2, adm: [600, .6], turbo: 0, estalo: 5, corte: .13, vol: 0.106 },
-  moto: { giro: [1250, 10000], fogo: [0, .375], des: .1, dur: [.004, .05], corpo: [210, 1.2, 3], cano: [1000, 1.6, 10], eco: [2.4, .4], abre: [600, 2600, 2300], forca: 1.8, adm: [1600, .8], turbo: 0, estalo: 2, corte: .07, vol: 0.198 },
   // só pros outros: ônibus e caminhão
   diesel: { giro: [600, 2500], fogo: reto(6), des: .3, dur: [.003, .05] },
 };
@@ -30,7 +29,7 @@ export function laco(a, nome, n) {
   if (ar) for (let i = 0; i < T; i++) d[i] *= Math.random() * 2 - 1; let me = 0, q = 0; for (const v of d) me += v / T; for (let i = 0; i < T; i++) { d[i] -= me; q += d[i] * d[i] / T; } q = .2 / Math.sqrt(q); for (let i = 0; i < T; i++) d[i] *= q; guardados.set(ch, b); return b;
 }
 // giro de quem não é o jogador, só pela velocidade (mesmas marchas da física)
-export function giroDe(v, moto) { const G = moto ? [0, 12, 21, 30, 39, 48, 60] : [0, 9, 17, 26, 36, 47, 60]; let m = 1; while (m < 6 && v > G[m] * .92) m++; return Math.min(1, .16 + v / G[m] * .8); }
+export function giroDe(v) { const G = [0, 9, 17, 26, 36, 47, 60]; let m = 1; while (m < 6 && v > G[m] * .92) m++; return Math.min(1, .16 + v / G[m] * .8); }
 let curva; // distorção macia, um pouco torta (harmônicos pares)
 const CURVA = () => curva ||= Float32Array.from({ length: 1025 }, (_, i) => { const x = (i / 512 - 1) * 4; return Math.tanh(x + .18 * x * x / (1 + x * x)); });
 

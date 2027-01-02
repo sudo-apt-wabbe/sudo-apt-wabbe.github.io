@@ -119,13 +119,13 @@ export function criarManobras(j) {
     else if (A.sobe) emCima();
     else { // no chão: assenta e procura onde subir
       if (A.y || A.pit || A.rol) { A.y = Math.max(0, A.y - 5 * dt); const e = Math.exp(-dt * 12); A.pit *= e; A.rol *= e; if (Math.abs(A.pit) + Math.abs(A.rol) < .002) A.pit = A.rol = 0; }
-      if (J.v > 3) for (const r of perto) { const q = local(r, J.x, J.z), f = q.w + 1.35, lado = J.vei === "moto" ? W / 2 : 2.05; if (f > -J.v * dt * 1.3 && f < 2.6 && Math.abs(q.u) < lado && Math.cos(J.h - r.h) > .75) { A.sobe = { r, lado: J.vei !== "moto" && Math.abs(q.u) > .62 ? Math.sign(q.u) : 0 }; J.dr = null; emCima(); break; } }
+      if (J.v > 3) for (const r of perto) { const q = local(r, J.x, J.z), f = q.w + 1.35, lado = 2.05; if (f > -J.v * dt * 1.3 && f < 2.6 && Math.abs(q.u) < lado && Math.cos(J.h - r.h) > .75) { A.sobe = { r, lado: Math.abs(q.u) > .62 ? Math.sign(q.u) : 0 }; J.dr = null; emCima(); break; } }
       // quebra-molas: a física já sabe quando passou por um (J.lomb troca de lado); aqui ele só joga o carro pra cima
       const l = J.lomb, m = A.lomb; if (!A.sobe && l && m && l.e === m.e && l.l !== m.l && v0 > 12.5) { decola(Math.min(2.7, v0 * .1), false); A.pit = .03; } A.lomb = l ? { e: l.e, l: l.l } : null; }
     J.y = A.y; meiaVolta(dt); if (A.mola || A.vm) { A.vm += (-A.mola * 160 - A.vm * 13) * dt; A.mola += A.vm * dt; if (Math.abs(A.mola) < .001 && Math.abs(A.vm) < .02) A.mola = A.vm = 0; } }
   function emCima() { const { r, lado } = A.sobe, q = local(r, J.x, J.z), sub = (w) => clamp(w / L, 0, 1) * H; if (q.w < -2 || q.w > L + 1 || Math.abs(q.u) > 2.6) { A.sobe = null; return; }
     if (lado) { const o = Math.atan2(sub(q.w + .6), 1.6); A.rol = lado * -o; A.y = 0; if (q.w > L - .5) { A.sobe = null; A.duas = { s: lado, o, t: 0 }; } return; }
-    const e = J.vei === "moto" ? .7 : 1.35, a = sub(q.w + e), b = sub(q.w - e); A.y = (a + b) / 2; A.pit = Math.atan2(a - b, e * 2); if (q.w > L - .15) { const v = J.v; decola(Math.min(7, Math.max(.5, v * .215)), true); A.v = v; } }
+    const e = 1.35, a = sub(q.w + e), b = sub(q.w - e); A.y = (a + b) / 2; A.pit = Math.atan2(a - b, e * 2); if (q.w > L - .15) { const v = J.v; decola(Math.min(7, Math.max(.5, v * .215)), true); A.v = v; } }
   function pousa() { const torto = Math.abs(dAng(A.rol, 0)), forte = -A.vy, n = Math.round(A.volta / 6.283), ruim = torto > .62 || Math.abs(A.pit) > .5; A.ar = false; A.y = 0; A.rol = dAng(A.rol, 0); A.vr = 0; A.pouso = agora; A.vm = -Math.min(2.6, forte * .32); zera("pulo");
     if (ruim) { J.v *= .5; J.dr = null; A.vm = -2.6; km = X.km = 0; perde("Pousou torto"); som.pouso?.(forte); som.batida(5, "pesado"); j.tremer(.5); return; } J.v *= 1 - Math.min(.05, forte * .005); som.pouso ? som.pouso(forte) : som.batida(1 + forte * .35, "leve"); if (!j.calmo.matches) j.tremer(Math.min(.3, forte * .035)); if (n >= 1 && A.rampa) fez("parafuso", n > 1 || torto < .15 ? 3 : torto < .35 ? 2 : 1); A.bom = A.t >= MAN.pulo.l[1] ? agora : -99; }
   // de ré embalado, volante todo e freio de mão: a frente troca de lugar com a traseira e o carro segue no mesmo rumo

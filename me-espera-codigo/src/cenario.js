@@ -52,10 +52,10 @@ export class Cenario {
     l.sort((a, b) => a[0] - b[0]); this.nb = Math.min(l.length, this.capB); this.fix.value.z = l.length > this.capB ? l[this.capB][0] : R; for (let i = 0; i < this.nb; i++) { const [, x, z, c, h] = l[i]; pe.setXYZW(i, -1, f, 0, 0); somb.setMatrixAt(i, M.compose(V.set(x, .01, z), Q.setFromAxisAngle(Y, -h), S.set(c + 1.4, 1, 1.5))); } this.todo = true; }
   zera() { this.somb.count = this.nb; this.luz.count = 0; this.ef.zeraLuzes(); }
   // sombra embaixo do veículo, farol e lanternas (aceso 2: só o brilho das lâmpadas, sem a mancha no chão)
-  veiculo(x, z, h, L, W, aceso, moto, pe) {
+  veiculo(x, z, h, L, W, aceso, pe) {
     const { M, Q, V, S, Y } = this, dx = Math.sin(h), dz = -Math.cos(h); Q.setFromAxisAngle(Y, -h); if (this.somb.count < this.nb + 160) { this.pe.setXYZW(this.somb.count, ...pe); this.somb.setMatrixAt(this.somb.count++, M.compose(V.set(x, .01, z), Q, S.set(W + .9, 1, L + .7))); }
     if (!aceso) return; if (aceso !== 2 && this.luz.count < 60) this.luz.setMatrixAt(this.luz.count++, M.compose(V.set(x + dx * (L / 2 + 8), .01, z + dz * (L / 2 + 8)), Q, S.set(8, 1, 17)));
-    for (const f of [1, -1]) for (const s of moto ? [0] : [-1, 1]) { const a = f * L / 2 * 1.01, b = s * W * .36; this.ef.luz(x + dx * a - dz * b, f > 0 ? .68 : .8, z + dz * a + dx * b, f > 0 ? FAROL : LANTERNA, f > 0 ? .7 : .45, f > 0 ? .9 : .75, dx * f, dz * f); }
+    for (const f of [1, -1]) for (const s of [-1, 1]) { const a = f * L / 2 * 1.01, b = s * W * .36; this.ef.luz(x + dx * a - dz * b, f > 0 ? .68 : .8, z + dz * a + dx * b, f > 0 ? FAROL : LANTERNA, f > 0 ? .7 : .45, f > 0 ? .9 : .75, dx * f, dz * f); }
   }
   fim(noite) { const n = noite > .3; this.luz.visible = n; if (noite > .1) { const { x, z } = this.g.position; this.postes.forEach((p, i) => this.ef.luz(p[1] + x, 7.1, p[2] + z, POSTE, 1.5, .5, 0, 0, i < 24)); } for (const a of [this.somb.instanceMatrix, this.pe]) { a.clearUpdateRanges(); if (!this.todo) a.addUpdateRange(this.nb * a.itemSize, (this.somb.count - this.nb) * a.itemSize); a.needsUpdate = true; } if (n) { this.luz.instanceMatrix.needsUpdate = true; } }
   atualizar(P, tiles, mudou) {

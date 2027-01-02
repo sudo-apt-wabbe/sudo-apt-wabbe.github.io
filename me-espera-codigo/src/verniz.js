@@ -1,4 +1,4 @@
-// Verniz: tinta metálica com flocos finos e, por cima, uma camada lisa que reflete céu e sol. Mora aqui pra servir a frota, o carro do jogador, o do parceiro, a moto e qualquer modelo com pintura "Paint 1" ou "Paint 2".
+// Verniz: tinta metálica com flocos finos e, por cima, uma camada lisa que reflete céu e sol. Mora aqui pra servir a frota, o carro do jogador, o do outro jogador e qualquer modelo com pintura "Paint 1" ou "Paint 2".
 import { U } from "./mundo.js";
 // h: relevo em metros (casca de laranja e gotas). O verniz recebe o relevo; a tinta de baixo, os flocos
 const TOPO = `varying vec3 vLa,vNo;uniform float uMolhado,uTempoV;

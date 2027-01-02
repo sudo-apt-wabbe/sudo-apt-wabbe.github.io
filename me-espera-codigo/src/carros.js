@@ -4,7 +4,7 @@
 // dir: o jeito de dirigir. ac arranque (m/s²), arr o quanto dele chega ao chão parado, vm máxima (m/s), fr freio, ad aderência (1 = a de sempre), fech aderência nas curvas lentas, m peso (t), tr tração, re resposta do volante, es estabilidade em alta, ro rolagem da carroceria
 // derrapagem: solta (segundos de pé embaixo até a traseira ir embora), dmax ângulo que segura no acelerador, dres pressa do ângulo, roda ângulo em que perde o carro; ent ângulo da traseira em que frear, virar e pisar vira derrapagem; drift é só a barra da garagem. Tamanho e colisão são iguais pra todos
 const BASE = { L: 2.7, st: .62, raio: .95, e: 1.35, larg: 1.9, ac: 7.4, arr: .85, vm: 58, fr: 10.5, ad: 1, fech: 1, m: 1.1, tr: "integral", re: 1, es: 1, ro: 1, solta: 9, dmax: 44, dres: 2.4, roda: 80, drift: .6, ent: 9.3 };
-export const MOTO = { ...BASE, L: 1.38, st: .55, raio: .45, e: .6, larg: .8, ac: 8.9, vm: 56, m: .25, tr: "corrente", re: 1.05, es: 2, ent: 99, dmax: 26, dres: 2.6, roda: 400, drift: .35, frase: "Leve e fina: passa onde carro não passa, mas sente qualquer batida." };
+
 export const CARROS = {
   carro: { tipo: "Conceito", sempre: true, dir: { ...BASE, frase: "Equilibrado em tudo. O melhor pra aprender a estrada." }, cred: ["Car Concept", "Eric Chadwick, Darmstadt Graphics Group", "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept", "CC BY 4.0"] },
   trovao: { tipo: "Cupê de rua", cor: 0x1756ad, tam: [4.65, 1.98, 1.3], dir: { ...BASE, ac: 8.2, arr: 1.25, vm: 56, fr: 10.8, ad: 1.1, m: 1.5, es: 1.15, ent: 8.5, ro: .9, dmax: 38, dres: 2.1, roda: 86, drift: .55, frase: "Tração nas quatro: larga na frente e gruda na curva." }, olho: [-.36, 1.08, .02], cred: ["Nissan Skyline R34 GT-R", "tikiteyboo", "https://blendswap.com/blend/21982", "CC BY 3.0"] },
@@ -24,12 +24,11 @@ export const CANOS = { carro: CONCEITO, cupe: CONCEITO,
   raio: { d: [0, 0, 1], l: [...par(.745, .311, 2.131, .088), ...par(.631, .311, 2.131, .088)] },
   cometa: { d: [0, 0, 1], l: par(.085, .55, 2.275, .125) },
   tufao: { d: [0, .43, .9], l: [...par(.047, .732, 2.05, .07), [0, .698, 2.155, .07]] },
-  rubi: { d: [0, 0, 1], l: par(.601, .33, 2.196, .096) },
-  moto: { d: [.04, .23, .97], l: [[.173, .479, .828, .07]] } };
+  rubi: { d: [0, 0, 1], l: par(.601, .33, 2.196, .096) } };
 
 // nome de carro sorteado, só pros rivais: mesma semente, mesmo nome
 const G = { m: ["Trovão", "Jacaré", "Pão de Queijo", "Boleto", "Caramelo", "Pagode", "Cuscuz", "Foguete", "Tamanduá", "Gambá", "Pastel", "Busão"], f: ["Baronesa", "Capivara", "Marmita", "Sogra", "Coxinha", "Jamanta", "Gambiarra", "Pamonha", "Lombriga", "Rapadura", "Buzina", "Carreta"] };
-const Q = { m: ["Turbinado", "Nervoso", "Atrasado", "Rebaixado", "Envenenado", "Sem Freio", "do Asfalto", "da Madrugada", "Fujão", "Apaixonado"], f: ["Turbinada", "Nervosa", "Atrasada", "Rebaixada", "Envenenada", "Sem Freio", "do Asfalto", "da Madrugada", "Fujona", "Apaixonada"] };
+const Q = { m: ["Turbinado", "Nervoso", "Atrasado", "Rebaixado", "Envenenado", "Sem Freio", "do Asfalto", "da Madrugada", "Fujão", "Invocado"], f: ["Turbinada", "Nervosa", "Atrasada", "Rebaixada", "Envenenada", "Sem Freio", "do Asfalto", "da Madrugada", "Fujona", "Invocada"] };
 const F = ["GT", "2000", "Turbo", "SL", "1.0", "V8", "Plus", "16V", "3000", "Flex"];
 export function nome(s) { const r = () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, p = (l) => l[r() * l.length | 0], g = r() < .5 ? "m" : "f", k = r(); return p(G[g]) + (k < .85 ? " " + p(Q[g]) : "") + (k > .5 ? " " + p(F) : ""); }
 export const semente = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return h >>> 0; };

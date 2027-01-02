@@ -322,7 +322,7 @@ export class Mundo {
 }
 export function ponto(e, s) { const n = e.pts.length; s = Math.max(0, Math.min(e.len, s)); let i = 1; while (i < n - 1 && e.ac[i] < s) i++; const a = e.pts[i - 1], b = e.pts[i], l = e.ac[i] - e.ac[i - 1] || 1e-6, t = (s - e.ac[i - 1]) / l, dx = b[0] - a[0], dz = b[1] - a[1], m = Math.hypot(dx, dz) || 1; return { x: a[0] + dx * t, z: a[1] + dz * t, dx: dx / m, dz: dz / m }; }
 
-// semáforos seguem o relógio, então vocês dois veem a mesma cor
+// semáforos seguem o relógio, então quem joga junto vê a mesma cor
 export function corSinal(no, e, agora = Date.now() / 1000) { if (!no.sinal) return 0; const p = e.A === no ? ponto(e, Math.min(8, e.len)) : ponto(e, Math.max(0, e.len - 8)), ang = Math.atan2(p.z - no.z, p.x - no.x), g = Math.abs(Math.cos(ang - no.sinal.base)) > .707 ? 0 : 16, t = (agora + no.sinal.off + g) % 32; return t < 13 ? 1 : t < 16 ? 2 : 3; } // 1 verde 2 amarelo 3 vermelho
 
 // A* com prioridade: usado pelo GPS reserva

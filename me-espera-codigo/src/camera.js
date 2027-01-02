@@ -18,7 +18,7 @@ export const assenta = (S, a) => { S.a = S.alvo = a; S.v = 0; };
 // a distância sai da abertura da lente: quando ela abre na velocidade a câmera chega mais perto, e o carro segue ocupando o mesmo tanto da tela enquanto a pista estica
 // comp, larg, alt: tamanho do veículo; f: abertura em graus; l: recuo da aceleração; vira: ângulo do carro na tela (de lado ele é mais comprido, e a câmera recua). Devolve L (até o centro do carro), H altura e pit inclinação
 const quanto = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
-export function proxima([comp, larg, alt], moto, f, aspecto, l, vira) { const d = larg / (2 * Math.tan(f * Math.PI / 360) * Math.min(aspecto, 1.95) * (moto ? .3 - .13 * quanto(aspecto, .46, 1.78) : .68 - .26 * quanto(aspecto, .46, 1.78))); return { L: comp / 2 + Math.max(1.6, d) + l * .7 + Math.sin(vira) ** 2 * (moto ? .5 : 4.2 - 2.7 * quanto(aspecto, .46, 1.78)), H: alt + (moto ? .2 : .4) + (aspecto < 1 ? .35 : 0), pit: moto ? .19 : .17 }; }
+export function proxima([comp, larg, alt], f, aspecto, l, vira) { const d = larg / (2 * Math.tan(f * Math.PI / 360) * Math.min(aspecto, 1.95) * (.68 - .26 * quanto(aspecto, .46, 1.78))); return { L: comp / 2 + Math.max(1.6, d) + l * .7 + Math.sin(vira) ** 2 * (4.2 - 2.7 * quanto(aspecto, .46, 1.78)), H: alt + .4 + (aspecto < 1 ? .35 : 0), pit: .17 }; }
 
 // ---------- tranco ----------
 // a câmera só treme em pancada: vai pro lado do golpe e volta, uma mola que morre em uns 0,35 s. q de 0 a 1; x, z rumo; y pra baixo

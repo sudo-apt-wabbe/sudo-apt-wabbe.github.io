@@ -1,5 +1,5 @@
 // Jeito de cada carro (a tabela é o campo dir de carros.js), pneus e derrapagem. Aqui é só conta: mexe no J que recebe, não sorteia nada e anda em passos curtos, então dá igual em qualquer FPS.
-import { CARROS, MOTO } from "./carros.js";
+import { CARROS } from "./carros.js";
 import { gira } from "./giro.js";
 const G = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, dAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
@@ -50,9 +50,9 @@ function pede(J, h) { const G0 = J.pg || 0; if (J.v < 15 || Math.abs(J.st) < .9 
 function derrapa(J, V, h, n, amb) {
   const d = J.dr, v = J.v, as = amb.as || 0, u0 = J.st * d.l; d.q = u0 < -.2 ? 0 : Math.max(u0, d.q - h * 2); d.p = J.gas > .3 ? .3 : d.p - h; d.mt = J.mao ? d.mt + h : 0; d.k = u0 < -.2 ? d.k + h : 0;
   // assistência: enquanto a pista curva pra esse lado, o acelerador segura a derrapagem mesmo com o volante solto, e dedo que solta e volta não derruba; soltar o acelerador, contraesterçar ou chegar na reta encerra
-  const curva = as && amb.pista ? 2 * Math.sin(dAng(amb.pista.h, J.ang)) / amb.pista.t : 0, u = !as ? u0 : u0 < -.2 ? u0 * (d.k < .15 ? 1 - .4 * as : 1) : J.gas > .3 ? Math.max(u0, d.q * .8 * as, curva * d.l > .2 ? .5 * as : 0) : u0, gas = J.gas > .3 || as > 0 && d.p > 0 && u > .1 && !(J.freio > .1), esc = 1 + .22 * amb.molhado + .35 * amb.terra, teto = V.roda * G, moto = V.roda > 180; let alvo, r;
+  const curva = as && amb.pista ? 2 * Math.sin(dAng(amb.pista.h, J.ang)) / amb.pista.t : 0, u = !as ? u0 : u0 < -.2 ? u0 * (d.k < .15 ? 1 - .4 * as : 1) : J.gas > .3 ? Math.max(u0, d.q * .8 * as, curva * d.l > .2 ? .5 * as : 0) : u0, gas = J.gas > .3 || as > 0 && d.p > 0 && u > .1 && !(J.freio > .1), esc = 1 + .22 * amb.molhado + .35 * amb.terra, teto = V.roda * G; let alvo, r;
   // o acelerador manda no ângulo e o volante na linha: virando pra dentro abre até onde o carro segura, contraesterço traz de volta e, insistindo, troca de lado; sem pé endireita; freio de mão passa do ponto
-  if (J.mao) { const m = moto ? V.dmax : 38; alvo = (u > 0 ? lerp(m, moto ? 34 : V.roda + 25, u) : lerp(m, 0, -u)) * G; if (as && !moto && d.mt < 1 + .5 * as && !(u0 > .9 && v < 28)) alvo = Math.min(alvo, teto - 10 * G); r = amb.ajuda ? .9 : 1.35; }
+  if (J.mao) { const m = 38; alvo = (u > 0 ? lerp(m, V.roda + 25, u) : lerp(m, 0, -u)) * G; if (as && d.mt < 1 + .5 * as && !(u0 > .9 && v < 28)) alvo = Math.min(alvo, teto - 10 * G); r = amb.ajuda ? .9 : 1.35; }
   else if (gas) { alvo = (u > 0 ? lerp(2, V.dmax * (.45 + .55 * Math.max(J.gas, as ? .8 : 0)), Math.min(1, u * 1.2) ** .7) : lerp(2, -14, -u)) * G; if (as && u > .1) alvo = lerp(alvo, V.dmax * .82 * G, .6 * as); r = alvo > d.b ? V.dres : (V.tr === "traseira" ? 1.9 : 2.3) - 1.5 * Math.min(0, u) + (as && d.k > .15 ? as : 0); }
   else { alvo = 0; r = J.freio > .1 ? 3.4 : 2.4; }
   if (alvo > 0) alvo *= esc; if (!J.mao) alvo = Math.min(alvo, teto * .9);
@@ -74,4 +74,4 @@ function roda(J, h, n) { const r = J.roda; r.g += (1.4 + r.f * 1.5 - r.g) * (1 -
 const todos = Object.values(CARROS).map((c) => c.dir), jeitos = new Map(), media = (f) => todos.reduce((a, V) => a + f(V), 0) / todos.length, puxa = (V, f) => 1 + .25 * (f(V) / media(f) - 1);
 export const jeito = (n) => { const V = CARROS[n] ? CARROS[n].dir : null; if (!V) return { vel: 1, ac: 1, curva: 1 }; if (!jeitos.has(n)) jeitos.set(n, { vel: puxa(V, (q) => q.vm), ac: puxa(V, (q) => q.ac * (.5 + q.arr / 1.7)), curva: puxa(V, (q) => q.ad * q.fech) }); return jeitos.get(n); };
 // as quatro barras da garagem, de 0 a 1
-export function barras(n) { const V = n === "moto" ? MOTO : CARROS[n].dir, b = (v, a, z) => clamp(.15 + .85 * (v - a) / (z - a), .08, 1); return [["Velocidade", b(V.vm, 53, 74)], ["Arrancada", b(V.ac * (.5 + V.arr / 1.7), 6.3, 10.6)], ["Curva", b(V.ad * V.fech, .86, 1.2)], ["Drift", V.drift]]; }
+export function barras(n) { const V = CARROS[n].dir, b = (v, a, z) => clamp(.15 + .85 * (v - a) / (z - a), .08, 1); return [["Velocidade", b(V.vm, 53, 74)], ["Arrancada", b(V.ac * (.5 + V.arr / 1.7), 6.3, 10.6)], ["Curva", b(V.ad * V.fech, .86, 1.2)], ["Drift", V.drift]]; }
