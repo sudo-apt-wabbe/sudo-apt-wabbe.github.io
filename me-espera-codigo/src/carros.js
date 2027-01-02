@@ -7,7 +7,6 @@ const BASE = { L: 2.7, st: .62, raio: .95, e: 1.35, larg: 1.9, ac: 7.4, arr: .85
 
 export const RITMO = { vm: 1.45, ac: 1.42 }; // tudo que anda ficou mais rápido por igual: o jeito de cada um continua na tabela
 export const CARROS = {
-  carro: { tipo: "Conceito", sempre: true, dir: { ...BASE, frase: "Equilibrado em tudo. O melhor pra aprender a estrada." }, cred: ["Car Concept", "Eric Chadwick, Darmstadt Graphics Group", "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept", "CC BY 4.0"] },
   trovao: { tipo: "Cupê de rua", cor: 0x1756ad, tam: [4.65, 1.98, 1.3], dir: { ...BASE, ac: 8.2, arr: 1.25, vm: 56, fr: 10.8, ad: 1.1, m: 1.5, es: 1.15, ent: 8.5, ro: .9, dmax: 38, dres: 2.1, roda: 86, drift: .55, frase: "Tração nas quatro: larga na frente e gruda na curva." }, olho: [-.36, 1.08, .02], cred: ["Nissan Skyline R34 GT-R", "tikiteyboo", "https://blendswap.com/blend/21982", "CC BY 3.0"] },
   baronesa: { tipo: "Cupê de luxo", cor: 0x1c6552, tam: [4.61, 1.81, 1.33], dir: { ...BASE, ac: 7.9, vm: 60, fr: 11.2, ad: 1.02, m: 1.55, tr: "traseira", re: 1.05, ent: 6, solta: .8, dmax: 54, dres: 2.7, roda: 84, drift: 1, frase: "Equilibrada e de traseira solta. Nasceu pra andar de lado." }, olho: [-.36, 1.02, .18], volante: [-.36, .8, -.42], cred: ["BMW M4 F82", "CuRvEmAsTeR", "https://blendswap.com/blend/16463", "CC BY 3.0", "Só para uso não comercial."] },
   raio: { tipo: "Superesportivo", cor: 0xe37316, tam: [4.63, 2.2, 1.16], dir: { ...BASE, ac: 8.6, arr: .9, vm: 64, fr: 12, ad: 1.1, m: 1.3, tr: "traseira", re: 1.35, es: .85, ent: 6.5, ro: .7, solta: 1, dmax: 50, dres: 3.4, roda: 68, drift: .8, frase: "Ágil e nervoso: responde na hora e cobra quem exagera." }, olho: [-.34, .97, .02], cred: ["La ferrari 2013 concept restyled", "zenox3d", "https://blendswap.com/blend/74782", "CC BY-SA 3.0", "O modelo do jogo sai na mesma licença."] },
@@ -15,11 +14,14 @@ export const CARROS = {
   tufao: { tipo: "Carro de pista", cor: 0x591d8b, tam: [4.6, 2.09, 1.18], dir: { ...BASE, ac: 8.1, arr: .9, vm: 55, fr: 13.8, ad: 1.2, m: 1.2, tr: "traseira", re: 1.2, es: 1.25, ent: 7.5, ro: .5, solta: 2.2, dmax: 28, dres: 1.8, roda: 78, drift: .25, frase: "Freia tarde e contorna colado no chão. Não gosta de andar de lado." }, olho: [-.31, .96, .11], volante: [-.31, .7, -.49], cred: ["Senna 2018", "CARS2024, com base em McLaren Senna, de LiteBeet", "https://sketchfab.com/3d-models/senna-2018-98e3f94d6d0048548b6cdd65cdc68497", "CC BY 4.0"] },
   rubi: { tipo: "Cupê esportivo", cor: 0xa20d26, tam: [4.56, 2.19, 1.3], dir: { ...BASE, ac: 7.1, vm: 65, fr: 10, ad: .97, m: 1.95, tr: "traseira", re: .78, es: 1.45, ent: 7, ro: 1.5, solta: 1.1, dmax: 48, dres: 1.9, roda: 88, drift: .7, frase: "Pesado e macio: firme em alta e difícil de tirar do rumo." }, olho: [-.42, 1.05, .5], volante: [-.42, .79, 0], cred: ["Generic Sport Coupé Car", "Márcio Meireles", "https://sketchfab.com/3d-models/generic-sport-coupe-car-820a13c4831c41959ce75e6c2014e882", "CC BY 4.0"] },
 };
-export const temCarro = (n) => Object.hasOwn(CARROS, n) ? n : "carro";
+// quem tinha um carro que saiu do jogo volta neste
+export const PADRAO = "trovao", temCarro = (n) => Object.hasOwn(CARROS, n) ? n : PADRAO;
+// modelos/carro.glb: só a cabine, interior de quem veio sem
+export const CABINE = { cred: ["Car Concept", "Eric Chadwick, Darmstadt Graphics Group", "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept", "CC BY 4.0"] };
 
-// escapamento, medido em cada modelo, no eixo do jogo (x pra direita, y pra cima, z pra trás, em metros). l: centro da boca e diâmetro de cada cano; d: pra onde ele sopra. cupe é o Conceito como rival
-const par = (x, y, z, q) => [[-x, y, z, q], [x, y, z, q]], CONCEITO = { d: [0, 0, 1], l: par(.42, .128, 1.9, .08) };
-export const CANOS = { carro: CONCEITO, cupe: CONCEITO,
+// escapamento, medido em cada modelo, no eixo do jogo (x pra direita, y pra cima, z pra trás, em metros). l: centro da boca e diâmetro de cada cano; d: pra onde ele sopra.
+const par = (x, y, z, q) => [[-x, y, z, q], [x, y, z, q]];
+export const CANOS = {
   trovao: { d: [0, 0, 1], l: [[-.465, .335, 2.262, .08], [-.355, .335, 2.275, .08]] },
   baronesa: { d: [0, -.12, 1], l: [...par(.33, .254, 2.25, .064), ...par(.237, .254, 2.25, .064)] },
   raio: { d: [0, 0, 1], l: [...par(.745, .311, 2.131, .088), ...par(.631, .311, 2.131, .088)] },

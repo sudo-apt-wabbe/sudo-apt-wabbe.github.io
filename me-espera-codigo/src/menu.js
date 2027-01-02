@@ -1,6 +1,6 @@
 // Tela inicial, corridas, garagem (também na pausa) e opções. A cena de trás é o próprio jogo parado num ponto da BR; aqui ficam as telas, a câmera delas e a navegação por teclado e controle.
 import * as THREE from "three";
-import { CARROS } from "./carros.js";
+import { CARROS, CABINE } from "./carros.js";
 import { barras } from "./direcao.js";
 
 import { aba, atualiza, sobe, zona } from "./pausa.js";
@@ -45,7 +45,7 @@ export function criarMenu(j) {
     $("#seguir").hidden = !s && !velho; $("#seguir small").textContent = p.trava ? "Progresso de outra versão do jogo" : s || MODOS.jornada.diz(); $("#inicio").classList.toggle("novo", $("#seguir").hidden);
     for (const r of document.querySelectorAll("[name=modo]")) r.checked = r.value === modo; $("#mDiz").textContent = MODOS[modo].diz(); bDe.textContent = de; bPa.textContent = pa; bCarro.textContent = j.nomeCarro(qual()) || CARROS[qual()].tipo; bCarro.previousSibling.textContent = j.nomeCarro(qual()) ? "Carro, " + CARROS[qual()].tipo.toLowerCase() : "Carro";
     $("#tDiz").textContent = V.parada() && !zera ? `${br(km)} km. Você volta de onde parou` : `${br(km)} km pela BR-101`; const b = $("#doComeco"); b.hidden = !V.parada(); b.setAttribute("aria-pressed", zera); b.textContent = zera ? "Voltar de onde parei" : "Sair do começo";
-    $("#vDe").textContent = de; $("#vPara").textContent = pa; $("#vFalta").textContent = jor ? `Jornada: ${a} de ${corrida.META} km` : `Faltam ${br(Math.round(km * resta))} km`; $("#viagem").style.setProperty("--f", jor ? a / corrida.META : 1 - resta); }
+    $("#vDe").textContent = de; $("#vPara").textContent = pa; $("#vFalta").textContent = jor ? `Jornada: ${a} de ${corrida.META} km` : `Faltam ${br(Math.round(km * resta))} km`; $("#viagem").style.setProperty("--f", jor ? a / corrida.META : Math.max(0, 1 - resta)); }
   function lista() { const p = corrida.prog.le(J.lado), n = corrida.proxima(); $("#tCorridas ol").replaceChildren(...corrida.lista.map((d, i) => { const li = el("li"), b = el("button"), t = el("span", d.nome), q = Math.min(4, p.lug[i + 1] || 0); t.append(el("small", contra(d))); b.append(el("b", i + 1), t, el("i", q ? LUGAR[q] : i === n ? "Próxima" : "", q && q < 4 ? "m-" + LUGAR[q].toLowerCase() : "")); if (p.metas[i + 1]) t.lastChild.append(el("em", " Selo: " + d.meta[0].toLowerCase())); b.onclick = () => j.partir(i); li.append(b); return li; })); }
 
   // ---------- garagem ----------
@@ -89,6 +89,6 @@ export function criarMenu(j) {
   addEventListener("pointerdown", () => { tecla = false; }, true);
   let ant = []; m.controle = () => { const gp = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find((p) => p && p.connected && p.buttons.length > 9); if (!gp) return; const b = (i) => gp.buttons[i] && gp.buttons[i].value > .5, x = gp.axes[0] || 0, y = gp.axes[1] || 0, agora = [b(12) || y < -.6, b(13) || y > .6, b(14) || x < -.6, b(15) || x > .6, b(0), b(1), b(9), b(4), b(5)], r = onde(), era = ant, t = performance.now(); ant = agora.map((v, i) => v ? era[i] || t : 0); const deu = (i) => agora[i] && (!era[i] || i < 4 && t - era[i] > 380 && (ant[i] = t - 250)); if (!r) { if (deu(5) && !$("#pausa").hidden) j.esc(); return; }
     if (deu(7)) aba(-1); if (deu(8)) aba(1); if (deu(0)) anda(r, 0, -1); if (deu(1)) anda(r, 0, 1); if (deu(2)) anda(r, -1, 0); if (deu(3)) anda(r, 1, 0); if (deu(4)) { const a = document.activeElement; if (!r.contains(a)) anda(r, 0, 1); else { toca(1); /^text/.test(a.type) || a.type === "radio" ? 0 : a.click(); } } if (deu(5)) r === $("#pausa") ? sobe() ? toca(0) : j.despausa() : r.classList.contains("cx") ? j.esc() : voltar(); else if (deu(6) && r === $("#pausa")) j.despausa(); };
-  $("#credCarros").replaceChildren("Carros: ", ...Object.values(CARROS).flatMap(({ cred: [t, a, u, l, x] }, i) => { const k = el("a", t); k.href = u; k.target = "_blank"; k.rel = "noopener"; return [i ? " " : "", k, `, de ${a} (${l}, modificado).${x ? " " + x : ""}`]; }));
+  $("#credCarros").replaceChildren("Carros: ", ...[...Object.values(CARROS), CABINE].flatMap(({ cred: [t, a, u, l, x] }, i) => { const k = el("a", t); k.href = u; k.target = "_blank"; k.rel = "noopener"; return [i ? " " : "", k, `, de ${a} (${l}, modificado).${x ? " " + x : ""}`]; }));
   return m;
 }

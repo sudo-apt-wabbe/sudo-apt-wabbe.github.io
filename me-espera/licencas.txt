@@ -578,10 +578,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 ======================================================================
 Carros (pasta modelos/), todos modificados: peças juntadas, reduzidas e repintadas, sem marcas
 
-"Car Concept", Eric Chadwick, Darmstadt Graphics Group
-https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
-CC BY 4.0
-
 "Nissan Skyline R34 GT-R", tikiteyboo
 https://blendswap.com/blend/21982
 CC BY 3.0

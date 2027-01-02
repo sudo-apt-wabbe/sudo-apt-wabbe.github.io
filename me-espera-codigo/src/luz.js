@@ -65,6 +65,9 @@ export function contraLuz() { const K = THREE.ShaderChunk, n = "lights_physical_
   troca("reflectedLight.directSpecular += irradiance * specularBRDF * material.multiScatteringCompensation;", "reflectedLight.directSpecular += cede( irradiance * specularBRDF * material.multiScatteringCompensation, geometryViewDir, directLight, material.roughness );"); }
 
 // ---------- o que acende ----------
+// luz de ré: lâmpada forte no meio, lente frisada e borda mais escura, em vez de um branco chapado. Centro e meio tamanho de um lado; o outro é espelho
+export function lenteRe(x, y, mx, my) { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, .97, .9), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }), caixa = { value: new THREE.Vector4(x, y, mx, my) };
+  m.onBeforeCompile = (s) => { s.uniforms.uCx = caixa; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vLe;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvLe=vec2(abs(position.x),position.y);"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vLe;uniform vec4 uCx;").replace("#include <color_fragment>", "#include <color_fragment>\nvec2 q=(vLe-uCx.xy)/max(uCx.zw,vec2(.001));float fr=vLe.x*420.,nit=clamp(1.-fwidth(fr)*.4,0.,1.);diffuseColor.rgb*=(.34+1.5*exp(-3.2*q.x*q.x-1.1*q.y*q.y))*(1.-.3*nit*(.5+.5*cos(fr)));"); }; m.customProgramCacheKey = () => "lenteRe"; return m; }
 // liga as luzes de um modelo pelo nome do material. e: { noite, ligado, freando, re, seta: -1|0|1 }. Guarda a lista no próprio modelo; chame a cada quadro
 const NOMES = [[/Headlight/i, "farol"], [/Brakelight|Taillight/i, "freio"], [/Signallight/i, "seta"], [/Reverselight/i, "re"], [/Dashboard/i, "painel"]];
 export function acender(raiz, e) {
