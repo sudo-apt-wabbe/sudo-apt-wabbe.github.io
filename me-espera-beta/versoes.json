@@ -1,5 +1,14 @@
 [
  {
+  "id": "2027-01-01-2118",
+  "rot": "Beta de 1º de janeiro, 21h18",
+  "nov": [
+   "Drift curto em zigue-zague sem travadas",
+   "Pausa que guarda a velocidade, com 1 segundo de preparo",
+   "28 tipos de objeto quebram ou amassam, cada um com seu peso"
+  ]
+ },
+ {
   "id": "2027-01-01-1644",
   "rot": "Beta de 1º de janeiro, 16h44",
   "nov": [
