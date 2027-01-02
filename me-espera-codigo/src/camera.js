@@ -25,8 +25,20 @@ export const PERTO = { lente: 59, abre: 22, vel: 80, nitro: 7, longe: .075, imp:
 export const rapidez = (v) => { const q = quanto(Math.abs(v), 0, PERTO.vel); return q * (1.35 - .35 * q); };
 
 // ---------- tranco ----------
-// a câmera só treme em pancada: vai pro lado do golpe e volta, uma mola que morre em uns 0,35 s. q de 0 a 1; x, z rumo; y pra baixo
-export const TRANCO = { q: 0, v: 0, x: 0, z: 0, y: 0 };
-export function golpe(f, x, z, y = 0) { const s = quanto(f, 3, 20) ** .8; if (s * 40 <= Math.abs(TRANCO.v) + Math.abs(TRANCO.q) * 24) return; Object.assign(TRANCO, { v: s * 40, q: 0, x, z, y }); }
-export function balanca(cam, dt, dentro) { const S = TRANCO, n = Math.ceil(dt / .004), h = dt / n; for (let i = 0; i < n; i++) { S.v += (-576 * S.q - 22 * S.v) * h; S.q += S.v * h; } if (Math.abs(S.q) < .002 && Math.abs(S.v) < .05) { S.q = S.v = 0; return; }
-  const r = cam.rotation.y, p = S.q * (dentro ? .07 : .15), fr = -(S.x * Math.sin(r) + S.z * Math.cos(r)), la = S.x * Math.cos(r) - S.z * Math.sin(r); cam.position.x += S.x * p; cam.position.z += S.z * p; cam.position.y -= S.y * p; cam.rotation.x -= (fr + S.y) * S.q * .022; cam.rotation.z -= la * S.q * .014; }
+// a câmera só mexe em pancada: é jogada pro lado do golpe, volta passando um pouco do ponto e para. Tudo sai de s (0 a 1), que vem da velocidade perdida; a duração é contada, de 0,18 a 0,5 s, então nunca sobra balanço
+// s força, t idade, d duração, x, z rumo, y pra baixo; para: segundos de quase parada; b: desfoque do centro pra fora; o: onde a câmera está agora [x, y, z, inclina, tomba, abre]
+export const TRANCO = { s: 0, t: 0, d: 1, x: 0, z: 0, y: 0, para: 0, b: 0, ra: 0, zu: 0, o: [0, 0, 0, 0, 0, 0] };
+// f em m/s perdidos; cheia: batida de verdade (muro ou carro), que acima de 80 km/h também segura o tempo e borra. Uma pancada menor que o resto da anterior não conta, e nunca somam
+export function golpe(f, x, z, y = 0, cheia = false) { const S = TRANCO, s = quanto(f, 0, 80) ** .5; if (s < .03 || s <= S.s * (1 - S.t / S.d)) return; Object.assign(S, { s, t: 0, d: .16 + .3 * quanto(s, .18, .7), x, z, y }); if (cheia && f > 22) { S.para = .055 + .03 * quanto(f, 22, 60); S.b = .07 + .07 * quanto(f, 22, 60); } }
+export function para(dt) { const S = TRANCO; if (S.para <= 0) return 1; S.para -= dt; return .12; }
+// sobe em 45 ms e volta com um retorno curto; chega em zero no fim da duração
+const onda = (t, d) => { const k = (t - .045) / (d - .045); return k < 0 ? Math.sin(t / .045 * Math.PI / 2) : k < 1 ? Math.cos(k * Math.PI * 1.5) * (1 - k) ** 2 : 0; };
+// raspa: 0 a 1 enquanto encosta no muro andando; m: metade na câmera suave; cabe(x, z): a câmera pode ficar ali?
+export function balanca(cam, dt, dentro, raspa, m, cabe) { const S = TRANCO, O = S.o; S.b = S.b < .004 ? 0 : S.b * Math.exp(-dt * 16); S.ra = raspa ? Math.min(3, S.ra + dt) : Math.max(0, S.ra - dt * 4); if (S.s && (S.t += dt) > S.d + .03) { S.s = 0; O.fill(0); } if (!S.s && !raspa) return;
+  const r = cam.rotation.y, sr = Math.sin(r), cr = Math.cos(r), fr = -(S.x * sr + S.z * cr), la = S.x * cr - S.z * sr, a = S.s * m, p = cam.position, D = Math.hypot(p.x, p.z);
+  // pra frente só até perto da lataria. De dentro é a cabeça que vai
+  const g = S.s ? onda(S.t, S.d) * a : 0, af = dentro ? .16 : Math.min(1.7, Math.max(0, D - 3.2) / Math.max(a, .01)), q = [(-sr * fr * af + cr * la * (dentro ? .12 : 1)) * g, -(Math.abs(fr) * .5 + S.y) * (dentro ? .07 : .3) * g, (-cr * fr * af - sr * la * (dentro ? .12 : 1)) * g, -(Math.max(0, fr) + S.y * .8) * (dentro ? .11 : .12) * g, -la * (dentro ? .08 : .11) * g, (dentro ? 8 : 14) * Math.abs(g)], e = 1 - Math.exp(-dt / .012); for (let i = 0; i < 6; i++) O[i] += (q[i] - O[i]) * e;
+  // de raspão: um zumbido pequeno que cansa em meio segundo
+  const z = raspa * m * (.35 + .65 * Math.exp(-S.ra * 2.5)), t = S.zu = (S.zu + dt) % 60, v = z * (Math.sin(t * 139) + .6 * Math.sin(t * 211)) * (dentro ? .004 : .009);
+  let k = 1; if (!dentro && (O[0] || O[2])) while (k > .1 && !cabe(p.x + O[0] * k, p.z + O[2] * k)) k -= .3; if (k < .1) k = 0;
+  p.x += O[0] * k; p.z += O[2] * k; p.y = Math.max(.35, p.y + O[1] + v); cam.rotation.x += O[3]; cam.rotation.z += O[4] + v * .12; if (O[5]) { cam.fov += O[5]; cam.updateProjectionMatrix(); } }
