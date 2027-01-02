@@ -50,13 +50,16 @@ export const MAN = {
   placa: { g: 3, n: "Sem sinalização", f: 1, c: "Derruba uma placa de trânsito." },
   gol: { g: 3, n: "Gol de placa", c: "Derruba a trave de um campinho." },
   cerca: { g: 3, n: "Porteira aberta", f: 1, c: "Atravessa uma cerca de madeira." },
+  rua: { g: 3, n: "Patrimônio público", c: "Derruba hidrante, banco, pneus, caçamba ou ponto de ônibus." },
+  poste: { g: 3, n: "Apagão", c: "Derruba um poste." },
+  arvore: { g: 3, n: "Lenhador", c: "Derruba uma árvore fina." },
   feira: { g: 3, n: "Fim de feira", c: "Atropela caixotes ou uma banca de frutas." },
 };
 export const GRUPOS = ["Manobras", "Combinadas", "Repetidas", "Pelo caminho"], NIVEIS = ["", "bom", "ótimo", "perfeito"];
 for (const id in MAN) { const m = MAN[id]; if (m.g === 3) { m.p = [4, 6, 9]; m.l = [0, 17, 28]; } m.p ||= BASICA; m.u = m.u || m.g === 1 || m.g === 2; }
 // nome de quem guardou a sequência, conforme o total
 export const FAIXAS = [[60, "Boa"], [140, "Caprichou"], [280, "Firme na estrada"], [500, "Que beleza"], [850, "Pé pesado"], [1400, "Dono da pista"], [2300, "Rei da BR"], [3800, "Fora de série"], [6000, "Lenda da BR"]];
-const faixa = (v) => FAIXAS.findLast(([q]) => v >= q), OBJETO = { 0: "orelhao", 2: "lixeira", 3: "sacos", 6: "placa" }, porNome = { cone: "cone", cone_quebrado: "cone", cavalete_p: "obra", cavalete_m: "obra", caixa_correio: "correio", trave: "gol", cerca: "cerca", caixote: "feira", banca: "feira" };
+const faixa = (v) => FAIXAS.findLast(([q]) => v >= q), OBJETO = { 0: "orelhao", 2: "lixeira", 1: "rua", 3: "sacos", 4: "rua", 6: "placa" }, porNome = { cone: "cone", cone_quebrado: "cone", cavalete_p: "obra", cavalete_m: "obra", caixa_correio: "correio", trave: "gol", cerca: "cerca", caixote: "feira", banca: "feira", cavalete_g: "obra", mureta_plastica: "obra", placa_obras: "placa", placa_100: "placa", placa_desvio: "placa", hidrante: "rua", pneus: "rua", banco: "rua", poste_luz: "poste", poste: "poste", arvore: "arvore", aviso: "placa", arame: "cerca", ponto: "rua" };
 RUA.forEach(([n], i) => { if (porNome[n]) OBJETO[T_RUA + i] = porNome[n]; });
 const nivel = (x, l) => x >= l[2] ? 3 : x >= l[1] ? 2 : x >= l[0] ? 1 : 0, br = (n) => Math.round(n).toLocaleString("pt-BR");
 
@@ -150,6 +153,7 @@ export function criarManobras(j) {
     if (A.ar) { if (A.rampa && A.v) { const n = nivel(A.v, MAN.rampa.l); A.v = 0; if (n) fez("rampa", n); } dura("pulo", A.t); } if (A.duas && S.on) segura = true; deLado(dt);
     vel = v >= 44.4 ? vel + dt : Math.max(0, vel - dt * 4); vel2 = v >= 50 ? vel2 + dt : Math.max(0, vel2 - dt * 4); if (v >= 44.4) dura("embalada", vel); else if (!vel) zera("embalada"); if (v >= 50) dura("voando", vel2); else if (!vel2) zera("voando");
     tb.km += v * dt / 1000; km += v * dt / 1000; if (km >= MAN.limpa.l[0]) { const n = nivel(km, MAN.limpa.l); if (n > (X.km || 0)) { X.km = n; fez("limpa", n); if (n === 3) km = X.km = 0; } }
+    const nq = mundo.quebra.novos; if (nq) { for (const n of nq) if (porNome[n]) fez(porNome[n], nivel(v, [0, 17, 28])); nq.length = 0; }
     for (const o of mundo.cenario.voando) if (!o.man && o.t < .2) { o.man = true; if (OBJETO[o.s.t]) fez(OBJETO[o.s.t], nivel(v, [0, 17, 28])); }
     if (corrida.on && corrida.n < 2) { if (corrida.cont > 0) { larg = true; X.larg = agora; } else if (larg && corrida.t >= 6) { larg = false; if (contato < X.larg) fez("largada", corrida.pos === 1 ? 3 : v > 25 ? 2 : 1); } } else larg = false;
     // em volta: raspada, ultrapassagem, encostada, rival, vácuo

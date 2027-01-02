@@ -3,6 +3,7 @@
 // NIVEL: até onde vai o modelo de longe da árvore e do arbusto (m), quantos cabem, fotos em meia volta (a outra meia é o espelho) e tamanho de cada uma
 import * as THREE from "three";
 import { k, rng } from "./geo.js";
+import { GROSSA } from "./lotes.js";
 
 export const PASSO_ARV = 5; // x, z, tamanho, sorteio, espécie
 export const NIVEL = { leve: { arvore: 42, cabe: 46, arbusto: 24, cabeA: 40, fotos: 2, foto: [192, 128], cheia: 14 }, media: { arvore: 78, cabe: 170, arbusto: 42, cabeA: 110, fotos: 4, foto: [192, 192], cheia: 34 }, alta: { arvore: 105, cabe: 210, arbusto: 55, cabeA: 190, fotos: 4, foto: [256, 256], cheia: 42 } }; // cheia: distância em que as plantas do natureza.glb deixam o modelo completo
@@ -93,7 +94,7 @@ function matPerto(tex, tempo, formas) {
   m.onBeforeCompile = (s) => { s.uniforms.uTempo = tempo; s.uniforms.uLod = formas ? LODA : LOD; s.uniforms.tFo = { value: formas };
     if (formas) s.uniforms.uNoite = NOITE; if (formas) s.vertexShader = s.vertexShader.replace("void main() {", "void main() {\nler(int(aCor.w+.5));");
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute " + (formas ? "vec4 aCor;" + LER : "vec3 aF,aCor;") + "varying vec3 vCorF;varying vec2 vFD;uniform float uTempo,uLod;")
-      .replace("#include <begin_vertex>", `vec3 transformed=position;vec3 cen=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float ds=length(cen.xz);vCorF=${formas ? "(aF.x<.7?vec3(1.,1.15,.8):aCor.rgb)" : "mix(vec3(1.),aCor,aF.x)"}*aF.z;vFD=vec2(aF.x,ds);
+      .replace("#include <begin_vertex>", `vec3 transformed=position;${formas ? "" : `if(aF.x<.5)transformed.xz*=mix(length(instanceMatrix[0].xyz)<${GROSSA}?.7:1.5,1.,smoothstep(1.3,3.,position.y));`}vec3 cen=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;float ds=length(cen.xz);vCorF=${formas ? "(aF.x<.7?vec3(1.,1.15,.8):aCor.rgb)" : "mix(vec3(1.),aCor,aF.x)"}*aF.z;vFD=vec2(aF.x,ds);
         float fa=dot(instanceMatrix[3].xz,vec2(.13,.21)),am=aF.y*(.5+.5*sin(uTempo*.7+fa));transformed.x+=am*.07*sin(uTempo*1.6+fa+position.y*.4);transformed.z+=am*.05*sin(uTempo*1.3+fa*1.7);transformed+=aF.x*aF.y*.018*sin(uTempo*5.+position.yzx*7.+fa);
         if(ds>uLod)transformed=vec3(0.);`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vCorF;varying vec2 vFD;uniform float uLod;")
@@ -130,7 +131,7 @@ function fotografar(R, L, tex, { fotos: V, foto: [W, H] }, larg, rt, mn, md) {
 }
 
 const cor = new THREE.Color();
-function tinta(esp, r) { // variação de cor por árvore
+export function tinta(esp, r) { // variação de cor por árvore
   if (esp > 9) return cor.setRGB(...(esp === 14 || esp > 16 ? [1.15, 1.1, 1.05] : TONS[Math.floor((r * 5.7) % 1 * 4)]));
   if (esp === 2) return r < .62 ? cor.setRGB(1.25, .78, .06) : r < .9 ? cor.setRGB(1, .36, .72) : cor.setRGB(1.05, 1, .95);
   if (esp === 7) { const c = [[1.2, .12, .5], [1.2, .1, .1], [1.3, .5, .08], [1.15, .4, .75], [.65, .2, 1], [1.25, 1.2, 1.1]][Math.floor(r * 6)]; return cor.setRGB(...c); } const q = (r * 5.7) % 1; if (esp === 9) return cor.setRGB(1.5 + q * .6, 1 + q * .35, .8 + q * .3); if (esp === 8) return cor.setRGB(1.15 + q * .65, 1.15 + q * .2, .75 + q * .2);
@@ -168,9 +169,9 @@ export class Arvores {
       for (const t of tiles.values()) if (t.arbs) this.emVolta(t, P, this.raioA + 8, (d, x, z, i, a) => la.push([d, x, z, a[i + 2], a[i + 3], a[i + 4]]));
       let D = this.raio; if (l.length > this.cap) { l.sort((a, b) => a[0] - b[0]); D = Math.max(14, Math.min(D, Math.sqrt(l[this.cap][0]) - 8)); l.length = this.cap; } LOD.value = D; let DA = this.raioA; if (la.length > this.capA) { la.sort((a, b) => a[0] - b[0]); DA = Math.max(12, Math.min(DA, Math.sqrt(la[this.capA][0]) - 8)); la.length = this.capA; } LODA.value = DA;
       const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new V3(), S = new V3(); for (const m of this.me) m.count = 0; const { nat } = this; if (nat) nat.n = 0;
-      const nova = (x, z, s, r, e) => { const [n, , , f] = NOVAS[e], q = s * f, a = nat.ids[n + "_0"]; nat.poe(x, z, r * 97, a, e < 15 ? nat.ids[n + "_1"] : a, q, q * (.85 + r * .4), q, tinta(e, r), e < 15 ? r * .49 : .5 + r * .49, -.05); };
+      const nova = (x, z, s, r, e) => { const [n, , , f] = NOVAS[e], q = s * f, a = nat.ids[n + "_0"]; nat.poe(x, z, r * 97, a, e < 15 ? nat.ids[n + "_1"] : a, q, q * (.85 + r * .4), q, tinta(e, r), e < 15 ? r * .24 + (s < GROSSA ? 0 : .25) : .5 + r * .49, -.05); };
       for (let [, x, z, s, r, e] of l) { if (e > 9) { if (nat) { nova(x, z, s, r, e); continue; } e = NOVAS[e][4]; } const m = this.me[e], i = m.count++, t = tinta(e, r); m.setMatrixAt(i, M.compose(V.set(x, -.05, z), Q.setFromAxisAngle(UP, r * 6.28), S.set(s, s * (.85 + r * .4), s))); m.geometry.attributes.aCor.setXYZ(i, t.r, t.g, t.b); }
-      const ar = this.arb, ac = ar.geometry.attributes.aCor; let i = 0; for (let [, x, z, s, r, e] of la) { if (e > 9) { if (nat) { nova(x, z, s, r, e); continue; } e = NOVAS[e][4]; } const t = tinta(e, r); ar.setMatrixAt(i, M.compose(V.set(x, -.05, z), Q.setFromAxisAngle(UP, r * 97), S.set(s, s * (.85 + r * .4), s))); ac.setXYZW(i++, t.r, t.g, t.b, e - 4); } ar.count = i; if (nat) nat.fim(); ar.visible = ar.count > 0; ar.instanceMatrix.needsUpdate = ac.needsUpdate = true;
+      const ar = this.arb, ac = ar.geometry.attributes.aCor; let i = 0; for (let [, x, z, s, r, e] of la) { if (e > 9) { if (nat) { nova(x, z, s, r, e); continue; } e = NOVAS[e][4]; } const t = tinta(e, r); ar.setMatrixAt(i, M.compose(V.set(x, -.05, z), Q.setFromAxisAngle(UP, r * 97), S.set(s, s * (.85 + r * .4), s))); ac.setXYZW(i++, t.r, t.g, t.b, e - 4); } ar.count = i; if (nat) { nat.fixos = nat.n; nat.fim(); } ar.visible = ar.count > 0; ar.instanceMatrix.needsUpdate = ac.needsUpdate = true;
       for (const m of this.me) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; m.geometry.attributes.aCor.needsUpdate = true; } }
     this.g.position.set((this.x - P.x) * kk, 0, (this.z - P.z) * kk);
   }

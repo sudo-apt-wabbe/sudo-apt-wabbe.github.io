@@ -168,6 +168,9 @@ export class Efeitos {
   embaca(R) { const { u, fu, rt, amb: { cantos } } = this, tela = R.getRenderTarget(), w = Math.ceil(cantos.cor.width / 2), h = Math.ceil(cantos.cor.height / 2), a = R.getClearAlpha(), m = fu.layers.mask; if (!cantos.q.visible) cantos.copia(R); if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
     u.uZ.value = 1; fu.material.depthTest = false; fu.layers.mask = 1; R.setClearAlpha(0); R.setRenderTarget(rt); R.clear(true, false, false); R.render(fu, this.cam); R.setRenderTarget(tela); R.setClearAlpha(a); fu.layers.mask = m; fu.material.depthTest = true; u.uZ.value = 0; u.uJunta.value = 1; }
 
+  // a fumaça em meia resolução é outro programa (outra tela de destino): sem isto ele nasce na primeira poeira, com o jogo andando
+  aquece(R, cam) { const { fu, rt } = this, v = fu.visible, m = fu.layers.mask, q = fu.geometry, n = q.instanceCount, tela = R.getRenderTarget(); fu.visible = true; fu.layers.mask = 1; q.instanceCount = 1; R.setRenderTarget(rt); R.render(fu, cam); R.setRenderTarget(tela); fu.visible = v; fu.layers.mask = m; q.instanceCount = n; }
+
   // ---------- emissores ----------
   registro(tp, X, y, Z, dx, dy, dz, vx, vy, vz, dura, vida, tam, forca, cor, esp) { const f = this.fila[tp > 3 ? 1 : 0], i = f.cab++ % f.n; if (f.cab - f.rabo > f.n) f.rabo = f.cab - f.n; f.fim[i] = this.t + vida * 1.35; this.reg.set([X, y, Z, this.t, vx, vy, vz, dura, tp, vida, tam, tp < 4 ? forca * this.Q.peso : forca, cor.r, cor.g, cor.b, sorte(), dx, dy, dz, esp], (f.de + i) * 20); this.sujo = true; }
   // fonte contínua: junta até encher um registro e espalha as partículas pelo caminho que a fonte andou, sem depender do FPS. x, y, z em metros a partir do jogador; esp: quanto cada uma foge do rumo (m/s)
