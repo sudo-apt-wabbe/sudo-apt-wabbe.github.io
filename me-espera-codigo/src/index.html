@@ -16,16 +16,17 @@
 <div id="menu">
   <h1>Me Espera na BR</h1>
   <form id="entrar" class="tm" hidden>
-    <h2 id="eTitulo">Antes de sair</h2>
-    <fieldset class="lados"><legend>De onde você sai?</legend>
-      <label><input type="radio" name="lado" value="sg"><span>São Gonçalo</span></label>
-      <label><input type="radio" name="lado" value="fs"><span>Feira de Santana</span></label>
-    </fieldset>
+    <h2>Jogar com alguém</h2>
     <label class="linha">Seu nome<input id="nome" type="text" maxlength="18" autocomplete="off" spellcheck="false" required></label>
     <div class="sala"><label class="linha">Sala<input id="sala" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"></label><p>Quem entrar na mesma sala aparece na sua estrada.</p><button type="button" id="convite">Mandar o convite</button></div>
-    <button class="vai">Pronto</button><button type="button" class="volta">Voltar</button>
+    <button class="vai">Pegar a estrada</button><button type="button" class="volta">Voltar</button>
   </form>
-  <nav id="inicio" class="tm" aria-label="Menu" hidden><button id="seguir"><span>Continuar</span><small></small></button><button data-tela="corridas">Corridas</button><button data-tela="garagem">Garagem</button><button data-tela="manobras">Manobras</button><button data-tela="dois">Jogar com alguém</button><button id="livre">Dirigir livre</button><button data-tela="opcoes">Opções</button></nav>
+  <nav id="inicio" class="tm" aria-label="Menu" hidden><button id="seguir" hidden><span>Continuar</span><small></small></button>
+    <fieldset id="modos"><legend>Modo</legend><div></div><p id="mDiz"></p></fieldset>
+    <div id="trajeto"><div class="pick" id="pkDe"></div><div class="pick" id="pkPa"></div><p><span id="tDiz"></span><button id="doComeco" aria-pressed="false" hidden>Sair do começo</button></p></div>
+    <div class="pick" id="pkCarro"></div>
+    <button class="vai" id="jogar">Jogar</button>
+    <div class="mais"><button data-tela="corridas">Corridas</button><button data-tela="garagem">Garagem</button><button data-tela="manobras">Manobras</button><button data-tela="opcoes">Opções</button></div></nav>
   <section id="tCorridas" class="tm" hidden><h2>Corridas</h2><ol></ol><button class="volta">Voltar</button></section>
   <section id="tManobras" class="tm" hidden><h2>Manobras</h2><button class="volta">Voltar</button></section>
   <section id="tOpcoes" class="tm" hidden><h2>Opções</h2>

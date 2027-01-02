@@ -10,7 +10,7 @@ export const CENA = { sg: { x: -4791520.8, z: 2607467, h: -1.854 }, fs: { x: -43
 const $ = (s) => document.querySelector(s), el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; }, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const LUGAR = ["", "Ouro", "Prata", "Bronze", "Chegou"];
 
-// j: o que o jogo empresta. J, cena, som, corrida, PINT, partir, trocar, pintar, nomeCarro, batizar, corAtual, corOriginal, liberada, jogando, bate, calmo, esc
+// j: o que o jogo empresta. J, cena, som, corrida, PINT, partir, continuar, viagem, guarda, trocar, pintar, nomeCarro, batizar, corAtual, corOriginal, liberada, jogando, bate, calmo, esc
 export function criarMenu(j) {
   const { J, som, corrida } = j, telas = { entrar: $("#entrar"), inicio: $("#inicio"), corridas: $("#tCorridas"), garagem: $("#garagem"), opcoes: $("#tOpcoes"), manobras: $("#tManobras") }, carros = Object.keys(CARROS);
   let tela = "", volta = null, rumo = null, tecla = false, giro = .75, vira = 0, alto = 1.25, perto = 1, som0 = 0;
@@ -18,26 +18,38 @@ export function criarMenu(j) {
 
   // ---------- telas ----------
   function vai(t, foco) { tela = t; for (const n in telas) telas[n].hidden = n !== t; const menu = $("#menu"); menu.dataset.tela = t; m.vitrine = t === "garagem"; m.cena(rumo); document.body.classList.toggle("vitrine", m.vitrine); if (m.vitrine) { giro = .75; vira = .12; mostraCarro(); } if (t === "corridas") lista(); if (t === "opcoes") atualiza(); if (t === "manobras") j.manobras(telas.manobras); if (t && t !== "garagem") resumo(); const f = foco || (tecla || t === "entrar" && !j.toque ? telas[t] && itens(telas[t])[0] : null); f && f.focus({ preventScroll: true }); }
-  // dois: a mesma ficha da primeira vez, agora com a sala e o convite
-  function ficha(dois) { const f = telas.entrar; f.classList.toggle("dois2", dois); $("#eTitulo").textContent = dois ? "Jogar com alguém" : "Antes de sair"; f.querySelector(".vai").textContent = dois ? "Pegar a estrada" : "Pronto"; vai("entrar"); }
-  m.abre = (convite) => { $("#menu").hidden = false; volta = null; convite && J.nome ? ficha(true) : J.nome ? vai("inicio") : ficha(false); };
+  // só quem joga com alguém precisa de nome e sala
+  const ficha = () => vai("entrar");
+  m.abre = (convite) => { $("#menu").hidden = false; volta = null; convite ? ficha() : vai("inicio"); };
   m.fecha = () => { $("#menu").hidden = true; vai(""); };
-  m.dois = () => telas.entrar.classList.contains("dois2");
-  m.pronto = () => vai("inicio");
   m.garagem = () => { volta = document.activeElement; $("#pausa").hidden = true; vai("garagem"); };
-  function voltar() { if (tela === "garagem" && j.jogando()) { const v = volta; vai(""); j.repausa(); v && v.focus && v.focus(); } else if (tela && tela !== "inicio" && J.nome) { const de = telas.inicio.querySelector(`[data-tela="${tela === "entrar" ? "dois" : tela}"]`); vai("inicio", tecla ? de : null); } }
-  for (const b of telas.inicio.querySelectorAll("[data-tela]")) b.onclick = () => b.dataset.tela === "dois" ? ficha(true) : vai(b.dataset.tela);
-  for (const b of document.querySelectorAll(".volta")) b.onclick = voltar; $("#seguir").onclick = () => j.continuar(); $("#livre").onclick = () => j.partir(null); $("#bGaragem").onclick = m.garagem;
+  function voltar() { if (tela === "garagem" && j.jogando()) { const v = volta; vai(""); j.repausa(); v && v.focus && v.focus(); } else if (tela && tela !== "inicio") { const de = tela === "entrar" ? $("#jogar") : telas.inicio.querySelector(`[data-tela="${tela}"]`); vai("inicio", tecla ? de : null); } }
+  for (const b of telas.inicio.querySelectorAll("[data-tela]")) b.onclick = () => vai(b.dataset.tela);
+  for (const b of document.querySelectorAll(".volta")) b.onclick = voltar; $("#seguir").onclick = () => j.continuar(); $("#bGaragem").onclick = m.garagem;
 
   // ---------- viagem e corridas ----------
+  const qual = () => J.mod;
   const contra = (d) => d.rivais.length ? "Contra " + corrida.nomes(d).join(", ").replace(/, ([^,]*)$/, " e $1") : "Contra o relógio";
-  function resumo() { const p = corrida.prog.le(J.lado), n = corrida.proxima(), d = corrida.lista[n], a = corrida.prog.andou(p), sg = J.lado === "sg", s = j.salvo(); $("#seguir span").textContent = s || Object.keys(p.corridas).length ? "Continuar" : "Começar a viagem"; $("#seguir small").textContent = p.trava ? "Progresso de outra versão do jogo" : s || `Corrida ${n + 1}, ${d.nome}. ${contra(d)}`;
-    $("#vDe").textContent = sg ? "São Gonçalo" : "Feira de Santana"; $("#vPara").textContent = sg ? "Feira de Santana" : "São Gonçalo"; $("#vFalta").textContent = `Faltam ${corrida.META - a} km até ${$("#vPara").textContent}`; $("#viagem").style.setProperty("--f", a / corrida.META); }
-  for (const i of document.querySelectorAll("[name=lado]")) i.addEventListener("change", resumo);
+  // modo, trajeto e carro: o que está marcado é o que o botão Jogar abre. Pra ligar um modo basta tirar o "breve" e dizer o que ele faz
+  const V = j.viagem, MODOS = { jornada: { n: "Jornada", diz: () => { const i = corrida.proxima(), d = corrida.lista[i]; return `Corrida ${i + 1}, ${d.nome}. ${contra(d)}`; }, vai: () => j.partir(corrida.proxima(), false, doComeco()) }, livre: { n: "Modo livre", diz: () => "Dirige pra onde quiser, sem corrida", vai: () => j.partir(null, false, doComeco()) }, pista: { n: "Corrida em pista", breve: true }, dois: { n: "Com alguém", diz: () => "Duas pessoas na mesma estrada, pela internet", vai: ficha } };
+  let modo = j.guarda.le("modo", "jornada"), zera = false; if (!MODOS[modo] || MODOS[modo].breve) modo = "jornada"; const doComeco = () => zera || undefined;
+  $("#modos div").replaceChildren(...Object.entries(MODOS).map(([id, q]) => { const l = el("label"), r = el("input"), s = el("span", q.n); Object.assign(r, { type: "radio", name: "modo", value: id, disabled: !!q.breve }); if (q.breve) s.append(el("small", "em breve")); r.onchange = () => { modo = id; j.guarda.poe("modo", id); if (id === "jornada" && !V.pontas()) J.lado === "sg" ? V.muda("sg", "fs") : V.muda("fs", "sg"); zera = false; resumo(); }; l.append(r, s); return l; }));
+  // seletor de lado a lado: setas pra mouse e toque; no teclado e no controle é um item só, que muda com esquerda e direita
+  function pick(id, nome, passo, abre) { const c = $(id), v = el("button", null, "val"), b = el("b"); v.append(el("small", nome), b); v.muda = (d) => { passo(d); return true; }; v.onclick = abre || (() => passo(1)); const s = (d) => { const e = el("button", null, d < 0 ? "ant" : "prox"); e.tabIndex = -1; e.setAttribute("aria-label", `${nome}: ${d < 0 ? "anterior" : "próximo"}`); e.onclick = () => { passo(d); toca(1); }; return e; }; c.append(s(-1), v, s(1)); return b; }
+  // na jornada o trajeto é sempre de ponta a ponta: mudar qualquer lado inverte o sentido
+  function cidade(qual, d) { zera = false; if (modo === "jornada") V.muda(V.pa, V.de); else { const o = V.ORDEM, outra = qual === "de" ? V.pa : V.de; let i = o.indexOf(V[qual]); do i = (i + d + o.length) % o.length; while (o[i] === outra); qual === "de" ? V.muda(o[i], outra) : V.muda(outra, o[i]); } resumo(); }
+  const bDe = pick("#pkDe", "Saída", (d) => cidade("de", d)), bPa = pick("#pkPa", "Chegada", (d) => cidade("pa", d)), bCarro = pick("#pkCarro", "Carro", (d) => { j.trocar(carros[(carros.indexOf(qual()) + d + carros.length) % carros.length]); resumo(); }, () => vai("garagem"));
+  $("#jogar").onclick = () => MODOS[modo].vai(); $("#doComeco").onclick = () => { zera = !zera; resumo(); };
+  const br = (v) => v.toLocaleString("pt-BR");
+  function resumo() { const p = corrida.prog.le(J.lado), jor = modo === "jornada", a = corrida.prog.andou(p), s = j.salvo(), km = V.kmEntre(V.de, V.pa), resta = zera ? 1 : V.falta(), de = V.CID[V.de].nome, pa = V.CID[V.pa].nome, velho = !s && Object.keys(p.corridas).length;
+    $("#seguir").hidden = !s && !velho; $("#seguir small").textContent = p.trava ? "Progresso de outra versão do jogo" : s || MODOS.jornada.diz(); $("#inicio").classList.toggle("novo", $("#seguir").hidden);
+    for (const r of document.querySelectorAll("[name=modo]")) r.checked = r.value === modo; $("#mDiz").textContent = MODOS[modo].diz(); bDe.textContent = de; bPa.textContent = pa; bCarro.textContent = j.nomeCarro(qual()) || CARROS[qual()].tipo; bCarro.previousSibling.textContent = j.nomeCarro(qual()) ? "Carro, " + CARROS[qual()].tipo.toLowerCase() : "Carro";
+    $("#tDiz").textContent = V.parada() && !zera ? `${br(km)} km. Você volta de onde parou` : `${br(km)} km pela BR-101`; const b = $("#doComeco"); b.hidden = !V.parada(); b.setAttribute("aria-pressed", zera); b.textContent = zera ? "Voltar de onde parei" : "Sair do começo";
+    $("#vDe").textContent = de; $("#vPara").textContent = pa; $("#vFalta").textContent = jor ? `Jornada: ${a} de ${corrida.META} km` : `Faltam ${br(Math.round(km * resta))} km`; $("#viagem").style.setProperty("--f", jor ? a / corrida.META : 1 - resta); }
   function lista() { const p = corrida.prog.le(J.lado), n = corrida.proxima(); $("#tCorridas ol").replaceChildren(...corrida.lista.map((d, i) => { const li = el("li"), b = el("button"), t = el("span", d.nome), q = Math.min(4, p.lug[i + 1] || 0); t.append(el("small", contra(d))); b.append(el("b", i + 1), t, el("i", q ? LUGAR[q] : i === n ? "Próxima" : "", q && q < 4 ? "m-" + LUGAR[q].toLowerCase() : "")); if (p.metas[i + 1]) t.lastChild.append(el("em", " Selo: " + d.meta[0].toLowerCase())); b.onclick = () => j.partir(i); li.append(b); return li; })); }
 
   // ---------- garagem ----------
-  const qual = () => J.mod, campo = $("#nomeCarro");
+  const campo = $("#nomeCarro");
   function mostraCarro() { const q = qual(), i = carros.indexOf(q); $("#gTipo").textContent = CARROS[q].tipo; $("#gNum").textContent = `${i + 1} de ${carros.length}`; $("#gFrase").textContent = CARROS[q].dir.frase; $("#gJeito ul").replaceChildren(...barras(q).map(([n, v]) => { const l = el("li", n), b = el("i"); b.style.setProperty("--v", v); l.setAttribute("aria-label", `${n}: ${Math.round(v * 10)} de 10`); l.append(b); return l; })); campo.value = j.nomeCarro(q); cores(); }
   function passa(d) { const q = carros[(carros.indexOf(qual()) + d + carros.length) % carros.length]; campo.blur(); j.trocar(q); mostraCarro(); toca(1); }
   // só o que a pessoa digita vira nome; campo vazio é carro sem nome

@@ -78,8 +78,8 @@ export function criarPausa(j) {
   for (const n of ["pointerover", "focusin", "click"]) nav.addEventListener(n, diz);
   { const m = $("#pManobras:not(.pp)"), p = $("#pManobras.pp"); if (m) { p.append(...m.childNodes); m.remove(); } }
   function abriu() {
-    const p = corrida.prog.le(J.lado), a = corrida.prog.andou(p), c = $("#pViagem .via"); $("#pSub").textContent = corrida.on ? `Corrida ${corrida.corr + 1}, ${corrida.def.nome}. ${corrida.riv.length ? `Você está em ${corrida.pos}º` : "Contra o relógio"}` : `${a} de ${corrida.META} km até ${j.chegada()}`;
-    c.style.setProperty("--f", a / corrida.META); c.firstChild.textContent = sg() ? "São Gonçalo" : "Feira de Santana"; c.lastChild.lastChild.textContent = sg() ? "Feira de Santana" : "São Gonçalo";
+    const p = corrida.prog.le(J.lado), a = corrida.prog.andou(p), v = j.viagem(), c = $("#pViagem .via"); $("#pSub").textContent = corrida.on ? `Corrida ${corrida.corr + 1}, ${corrida.def.nome}. ${corrida.riv.length ? `Você está em ${corrida.pos}º` : "Contra o relógio"}` : v ? `De ${v[0]} até ${v[1]}` : `${a} de ${corrida.META} km até ${j.chegada()}`;
+    c.style.setProperty("--f", v ? $("#barra").style.getPropertyValue("--f") || 0 : a / corrida.META); c.firstChild.textContent = v ? v[0] : sg() ? "São Gonçalo" : "Feira de Santana"; c.lastChild.lastChild.textContent = v ? v[1] : sg() ? "Feira de Santana" : "São Gonçalo";
     $("#nManobras").hidden = !$("#pManobras").childElementCount; $("#pRadio").append(radio); radio.hidden = false; atualiza(); dica.textContent = ""; if (!pausa.contains(document.activeElement)) { abre(""); $("#continuar").focus({ preventScroll: true }); }
   }
   // o mesmo painel de rádio serve pra tecla B, dirigindo, e pra pausa
