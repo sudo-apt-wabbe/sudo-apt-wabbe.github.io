@@ -18,7 +18,11 @@ export const assenta = (S, a) => { S.a = S.alvo = a; S.v = 0; };
 // a distância sai da abertura da lente: quando ela abre na velocidade a câmera chega mais perto, e o carro segue ocupando o mesmo tanto da tela enquanto a pista estica
 // comp, larg, alt: tamanho do veículo; f: abertura em graus; l: recuo da aceleração; vira: ângulo do carro na tela (de lado ele é mais comprido, e a câmera recua). Devolve L (até o centro do carro), H altura e pit inclinação
 const quanto = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
-export function proxima([comp, larg, alt], f, aspecto, l, vira) { const d = larg / (2 * Math.tan(f * Math.PI / 360) * Math.min(aspecto, 1.95) * (.68 - .26 * quanto(aspecto, .46, 1.78))); return { L: comp / 2 + Math.max(1.6, d) + l * .7 + Math.sin(vira) ** 2 * (4.2 - 2.7 * quanto(aspecto, .46, 1.78)), H: alt + .4 + (aspecto < 1 ? .35 : 0), pit: .17 }; }
+export function proxima([comp, larg, alt], f, aspecto, l, vira) { const d = larg / (2 * Math.tan(f * Math.PI / 360) * Math.min(aspecto, 1.95) * (.68 - .26 * quanto(aspecto, .46, 1.78))); return { L: comp / 2 + Math.max(1.6, d) + l + Math.sin(vira) ** 2 * (4.2 - 2.7 * quanto(aspecto, .46, 1.78)), H: alt + .3 + (aspecto < 1 ? .35 : 0), pit: .15, me: comp / 2 }; }
+
+// o jeito da Próxima. lente: abertura parada, o que abre até a velocidade cheia (vel, m/s) e no nitro; longe e perto: metros na arrancada, no nitro e na freada; dentro: metros que ela vai pra dentro da curva; pan: quanto olha pra saída; fora: quanto gira por fora na derrapagem
+export const PERTO = { lente: 59, abre: 22, vel: 80, nitro: 7, longe: .075, imp: .95, perto: .04, ritmo: .35, dentro: .55, pan: .2, fora: .22 };
+export const rapidez = (v) => { const q = quanto(Math.abs(v), 0, PERTO.vel); return q * (1.35 - .35 * q); };
 
 // ---------- tranco ----------
 // a câmera só treme em pancada: vai pro lado do golpe e volta, uma mola que morre em uns 0,35 s. q de 0 a 1; x, z rumo; y pra baixo

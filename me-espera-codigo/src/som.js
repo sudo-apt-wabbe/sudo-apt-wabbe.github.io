@@ -29,7 +29,7 @@ export class Som {
     // soltou o pé: a turbina alivia e o escapamento estala
     if (e.gas > .6) this.arma = true; else if (e.gas < .15 && this.arma) { this.arma = false; if (m.turbo > .4 && M.pressao > .4) this.sopro(3600, 1300, .32, .09 * m.turbo * M.pressao, this.cm); if (e.rpm > .5) for (let i = 0; i < m.estalo; i++) this.estalo(.05 + Math.random() * .65, .05 + Math.random() * .09); }
     this.vai(this.fora.frequency, dn ? 1500 : 20000, .06); if (this.eco) this.vai(this.eco.gain, e.mato ? 0 : .16, .4);
-    this.faixa(this.v, Math.min(.42, e.v * e.v / 3600), .1); this.vai(this.v.b.frequency, 380 + e.v * 5, .1); const rl = Math.min(1, e.v / 40); this.faixa(this.rol, rl * .07 * (1 - te), .1); this.faixa(this.jato, rl * mo * .07, .1);
+    this.faixa(this.v, (Math.min(.42, e.v * e.v / 3600) + (e.colada ? .2 * Math.min(1, Math.max(0, e.v - 40) / 50) : 0)), .1); this.vai(this.v.b.frequency, 380 + e.v * 5, .1); const rl = Math.min(1, e.v / 40); this.faixa(this.rol, rl * .07 * (1 - te), .1); this.faixa(this.jato, rl * mo * .07, .1);
     if (te > .05) this.gotas(); this.faixa(this.cas, te * Math.min(1, e.v / 14) * .22, .06); if (this.pd) this.vai(this.pd.gain, te * Math.min(1, e.v / 14) * .15, .06);
     const d = Math.min(1, Math.max(0, (e.desl - .12) / .3)) * (1 - te); this.faixa(this.pn, d * .16, .04); this.vai(this.cg.gain, d * d * .09 * (1 - .7 * mo), .04); this.vai(this.canto.playbackRate, .82 + Math.min(e.v, 50) * .009 - d * .16 + mo * .12, .08); this.faixa(this.rs, e.raspa > .02 ? e.raspa * .3 : 0, .03);
     // nitro: entra com um golpe de ar, sopra grave, sai aliviando
