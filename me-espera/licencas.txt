@@ -456,6 +456,7 @@ Mesmos termos MIT do three.js.
 
 ======================================================================
 Renda por setor censitário: IBGE, Censo Demográfico 2022 (dados adaptados)
+Relevo: IBGE, BDiA, Geomorfologia 1:250.000 (CC BY 4.0), dados adaptados
 
 ======================================================================
 Texturas do cenário (pasta texturas/), reduzidas e compactadas: Poly Haven, https://polyhaven.com, CC0 1.0 (domínio público)

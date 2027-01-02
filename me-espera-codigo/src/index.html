@@ -59,7 +59,12 @@
 <div id="salvo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 16.200L4.800 12l-1.400 1.400L9 19 21 7l-1.400-1.400z"/></svg>Progresso salvo</div>
 <div id="lugar" aria-hidden="true"></div>
 <div id="retoma" role="status" aria-label="Preparar" hidden><i></i></div>
-<div id="mapa" hidden><div id="mapaG"></div><p id="mapaMsg"></p><div class="bar"><button id="fecharMapa">Fechar mapa</button><button id="mapaTudo">Ver a viagem toda</button><button id="limparD" hidden>Voltar pra rota da viagem</button><span>Toque no mapa pra marcar um destino</span></div></div>
+<div id="mapa" hidden data-aba="mapa"><div id="mapaG"></div><p id="mapaMsg"></p><i id="mMira"></i>
+  <div id="mTopo"><div id="mAbas" role="tablist"><button role="tab" data-aba="mapa" aria-selected="true">Mapa</button><button role="tab" data-aba="pistas" aria-selected="false" hidden>Racing Map</button></div><p>Toque no mapa pra marcar um destino</p></div>
+  <section id="mPistas" aria-label="Pistas de corrida"><div id="mLista"></div></section>
+  <button id="mNorte" aria-label="Virar pro norte"><b>N</b><svg viewBox="0 0 24 24"><path d="M12 2l8 20-8-5-8 5z"/></svg></button>
+  <ul id="mLeg"><li class="eu">Você</li><li class="ro">Rota</li><li class="al">Destino</li><li class="ri">Rival</li><li class="pi" hidden>Pista</li><li class="br">Rodovia</li><li class="ru">Rua</li></ul>
+  <div id="mBar"><button id="fecharMapa">Fechar<span> mapa</span></button><button id="mCentro">Onde estou</button><button id="mapaTudo"><span>Ver a </span>viagem<span> toda</span></button><button id="limparD" hidden>Voltar<span> pra rota da viagem</span></button></div><div id="mEsc"><b></b></div></div>
 <div id="pausa" role="dialog" aria-modal="true" aria-label="Pausa" hidden>
   <nav aria-label="Pausa">
     <button id="continuar"><span>Voltar a dirigir</span><small id="pSub"></small></button>
