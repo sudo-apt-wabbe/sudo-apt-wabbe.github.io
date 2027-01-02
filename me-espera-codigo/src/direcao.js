@@ -8,9 +8,17 @@ export const pega = (V, v) => V.ad * lerp(V.fech, 1, clamp((Math.abs(v) - 14) / 
 // força do pneu pelo ângulo de escorregamento (1 = o ângulo do pico): sobe macio, segura no pico e perde pouco depois, então avisa antes e volta fácil
 const pneu = (x) => Math.sin(1.35 * Math.atan(2.32 * x)), PICO_F = 7 * G, PICO_T = 6 * G;
 
+// freio de mão. J.mt: segundos segurando; J.mk: força, de 0 a 1. Toque só solta a traseira; dali até 1,4 s ela cresce, e soltando some em 0,2 s. J.mAn: quanto o botão do controle está apertado, se ele for analógico (null na tecla e no toque). J.ms: quanto a traseira está solta
+const SOLTA = 7;
+function puxao(J, h) { if (J.mao) { J.mt = Math.min(1.4, (J.mt || 0) + h); J.ms = 1; } else { J.mt = Math.max(0, (J.mt || 0) - h * SOLTA); J.ms = Math.max(0, (J.ms || 0) - h * 5); } if (J.mao && J.mAn != null) { J.mk = (J.mk || 0) + (J.mAn - (J.mk || 0)) * (1 - Math.exp(-h * 14)); J.mt = .12 + 1.28 * J.mk; } else { const s = clamp((J.mt - .12) / 1.28, 0, 1); J.mk = (s + s * s * (3 - 2 * s)) / 2; } }
+// m/s² que ele tira agora: menos que o pedal. De lado o pneu já raspa (J.perda), devagar sobra embalo pro cavalo de pau, e com o acelerador junto ele segura o drift em vez de parar
+export const trava = (J, amb) => J.ms > 0 ? J.ms * (J.dr ? (.4 + (J.gas > .3 ? 5 : 7.2) * J.mk) * lerp(.3, 1, clamp((Math.abs(J.v) - 12) / 16, 0, 1)) : .7 + 7.8 * J.mk) * (1 - .2 * amb.molhado - .35 * amb.terra) : 0;
+// com a roda de trás presa sobra pouco motor
+export const motor = (J) => 1 - (J.dr ? .5 : .85) * (J.mk || 0);
+
 // amb: molhado, terra (0 a 1, conta grama), chao (rua de terra), fo (fora da pista), ajuda, auto, as (assistência na derrapagem: 0 desligada, .5 leve, 1 média), pista ({ h, t }: rumo e segundos até o ponto da pista logo à frente, ou null). Devolve a derrapagem que acabou agora, se acabou
 export function dirige(J, V, dt, amb) { let fim = null; J.perda = 0; const n = Math.ceil(dt * 200), h = dt / n;
-  for (let i = 0; i < n; i++) { if (J.quer != null) { volante(J, h * V.re); }
+  for (let i = 0; i < n; i++) { if (J.quer != null) { volante(J, h * V.re); } puxao(J, h);
     if (amb.auto) J.dr = J.gira = J.pat = null; else if (!J.pat && J.v < -1.6 && J.gas > .5 && !J.gira) J.pat = sai(J, V, amb); if (J.gira) gira(J, V, h, n, amb); else if (J.pat) patina(J, V, h, n); else if (J.dr) fim = derrapa(J, V, h, n, amb) || fim; else anda(J, V, h, n, amb); }
   return fim; }
 
@@ -25,7 +33,7 @@ function anda(J, V, h, n, amb) {
   if (v < 1.5) { J.yr = lerp(J.yr || 0, kin, 1 - Math.exp(-h * 14)); J.h += J.yr * h; J.ang += dAng(J.h, J.ang) * (1 - Math.exp(-h * 14)); J.escor = 0; J.ali = J.pot = 0; return; }
   // o peso vai pra frente freando e pra trás acelerando
   const pf = clamp(.482 - Math.max(J.ax || 0, lerp(-20, J.freio > .02 ? -4 : -1.5, clamp((v - 40) / 12, 0, 1))) * (.003 + .002 * V.ro), .42, .58), cf = A * pf, ct = A * (1 - pf), mot = J.gas > .02 ? V.ap * J.gas * (1 - (v / V.vm) ** 2) : 0, fr = J.freio > .02 ? V.fr * J.freio : 0, tras = V.tr === "traseira" ? 1 : V.tr === "corrente" ? .5 : .55;
-  const gasta = (f, c) => Math.sqrt(1 - Math.min(.7, f / (c * 1.55)) ** 2), gf = gasta(mot * (V.tr === "integral" ? .45 : 0) + fr * .58, cf), gt = gasta(mot * tras + fr * .42, ct) * (J.mao ? .42 : 1);
+  const gasta = (f, c) => Math.sqrt(1 - Math.min(.7, f / (c * 1.55)) ** 2), gf = gasta(mot * (V.tr === "integral" ? .45 : 0) + fr * .58, cf), gt = gasta(mot * tras + fr * .42, ct) * (J.ms > 0 ? lerp(1, .42 - .14 * J.mk, J.ms) : 1);
   const b = dAng(J.ang, J.h), vx = Math.max(4, v * Math.cos(b)), vy = v * Math.sin(b), r = J.yr || 0, sobra = Math.sign(b) * Math.max(0, Math.abs(b) - 5 * G);
   // volante todo põe o pneu da frente no pico, nunca muito além; escorregando, as rodas ajudam a apontar pra onde o carro vai
   const d = J.st * (dk + PICO_F * .8 * J.st * J.st * clamp((av - 6) / 8, 0, 1)) + sobra * (amb.ajuda || amb.auto ? .8 : .5), ef = Math.atan((vy + meio * r) / vx) - d, et = Math.atan((vy - meio * r) / vx), mole = 1 + .5 * amb.chao + .3 * amb.molhado, Ff = -cf * gf * pneu(ef / (PICO_F * mole)), Ft = -ct * gt * pneu(et / (PICO_T * mole)), w = (Ff + Ft) / Math.max(v, 3), lento = clamp((v - 2) / 4, 0, 1);
@@ -61,7 +69,7 @@ function derrapa(J, V, h, n, amb) {
   // assistência: enquanto a pista curva pra esse lado, o acelerador segura a derrapagem mesmo com o volante solto, e dedo que solta e volta não derruba; soltar o acelerador, contraesterçar ou chegar na reta encerra
   const curva = as && amb.pista ? 2 * Math.sin(dAng(amb.pista.h, J.ang)) / amb.pista.t : 0, u = !as ? u0 : u0 < -.2 ? u0 * (d.k < .15 ? 1 - .4 * as : 1) : J.gas > .3 ? Math.max(u0, d.q * .8 * as, curva * d.l > .2 ? .5 * as : 0) : u0, gas = J.gas > .3 || as > 0 && d.p > 0 && u > .1 && !(J.freio > .1), esc = 1 + .22 * amb.molhado + .35 * amb.terra, teto = V.roda * G; let alvo, r;
   // o acelerador manda no ângulo e o volante na linha: virando pra dentro abre até onde o carro segura, contraesterço traz de volta e, insistindo, troca de lado; sem pé endireita; freio de mão passa do ponto
-  if (J.mao) { const m = 38; alvo = (u > 0 ? lerp(m, V.roda + 25, u) : lerp(m, -34, Math.min(1, -u * 1.15))) * G; if (as && d.mt < 1 + .5 * as && !(u0 > .9 && v < 28)) alvo = Math.min(alvo, teto - 10 * G); r = (amb.ajuda ? .9 : 1.35) + 2.9 * clamp(-u * 1.5, 0, 1); /* insistindo além do limite ele atravessa de vez */ if (d.b > teto * .97 && u > .8) { alvo = 205 * G; r = .9; } }
+  if (J.mao) { const m = 38; alvo = (u > 0 ? lerp(m, V.roda + 25, u) * lerp(.6, 1.04, J.mk) : lerp(m, -34, Math.min(1, -u * 1.15))) * G; if (as && d.mt < 1 + .5 * as && !(u0 > .9 && v < 28)) alvo = Math.min(alvo, teto - 10 * G); r = (amb.ajuda ? .9 : 1.35) * (.88 + .6 * J.mk) + 2.9 * clamp(-u * 1.5, 0, 1); /* insistindo além do limite ele atravessa de vez */ if (d.b > teto * .97 && u > .8) { alvo = 205 * G; r = .9; } }
   else if (gas) { alvo = (u > 0 ? lerp(2, V.dmax * (.45 + .55 * Math.max(J.gas, as ? .8 : 0)), Math.min(1, u * 1.2) ** .7) : lerp(2, -14, -u)) * G; if (as && u > .1) alvo = lerp(alvo, V.dmax * .82 * G, .6 * as); r = alvo > d.b ? V.dres : (V.tr === "traseira" ? 1.9 : 2.3) - 1.5 * Math.min(0, u) + (as && d.k > .15 ? as : 0); }
   else { alvo = 0; r = J.freio > .1 ? 3.4 : 2.4; }
   if (alvo > 0) alvo *= esc; if (!J.mao) alvo = Math.min(alvo, teto * .9);
