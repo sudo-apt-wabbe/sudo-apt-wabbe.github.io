@@ -5,6 +5,7 @@
 // derrapagem: solta (segundos de pé embaixo até a traseira ir embora), dmax ângulo que segura no acelerador, dres pressa do ângulo, roda ângulo em que perde o carro; ent ângulo da traseira em que frear, virar e pisar vira derrapagem; drift é só a barra da garagem. Tamanho e colisão são iguais pra todos
 const BASE = { L: 2.7, st: .62, raio: .95, e: 1.35, larg: 1.9, ac: 7.4, arr: .85, vm: 58, fr: 10.5, ad: 1, fech: 1, m: 1.1, tr: "integral", re: 1, es: 1, ro: 1, solta: 9, dmax: 44, dres: 2.4, roda: 80, drift: .6, ent: 9.3 };
 
+export const RITMO = { vm: 1.45, ac: 1.42 }; // tudo que anda ficou mais rápido por igual: o jeito de cada um continua na tabela
 export const CARROS = {
   carro: { tipo: "Conceito", sempre: true, dir: { ...BASE, frase: "Equilibrado em tudo. O melhor pra aprender a estrada." }, cred: ["Car Concept", "Eric Chadwick, Darmstadt Graphics Group", "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept", "CC BY 4.0"] },
   trovao: { tipo: "Cupê de rua", cor: 0x1756ad, tam: [4.65, 1.98, 1.3], dir: { ...BASE, ac: 8.2, arr: 1.25, vm: 56, fr: 10.8, ad: 1.1, m: 1.5, es: 1.15, ent: 8.5, ro: .9, dmax: 38, dres: 2.1, roda: 86, drift: .55, frase: "Tração nas quatro: larga na frente e gruda na curva." }, olho: [-.36, 1.08, .02], cred: ["Nissan Skyline R34 GT-R", "tikiteyboo", "https://blendswap.com/blend/21982", "CC BY 3.0"] },
@@ -27,6 +28,7 @@ export const CANOS = { carro: CONCEITO, cupe: CONCEITO,
   rubi: { d: [0, 0, 1], l: par(.601, .33, 2.196, .096) } };
 
 // nome de carro sorteado, só pros rivais: mesma semente, mesmo nome
+for (const V of Object.values(CARROS).map((c) => c.dir)) { V.ap = V.ac; V.vm *= RITMO.vm; V.ac *= RITMO.ac; } // ap: o arranque que o pneu sente, pra curva não mudar
 const G = { m: ["Trovão", "Jacaré", "Pão de Queijo", "Boleto", "Caramelo", "Pagode", "Cuscuz", "Foguete", "Tamanduá", "Gambá", "Pastel", "Busão"], f: ["Baronesa", "Capivara", "Marmita", "Sogra", "Coxinha", "Jamanta", "Gambiarra", "Pamonha", "Lombriga", "Rapadura", "Buzina", "Carreta"] };
 const Q = { m: ["Turbinado", "Nervoso", "Atrasado", "Rebaixado", "Envenenado", "Sem Freio", "do Asfalto", "da Madrugada", "Fujão", "Invocado"], f: ["Turbinada", "Nervosa", "Atrasada", "Rebaixada", "Envenenada", "Sem Freio", "do Asfalto", "da Madrugada", "Fujona", "Invocada"] };
 const F = ["GT", "2000", "Turbo", "SL", "1.0", "V8", "Plus", "16V", "3000", "Flex"];

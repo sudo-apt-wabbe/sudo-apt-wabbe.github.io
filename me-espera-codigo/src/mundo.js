@@ -255,7 +255,7 @@ export class Mundo {
   async guardar(cx, u, r) { try { await cx.put(u, r); const l = await cx.keys(); for (const a of l.slice(0, Math.max(0, l.length - 300))) await cx.delete(a); } catch { } }
   atualizar(P) {
     const raio = (this.leve ? 650 : 1000) / k(P.z), quer = new Set(); for (const dx of [-1, 0, 1]) for (const dz of [-1, 0, 1]) quer.add(tileOf(P.x + dx * raio) + "/" + tileOf(P.z + dz * raio));
-    const centro = this.centro = tileOf(P.x) + "/" + tileOf(P.z); for (const q of [centro, ...quer]) if (!this.tiles.has(q)) this.pedir(q);
+    const ve = P.v > 30 ? P.v * 9 / k(P.z) : 0; if (ve) quer.add(tileOf(P.x + Math.sin(P.ang) * (raio + ve)) + "/" + tileOf(P.z - Math.cos(P.ang) * (raio + ve))); const centro = this.centro = tileOf(P.x) + "/" + tileOf(P.z); for (const q of [centro, ...quer]) if (!this.tiles.has(q)) this.pedir(q);
     for (const [q, t] of this.tiles) if (!quer.has(q)) { const [x, y] = q.split("/").map(Number), d = Math.max(Math.abs((x + .5) * TS - 20037508.34 - P.x), Math.abs((y + .5) * TS - 20037508.34 - P.z)); if (d > TS / 2 + raio * 1.5 && !t.carregando) this.tirar(q, t); }
     const kk = k(P.z); lugarAsf(P, kk); for (const [q, t] of this.tiles) if (t.g) { const s = kk / t.K; if (t.sombPosto) t.sombPosto.castShadow = !this.leve && q === centro; t.g.scale.set(s, 1, s); t.g.position.set((t.X0 - P.x) * kk, 0, (t.Z0 - P.z) * kk); }
     // o desenho do chão (e a grama) sai do lugar no mapa, igual pros dois: conta a partir do canto de um bloco de 2 x 2 pedaços, com o k do meio dele. Com o k de agora o chão escorregaria de lado, porque k muda com a latitude

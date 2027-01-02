@@ -1,5 +1,5 @@
 // Jeito de cada carro (a tabela é o campo dir de carros.js), pneus e derrapagem. Aqui é só conta: mexe no J que recebe, não sorteia nada e anda em passos curtos, então dá igual em qualquer FPS.
-import { CARROS } from "./carros.js";
+import { CARROS, RITMO } from "./carros.js";
 import { gira } from "./giro.js";
 const G = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), lerp = (a, b, t) => a + (b - a) * t, dAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
@@ -24,12 +24,12 @@ function anda(J, V, h, n, amb) {
   const dk = Math.min(V.st / (1 + av * (V.L < 2 ? .055 : .062)), Math.atan(V.L * A * .97 / Math.max(1, v * v))); J.mx = dk; const kin = v * Math.tan(J.st * dk) / V.L;
   if (v < 1.5) { J.yr = lerp(J.yr || 0, kin, 1 - Math.exp(-h * 14)); J.h += J.yr * h; J.ang += dAng(J.h, J.ang) * (1 - Math.exp(-h * 14)); J.escor = 0; J.ali = J.pot = 0; return; }
   // o peso vai pra frente freando e pra trás acelerando
-  const pf = clamp(.482 - (J.ax || 0) * (.003 + .002 * V.ro), .42, .58), cf = A * pf, ct = A * (1 - pf), mot = J.gas > .02 ? V.ac * J.gas * (1 - (v / V.vm) ** 2) : 0, fr = J.freio > .02 ? V.fr * J.freio : 0, tras = V.tr === "traseira" ? 1 : V.tr === "corrente" ? .5 : .55;
+  const pf = clamp(.482 - Math.max(J.ax || 0, lerp(-20, J.freio > .02 ? -4 : -1.5, clamp((v - 40) / 12, 0, 1))) * (.003 + .002 * V.ro), .42, .58), cf = A * pf, ct = A * (1 - pf), mot = J.gas > .02 ? V.ap * J.gas * (1 - (v / V.vm) ** 2) : 0, fr = J.freio > .02 ? V.fr * J.freio : 0, tras = V.tr === "traseira" ? 1 : V.tr === "corrente" ? .5 : .55;
   const gasta = (f, c) => Math.sqrt(1 - Math.min(.7, f / (c * 1.55)) ** 2), gf = gasta(mot * (V.tr === "integral" ? .45 : 0) + fr * .58, cf), gt = gasta(mot * tras + fr * .42, ct) * (J.mao ? .42 : 1);
   const b = dAng(J.ang, J.h), vx = Math.max(4, v * Math.cos(b)), vy = v * Math.sin(b), r = J.yr || 0, sobra = Math.sign(b) * Math.max(0, Math.abs(b) - 5 * G);
   // volante todo põe o pneu da frente no pico, nunca muito além; escorregando, as rodas ajudam a apontar pra onde o carro vai
   const d = J.st * (dk + PICO_F * .8 * J.st * J.st * clamp((av - 6) / 8, 0, 1)) + sobra * (amb.ajuda || amb.auto ? .8 : .5), ef = Math.atan((vy + meio * r) / vx) - d, et = Math.atan((vy - meio * r) / vx), mole = 1 + .5 * amb.chao + .3 * amb.molhado, Ff = -cf * gf * pneu(ef / (PICO_F * mole)), Ft = -ct * gt * pneu(et / (PICO_T * mole)), w = (Ff + Ft) / Math.max(v, 3), lento = clamp((v - 2) / 4, 0, 1);
-  let nr = r + meio * (Ff - Ft) / (meio * meio * .62) * h; nr += (w - nr) * (1 - Math.exp(-h * V.es * (3 + (Math.abs(b) > 10 * G && !J.mao ? 11 : 0)))); nr = lerp(kin, nr, lento); J.yr = nr; J.wr = w; J.h += nr * h; J.ang += lerp(nr, w, lento) * h; if (lento < 1) J.ang += dAng(J.h, J.ang) * (1 - lento) * (1 - Math.exp(-h * 14));
+  let nr = r + meio * (Ff - Ft) / (meio * meio * .62) * h; nr += (w - nr) * (1 - Math.exp(-h * V.es * (3 + Math.max(0, v - 50) * .3 + (Math.abs(b) > 10 * G && !J.mao ? 11 : 0)))); nr = lerp(kin, nr, lento); J.yr = nr; J.wr = w; J.h += nr * h; J.ang += lerp(nr, w, lento) * h; if (lento < 1) J.ang += dAng(J.h, J.ang) * (1 - lento) * (1 - Math.exp(-h * 14));
   J.escor = Math.max(Math.abs(et) / PICO_T, Math.abs(ef) / PICO_F * .85); J.perda += (Math.abs(Ff * Math.sin(ef)) + Math.abs(Ft * Math.sin(et))) * .3 / n;
   entra(J, V, h, amb);
 }
@@ -74,4 +74,4 @@ function roda(J, h, n) { const r = J.roda; r.g += (1.4 + r.f * 1.5 - r.g) * (1 -
 const todos = Object.values(CARROS).map((c) => c.dir), jeitos = new Map(), media = (f) => todos.reduce((a, V) => a + f(V), 0) / todos.length, puxa = (V, f) => 1 + .25 * (f(V) / media(f) - 1);
 export const jeito = (n) => { const V = CARROS[n] ? CARROS[n].dir : null; if (!V) return { vel: 1, ac: 1, curva: 1 }; if (!jeitos.has(n)) jeitos.set(n, { vel: puxa(V, (q) => q.vm), ac: puxa(V, (q) => q.ac * (.5 + q.arr / 1.7)), curva: puxa(V, (q) => q.ad * q.fech) }); return jeitos.get(n); };
 // as quatro barras da garagem, de 0 a 1
-export function barras(n) { const V = CARROS[n].dir, b = (v, a, z) => clamp(.15 + .85 * (v - a) / (z - a), .08, 1); return [["Velocidade", b(V.vm, 53, 74)], ["Arrancada", b(V.ac * (.5 + V.arr / 1.7), 6.3, 10.6)], ["Curva", b(V.ad * V.fech, .86, 1.2)], ["Drift", V.drift]]; }
+export function barras(n) { const V = CARROS[n].dir, b = (v, a, z) => clamp(.15 + .85 * (v - a) / (z - a), .08, 1); return [["Velocidade", b(V.vm / RITMO.vm, 53, 74)], ["Arrancada", b(V.ap * (.5 + V.arr / 1.7), 6.3, 10.6)], ["Curva", b(V.ad * V.fech, .86, 1.2)], ["Drift", V.drift]]; }

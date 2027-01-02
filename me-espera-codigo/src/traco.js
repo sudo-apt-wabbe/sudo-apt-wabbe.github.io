@@ -2,7 +2,7 @@
 // Cada ponto (um a cada 2 m) é calculado uma vez e fica parado no mundo: só as pontas e as cores mudam enquanto o carro anda.
 import * as THREE from "three";
 import { k } from "./geo.js";
-const PASSO = 2, N = 62, LOTE = 16, BORDA = 24, FOLGA = 1.5, FREIA = 5, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), dAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), sobe = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+const PASSO = 2, N = 124, LOTE = 16, BORDA = 24, FOLGA = 1.5, FREIA = 8, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), dAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), sobe = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
 // j: J, gps, mundo, U, ader (aceleração lateral que o pneu aguenta no asfalto) e corrida, que nasce depois
 export function criarTraco(cena, j) {
   const { J, gps, mundo, U } = j, cru = new Map(), pts = new Map(), pos = new Float32Array(N * 6), dado = new Float32Array(N * 8), g = new THREE.BufferGeometry(), ix = []; for (let i = 0; i < N - 1; i++) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
@@ -10,7 +10,7 @@ export function criarTraco(cena, j) {
   // uma seta a cada 4 m; quando é pra frear nascem outras no meio, todas engrossam e a faixa fecha e alarga: dá pra ler sem ver a cor. De longe vira um tom só, senão cintila
   const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uA: { value: 0 }, uNoite: U.noite }, vertexShader: "attribute vec4 aD;varying vec4 v;void main(){v=aD;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: `varying vec4 v;uniform float uA,uNoite;
 float seta(float s,float e){float w=fwidth(s)+.02,f=abs(fract(s/4.)-.5)*4.;return mix(smoothstep(e+w,e-w,f),e*.85,smoothstep(.7,2.,w));}
-void main(){float u=abs(v.x),h=clamp(v.z,0.,1.),s=v.y+u*.9,e=mix(.4,.58,h);float a=max(seta(s,e),seta(s+2.,e)*smoothstep(.3,.7,h));a=max(a,.5*smoothstep(.3,.8,h));a*=smoothstep(1.,1.-max(.12,fwidth(v.x)*1.5),u)*smoothstep(7.,13.,v.w)*smoothstep(120.,70.,v.w)*uA;
+void main(){float u=abs(v.x),h=clamp(v.z,0.,1.),s=v.y+u*.9,e=mix(.4,.58,h);float a=max(seta(s,e),seta(s+2.,e)*smoothstep(.3,.7,h));a=max(a,.5*smoothstep(.3,.8,h));a*=smoothstep(1.,1.-max(.12,fwidth(v.x)*1.5),u)*smoothstep(7.,13.,v.w)*smoothstep(240.,140.,v.w)*uA;
 vec3 c=h<.5?mix(vec3(.05,.78,.56),vec3(1.,.66,.04),smoothstep(.1,.45,h)):mix(vec3(1.,.66,.04),vec3(.95,.07,.04),smoothstep(.55,.9,h));gl_FragColor=vec4(c*mix(1.,.5,uNoite),a*.8);
 #include <tonemapping_fragment>
 #include <colorspace_fragment>

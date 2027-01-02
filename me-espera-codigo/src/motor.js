@@ -29,7 +29,7 @@ export function laco(a, nome, n) {
   if (ar) for (let i = 0; i < T; i++) d[i] *= Math.random() * 2 - 1; let me = 0, q = 0; for (const v of d) me += v / T; for (let i = 0; i < T; i++) { d[i] -= me; q += d[i] * d[i] / T; } q = .2 / Math.sqrt(q); for (let i = 0; i < T; i++) d[i] *= q; guardados.set(ch, b); return b;
 }
 // giro de quem não é o jogador, só pela velocidade (mesmas marchas da física)
-export function giroDe(v) { const G = [0, 9, 17, 26, 36, 47, 60]; let m = 1; while (m < 6 && v > G[m] * .92) m++; return Math.min(1, .16 + v / G[m] * .8); }
+export function giroDe(v) { const G = [0, 13, 24, 37, 51, 67, 87]; let m = 1; while (m < 6 && v > G[m] * .92) m++; return Math.min(1, .16 + v / G[m] * .8); }
 let curva; // distorção macia, um pouco torta (harmônicos pares)
 const CURVA = () => curva ||= Float32Array.from({ length: 1025 }, (_, i) => { const x = (i / 512 - 1) * 4; return Math.tanh(x + .18 * x * x / (1 + x * x)); });
 
