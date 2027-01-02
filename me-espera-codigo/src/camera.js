@@ -21,9 +21,19 @@ const quanto = (v, a, b) => Math.min(1, Math.max(0, (v - a) / (b - a)));
 export function proxima([comp, larg, alt], f, aspecto, l, vira) { const d = larg / (2 * Math.tan(f * Math.PI / 360) * Math.min(aspecto, 1.95) * (.68 - .26 * quanto(aspecto, .46, 1.78))); return { L: comp / 2 + Math.max(1.6, d) + l + Math.sin(vira) ** 2 * (4.2 - 2.7 * quanto(aspecto, .46, 1.78)), H: alt + .3 + (aspecto < 1 ? .35 : 0), pit: .15, me: comp / 2 }; }
 
 // o jeito da Próxima. lente: abertura parada, o que abre até a velocidade cheia (vel, m/s) e no nitro; longe e perto: metros na arrancada, no nitro e na freada; dentro: metros que ela vai pra dentro da curva; pan: quanto olha pra saída; fora: quanto gira por fora na derrapagem
-export const PERTO = { lente: 59, abre: 22, vel: 80, nitro: 7, longe: .075, imp: .95, perto: .04, ritmo: .35, dentro: .55, pan: .2, fora: .22 };
+export const PERTO = { lente: 59, abre: 22, vel: 80, nitro: 1.6, longe: .075, imp: .95, perto: .04, ritmo: .35, dentro: .55, pan: .2, fora: .22 };
 export const rapidez = (v) => { const q = quanto(Math.abs(v), 0, PERTO.vel); return q * (1.35 - .35 * q); };
 
+// ---------- lente da direção ----------
+// nitro abre, troca de marcha fecha num piscar, freada fecha enquanto dura. Um manda por vez: batida > freada > troca > nitro. px: quanto a câmera chega perto (m)
+export const LENTE = { n: 0, tn: 9, te: 0, f1: 0, f: 0, g: 0, tg: 9, ga: 0, gd: .07, b: 0, px: 0 };
+const ABRE = [[11, 7, 4.5, .25], [6.5, 3.5, 2.5, .5], [4.5, 2, 1.5, 0]]; // próxima, normal, dentro: nitro, freada, troca (graus) e aproximação (m)
+// f: força da troca; corte: segundos sem força daquele motor. Trocas coladas perdem força e nunca somam
+export function trocou(f, corte, sobe) { const L = LENTE; L.ga = f * (.35 + .65 * Math.min(1, L.tg / .6)) * (sobe ? 1 : .45); L.tg = 0; L.gd = lim(.045 + corte * .25, .08); }
+export function lente(dt, vista, { nitro, freio, mao, v, m, calmo }) { const L = LENTE, A = ABRE[vista], e = (r) => 1 - Math.exp(-dt * r); L.tn = nitro ? L.tn + dt : -dt; if (L.tn < 0) L.tn = 0;
+  L.n += (+!!nitro - L.n) * e(nitro ? 8 : 2.6); L.te = freio > .02 || mao ? L.te + dt : 0; L.f1 += ((v > 3 && L.te > .09 ? /* toque curto não pulsa */ Math.max(freio * Math.min(1, v / 30), mao ? .25 * Math.min(1, v / 30) : 0) : 0) - L.f1) * e(nitro ? 30 : 16); L.f += (L.f1 - L.f) * e(L.f1 > L.f ? 15 : 7);
+  L.tg += dt; const q = (L.tg - L.gd) / .3, g = q < 0 ? 1 : q < 1 ? Math.cos(q * Math.PI / 2) ** 2 : 0; L.g += (g * L.ga - L.g) * e(60); L.b += (+!!TRANCO.s - L.b) * e(TRANCO.s ? 40 : 7); if (L.g < .002 && !g) L.g = 0;
+  const s = L.tn / .11, li = 1 - L.b, t = L.g * (1 - Math.min(1, L.f * 1.5)) * (calmo ? 0 : m); L.px = li * A[3] * (L.f + t * .8); return li * (A[0] * L.n * (calmo ? .5 : 1) + (nitro && !calmo ? A[0] * .3 * s * Math.exp(1 - s) : 0) - A[1] * L.f * (calmo ? .5 : 1) - A[2] * t); }
 // ---------- tranco ----------
 // a câmera só mexe em pancada: é jogada pro lado do golpe, volta passando um pouco do ponto e para. Tudo sai de s (0 a 1), que vem da velocidade perdida; a duração é contada, de 0,18 a 0,5 s, então nunca sobra balanço
 // s força, t idade, d duração, x, z rumo, y pra baixo; para: segundos de quase parada; b: desfoque do centro pra fora; o: onde a câmera está agora [x, y, z, inclina, tomba, abre]
