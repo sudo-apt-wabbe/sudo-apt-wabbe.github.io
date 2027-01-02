@@ -34,7 +34,7 @@ if(L>.7){float N=uLim>.061?${alta ? "17." : "9."}:${alta ? "13." : "6."};vec3 W=
 float w=${alta ? "smoothstep(l*1.15+1.,l*.8,dd)" : "step(.01,l)"};/* amostra que não passou por aqui conta como a cor do próprio ponto: um poste fino vira um véu fino, não um fantasma */ vec3 m=1.+vec3(1.,0.,-1.)*t*min(sep*60.,.75);S+=(w>0.?mix(c,min(texture2D(tDiffuse,q).rgb,vec3(12.)),w):c)*m;W+=m;}c=S/W;}}}
 else if(sep>1e-5){vec2 o=d*sep;c.r=texture2D(tDiffuse,u-o).r;c.b=texture2D(tDiffuse,u+o).b;}
 if(uSoco>.001){/* batida forte: por um instante tudo risca do centro pra fora */vec2 e=d*uSoco*smoothstep(.12,.7,r);vec3 S=vec3(0.);for(float i=0.;i<8.;i++)S+=min(texture2D(tDiffuse,u-e*(i+n)/8.).rgb,vec3(12.));c=mix(c,S/8.,smoothstep(.1,.25,r));}
-if(uBri>.5)c+=texture2D(tBri,u).rgb;c*=1.-.22*smoothstep(.55,1.25,r);float lu=dot(c,vec3(.2126,.7152,.0722));/* luz forte demais cede aos poucos, em vez de virar um borrão branco */float te=mix(1.5,.75,uNo);if(lu>te){float m=pow(te/lu,.5+.36*uNo);c*=m;lu*=m;}c=max(vec3(0.),mix(vec3(lu),c,1.16));c*=mix(fria,quente,smoothstep(.02,.5,lu))*pow(max(lu,.001)/.18,ct-1.);
+if(uBri>.5)c+=texture2D(tBri,u).rgb;c*=1.-(.22+min(.4,uSoco*3.))*smoothstep(.55-uSoco*1.5,1.25,r);float lu=dot(c,vec3(.2126,.7152,.0722));/* luz forte demais cede aos poucos, em vez de virar um borrão branco */float te=mix(1.5,.75,uNo);if(lu>te){float m=pow(te/lu,.5+.36*uNo);c*=m;lu*=m;}c=max(vec3(0.),mix(vec3(lu),c,1.16));c*=mix(fria,quente,smoothstep(.02,.5,lu))*pow(max(lu,.001)/.18,ct-1.);
 gl_FragColor=vec4(c,1.);
 #include <tonemapping_fragment>
 gl_FragColor.rgb=estilo(gl_FragColor.rgb,uQ);

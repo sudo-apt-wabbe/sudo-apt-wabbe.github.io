@@ -30,30 +30,49 @@ export const PERTO = { lente: 59, abre: 22, vel: 80, nitro: 1.6, longe: .075, im
 export const rapidez = (v) => { const q = quanto(Math.abs(v), 0, PERTO.vel); return q * (1.35 - .35 * q); };
 
 // ---------- lente da direção ----------
-// nitro abre, troca de marcha fecha num piscar, freada fecha enquanto dura. Um manda por vez: batida > freada > troca > nitro. px: quanto a câmera chega perto (m)
-export const LENTE = { n: 0, tn: 9, te: 0, f1: 0, f: 0, g: 0, tg: 9, ga: 0, gd: .07, b: 0, px: 0 };
-const ABRE = [[11, 7, 4.5, .25], [6.5, 3.5, 2.5, .5], [4.5, 2, 1.5, 0]]; // próxima, normal, dentro: nitro, freada, troca (graus) e aproximação (m)
+// nitro abre, troca de marcha fecha num piscar, freada fecha enquanto dura, batida fecha num estalo. Um manda por vez: batida > freada > troca > nitro. px: quanto a câmera chega perto (m)
+// cfg.movCam: quanto a câmera se mexe. troca, freada, nitro: graus na [próxima, normal, dentro]; bate: graus da batida; golpe: força do tranco na [suave, firme]; vai: recuo, freada, abertura e inclinação; treme: tremor em alta
+export const MOV = {
+  exagerado: { troca: [14, 9, 7], piso: .74, freada: [9, 5, 3.6], nitro: [12, 8, 6], bate: [1, .9, .6], golpe: [1, 1.5], suave: 1, vai: 1.4, perto: .55, treme: 1 },
+  normal: { troca: [4.5, 2, 1.5], piso: 0, freada: [6.5, 3.5, 2.5], nitro: [11, 7, 4.5], bate: [.35, .3, .2], golpe: [.5, 1], suave: .5, vai: 1, perto: .25, treme: 0 },
+  leve: { troca: [2.2, 1.2, .8], piso: 0, freada: [3.2, 1.8, 1.2], nitro: [6, 4, 2.5], bate: [.15, .12, .08], golpe: [.3, .5], suave: .5, vai: .7, perto: .1, treme: 0 },
+};
+export const LENTE = { n: 0, tn: 9, te: 0, f1: 0, f: 0, g: 0, tg: 9, ga: 0, gr: 1, gd: .06, b: 0, px: 0, l: 0, tl: 9, dl: .6, bx: 0 };
 // f: força da troca; corte: segundos sem força daquele motor. Trocas coladas perdem força e nunca somam
-export function trocou(f, corte, sobe) { const L = LENTE; L.ga = f * (.35 + .65 * Math.min(1, L.tg / .6)) * (sobe ? 1 : .45); L.tg = 0; L.gd = lim(.045 + corte * .25, .08); }
-export function lente(dt, vista, { nitro, freio, mao, v, m, calmo }) { const L = LENTE, A = ABRE[vista], e = (r) => 1 - Math.exp(-dt * r); L.tn = nitro ? L.tn + dt : -dt; if (L.tn < 0) L.tn = 0;
+export function trocou(f, corte, sobe) { const L = LENTE; L.ga = Math.min(1, f) * (sobe ? 1 : .5); L.gr = .35 + .65 * Math.min(1, L.tg / .6); L.tg = 0; L.gd = lim(.04 + corte * .2, .065); }
+// fecha até 1 em tb segundos e volta em d, passando um pouco do ponto
+const pisca = (t, tb, d) => { const k = (t - tb) / d; return k < 0 ? Math.sin(t / tb * Math.PI / 2) : k < 1 ? Math.cos(k * 2.3) * (1 - k) : 0; };
+export function lente(dt, vista, { nitro, freio, mao, v, suave, calmo, mov }) { const L = LENTE, e = (r) => 1 - Math.exp(-dt * r), A = [mov.nitro[vista], mov.freada[vista], mov.troca[vista]]; L.tn = nitro ? L.tn + dt : 0;
   L.n += (+!!nitro - L.n) * e(nitro ? 8 : 2.6); L.te = freio > .02 || mao ? L.te + dt : 0; L.f1 += ((v > 3 && L.te > .09 ? /* toque curto não pulsa */ Math.max(freio * Math.min(1, v / 30), mao ? .25 * Math.min(1, v / 30) : 0) : 0) - L.f1) * e(nitro ? 30 : 16); L.f += (L.f1 - L.f) * e(L.f1 > L.f ? 15 : 7);
-  L.tg += dt; const q = (L.tg - L.gd) / .3, g = q < 0 ? 1 : q < 1 ? Math.cos(q * Math.PI / 2) ** 2 : 0; L.g += (g * L.ga - L.g) * e(60); L.b += (+!!TRANCO.s - L.b) * e(TRANCO.s ? 40 : 7); if (L.g < .002 && !g) L.g = 0;
-  const s = L.tn / .11, li = 1 - L.b, t = L.g * (1 - Math.min(1, L.f * 1.5)) * (calmo ? 0 : m); L.px = li * A[3] * (L.f + t * .8); return li * (A[0] * L.n * (calmo ? .5 : 1) + (nitro && !calmo ? A[0] * .3 * s * Math.exp(1 - s) : 0) - A[1] * L.f * (calmo ? .5 : 1) - A[2] * t); }
+  L.tg += dt; L.g += (pisca(L.tg, L.gd, .34) * L.gr * (L.ga && (mov.piso * Math.sign(L.ga) * (L.ga > .5 ? 1 : .5) + (1 - mov.piso) * L.ga)) - L.g) * e(120); if (L.tg > .5 && Math.abs(L.g) < .002) L.g = 0;
+  L.tl += dt; L.bx += (pisca(L.tl, .05, L.dl) * L.l * 1.08 - L.bx) * e(120); if (L.tl > L.dl + .15) L.l = L.bx = 0; L.b += (+(L.l && L.tl < L.dl * .6) - L.b) * e(L.l && L.tl < L.dl * .6 ? 40 : 7);
+  const s = L.tn / .11, li = 1 - L.b, t = L.g * (1 - Math.min(1, L.f * 1.5)) * (calmo ? 0 : suave ? mov.suave : 1); L.px = vista > 1 ? 0 : li * ((vista ? .5 : .25) * mov.vai * L.f + t * mov.perto); return li * (A[0] * L.n * (calmo ? .5 : 1) + (nitro && !calmo ? A[0] * .3 * s * Math.exp(1 - s) : 0) - A[1] * L.f * (calmo ? .5 : 1) - A[2] * t) - L.bx * mov.bate[vista]; }
+// ---------- tremor ----------
+// asfalto em alta: ruído contínuo sorteado a cada carga, em três ritmos que não combinam, mais pancadinhas de tamanho e intervalo sorteados. Nunca repete e nunca vira zumbido. q: força (1 = médio)
+const SEM = Math.random() * 1e9 | 0, az = (i, c) => { let x = Math.imul(i, 374761393) + Math.imul(c * 7919 + SEM | 0, 668265263) | 0; x = Math.imul(x ^ x >>> 13, 1274126177); return ((x ^ x >>> 16) >>> 0) / 2147483648 - 1; };
+const ru1 = (t, c) => { const i = Math.floor(t), f = t - i, s = f * f * (3 - 2 * f); return az(i, c) * (1 - s) + az(i + 1, c) * s; }, ru = (t, c) => ru1(t * 8.3, c) * .6 + ru1(t * 15.7, c + 20) * .45 + ru1(t * 27.1, c + 40) * .25;
+export const TREMOR = { q: 0, t: 0, pt: 0, pa: 0, pd: .1, pl: 0, px: 1, rx: 0, rz: 0, ry: 0, y: 0, x: 0 };
+export function treme(dt, v, nitro, ruim, forca, dentro) { const T = TREMOR, alvo = forca * Math.min(1.35, .4 * quanto(v, 47, 60) + .6 * quanto(v, 64, 82) + (nitro ? .4 * quanto(v, 35, 55) : 0) + .7 * ruim * quanto(v, 14, 38)); T.q += (alvo - T.q) * (1 - Math.exp(-dt * 4)); if (T.q < .01 && !alvo) { T.q = T.rx = T.rz = T.ry = T.y = T.x = 0; return; }
+  T.t += dt * (.8 + .5 * quanto(v, 40, 100)); T.pt += dt; if ((T.px -= dt) < 0) { T.px = .18 + Math.random() ** 2 * 1.5; T.pa = (.35 + .9 * Math.random() ** 2) * (Math.random() < .5 ? -1 : 1); T.pl = Math.random() * 2 - 1; T.pd = .07 + .09 * Math.random(); T.pt = 0; }
+  const p = T.pt < T.pd * 2 ? Math.sin(T.pt / T.pd * Math.PI) * (1 - T.pt / T.pd / 2) ** 1.5 * T.pa : 0, q = T.q * (.65 + .35 * ru1(T.t * .9, 90)) * (dentro ? .6 : 1), g = .0056 * q, m = .027 * q; T.rx = lim(g * (ru(T.t, 1) + p), .0087); T.rz = lim(g * (.8 * ru(T.t, 2) + p * T.pl), .0087); T.ry = g * .5 * ru(T.t, 3); T.y = lim(m * (ru(T.t, 4) + p), .045); T.x = m * .6 * ru(T.t, 5); }
 // ---------- tranco ----------
-// a câmera só mexe em pancada: é jogada pro lado do golpe, volta passando um pouco do ponto e para. Tudo sai de s (0 a 1), que vem da velocidade perdida; a duração é contada, de 0,18 a 0,5 s, então nunca sobra balanço
-// s força, t idade, d duração, x, z rumo, y pra baixo; para: segundos de quase parada; b: desfoque do centro pra fora; o: onde a câmera está agora [x, y, z, inclina, tomba, abre]
-export const TRANCO = { s: 0, t: 0, d: 1, x: 0, z: 0, y: 0, para: 0, b: 0, ra: 0, zu: 0, o: [0, 0, 0, 0, 0, 0] };
+// pancada: a câmera é jogada pro lado do golpe, volta passando um pouco do ponto e para. Tudo sai de s (0 a 1), que vem da velocidade perdida; a duração é contada, de 0,18 a 0,5 s, então nunca sobra balanço
+// s força, t idade, d duração, x, z rumo, y pra baixo; para: segundos de quase parada; b: desfoque do centro pra fora; o: onde a câmera está agora [x, y, z, inclina, tomba]; sa: força do tremor da batida
+export const TRANCO = { s: 0, t: 0, d: 1, x: 0, z: 0, y: 0, para: 0, b: 0, ra: 0, zu: 0, sa: 0, o: [0, 0, 0, 0, 0] };
 // f em m/s perdidos; cheia: batida de verdade (muro ou carro), que acima de 80 km/h também segura o tempo e borra. Uma pancada menor que o resto da anterior não conta, e nunca somam
-export function golpe(f, x, z, y = 0, cheia = false) { const S = TRANCO, s = quanto(f, 0, 80) ** .5; if (s < .03 || s <= S.s * (1 - S.t / S.d)) return; Object.assign(S, { s, t: 0, d: .16 + .3 * quanto(s, .18, .7), x, z, y }); if (cheia && f > 22) { S.para = .055 + .03 * quanto(f, 22, 60); S.b = .07 + .07 * quanto(f, 22, 60); } }
+export function golpe(f, x, z, y = 0, cheia = false) { const S = TRANCO, L = LENTE, s = quanto(f, 0, 80) ** .5; if (s < .03 || s <= S.s * (1 - S.t / S.d)) return; Object.assign(S, { s, t: 0, d: .16 + .3 * quanto(s, .18, .7), x, z, y });
+  // graus que a lente fecha: 18 com 100 km/h perdidos, 26 com 250. Coladas, perdem força
+  const gr = (f < 27.8 ? 18 * (f / 27.8) ** .9 : 18 + 8 * quanto(f, 27.8, 69.4)) * (.35 + .65 * quanto(L.tl, .1, .9)); if (gr > L.bx) { L.l = gr; L.tl = 0; L.dl = .3 + .36 * quanto(f, 8, 50); } S.sa = Math.max(S.sa, quanto(f, 5, 50));
+  if (cheia && f > 22) { S.para = .055 + .03 * quanto(f, 22, 60); S.b = .07 + .07 * quanto(f, 22, 60); } }
 export function para(dt) { const S = TRANCO; if (S.para <= 0) return 1; S.para -= dt; return .12; }
 // sobe em 45 ms e volta com um retorno curto; chega em zero no fim da duração
 const onda = (t, d) => { const k = (t - .045) / (d - .045); return k < 0 ? Math.sin(t / .045 * Math.PI / 2) : k < 1 ? Math.cos(k * Math.PI * 1.5) * (1 - k) ** 2 : 0; };
-// raspa: 0 a 1 enquanto encosta no muro andando; m: metade na câmera suave; cabe(x, z): a câmera pode ficar ali?
-export function balanca(cam, dt, dentro, raspa, m, cabe) { const S = TRANCO, O = S.o; S.b = S.b < .004 ? 0 : S.b * Math.exp(-dt * 16); S.ra = raspa ? Math.min(3, S.ra + dt) : Math.max(0, S.ra - dt * 4); if (S.s && (S.t += dt) > S.d + .03) { S.s = 0; O.fill(0); } if (!S.s && !raspa) return;
-  const r = cam.rotation.y, sr = Math.sin(r), cr = Math.cos(r), fr = -(S.x * sr + S.z * cr), la = S.x * cr - S.z * sr, a = S.s * m, p = cam.position, D = Math.hypot(p.x, p.z);
-  // pra frente só até perto da lataria. De dentro é a cabeça que vai
-  const g = S.s ? onda(S.t, S.d) * a : 0, af = dentro ? .16 : Math.min(1.7, Math.max(0, D - 3.2) / Math.max(a, .01)), q = [(-sr * fr * af + cr * la * (dentro ? .12 : 1)) * g, -(Math.abs(fr) * .5 + S.y) * (dentro ? .07 : .3) * g, (-cr * fr * af - sr * la * (dentro ? .12 : 1)) * g, -(Math.max(0, fr) + S.y * .8) * (dentro ? .11 : .12) * g, -la * (dentro ? .08 : .11) * g, (dentro ? 8 : 14) * Math.abs(g)], e = 1 - Math.exp(-dt / .012); for (let i = 0; i < 6; i++) O[i] += (q[i] - O[i]) * e;
+// raspa: 0 a 1 enquanto encosta no muro andando; m: força na câmera de agora; cabe(x, z): a câmera pode ficar ali? treme2: quanto do tremor da batida entra
+export function balanca(cam, dt, dentro, raspa, m, cabe, treme2) { const S = TRANCO, O = S.o, T = TREMOR; S.b = S.b < .004 ? 0 : S.b * Math.exp(-dt * (treme2 ? 9 : 16)); S.ra = raspa ? Math.min(3, S.ra + dt) : Math.max(0, S.ra - dt * 4); if (S.s && (S.t += dt) > S.d + .03) { S.s = 0; O.fill(0); } S.sa = S.sa < .02 ? 0 : S.sa * Math.exp(-dt * 7.5); if (!S.s && !raspa && !T.q && !S.sa && !LENTE.l) return;
+  const r = cam.rotation.y, sr = Math.sin(r), cr = Math.cos(r), fr = -(S.x * sr + S.z * cr), la = S.x * cr - S.z * sr, a = S.s * m, p = cam.position, D = Math.hypot(p.x, p.z), meia = cam.fov * Math.PI / 360, pe = (d) => Math.atan2(p.y, Math.max(.8, d - 2.3)) - meia * .94;
+  // pra frente só até onde o carro inteiro ainda cabe na lente de agora. De dentro é a cabeça que vai
+  const cabeD = 2.3 + Math.max(1.05 / Math.tan(meia) / Math.min(cam.aspect, 1.95) / .9, p.y / Math.tan(Math.min(1.4, meia * .94 + .38))), g = S.s ? onda(S.t, S.d) * a : 0, af = dentro ? .16 : Math.min(2.2, Math.max(0, D - cabeD) / Math.max(a, .01)), q = [(-sr * fr * af + cr * la * (dentro ? .12 : 1)) * g, -(Math.abs(fr) * .5 + S.y) * (dentro ? .07 : .3) * g, (-cr * fr * af - sr * la * (dentro ? .12 : 1)) * g, -(Math.max(0, fr) + S.y * .8) * (dentro ? .11 : .12) * g, -la * (dentro ? .08 : .13) * g], e = 1 - Math.exp(-dt / .012); for (let i = 0; i < 5; i++) O[i] += (q[i] - O[i]) * e;
   // de raspão: um zumbido pequeno que cansa em meio segundo
-  const z = raspa * m * (.35 + .65 * Math.exp(-S.ra * 2.5)), t = S.zu = (S.zu + dt) % 60, v = z * (Math.sin(t * 139) + .6 * Math.sin(t * 211)) * (dentro ? .004 : .009);
+  const z = raspa * m * (.35 + .65 * Math.exp(-S.ra * 2.5)), t = S.zu = S.zu + dt, v = z * ru(t * 2.2, 60) * (dentro ? .006 : .013), b = S.sa * treme2 * (dentro ? .6 : 1);
   let k = 1; if (!dentro && (O[0] || O[2])) while (k > .1 && !cabe(p.x + O[0] * k, p.z + O[2] * k)) k -= .3; if (k < .1) k = 0;
-  p.x += O[0] * k; p.z += O[2] * k; p.y = Math.max(.35, p.y + O[1] + v); cam.rotation.x += O[3]; cam.rotation.z += O[4] + v * .12; if (O[5]) { cam.fov += O[5]; cam.updateProjectionMatrix(); } }
+  p.x += O[0] * k + cr * T.x; p.z += O[2] * k - sr * T.x; p.y = Math.max(.35, p.y + O[1] + v + T.y + b * .07 * ru(t * 1.7, 61)); cam.rotation.x += O[3]; if (!dentro && D > 3.8 && (S.s || LENTE.l)) cam.rotation.x = Math.min(cam.rotation.x, -pe(Math.hypot(p.x, p.z))); cam.rotation.x += T.rx + b * .026 * ru(t * 1.7, 62); cam.rotation.y += T.ry + b * .012 * ru(t * 1.7, 64); cam.rotation.z += O[4] + v * .12 + T.rz + b * .03 * ru(t * 1.7, 63); }
