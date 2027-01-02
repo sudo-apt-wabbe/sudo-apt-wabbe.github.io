@@ -29,7 +29,7 @@ function anda(J, V, h, n, amb) {
   const b = dAng(J.ang, J.h), vx = Math.max(4, v * Math.cos(b)), vy = v * Math.sin(b), r = J.yr || 0, sobra = Math.sign(b) * Math.max(0, Math.abs(b) - 5 * G);
   // volante todo põe o pneu da frente no pico, nunca muito além; escorregando, as rodas ajudam a apontar pra onde o carro vai
   const d = J.st * (dk + PICO_F * .8 * J.st * J.st * clamp((av - 6) / 8, 0, 1)) + sobra * (amb.ajuda || amb.auto ? .8 : .5), ef = Math.atan((vy + meio * r) / vx) - d, et = Math.atan((vy - meio * r) / vx), mole = 1 + .5 * amb.chao + .3 * amb.molhado, Ff = -cf * gf * pneu(ef / (PICO_F * mole)), Ft = -ct * gt * pneu(et / (PICO_T * mole)), w = (Ff + Ft) / Math.max(v, 3), lento = clamp((v - 2) / 4, 0, 1);
-  let nr = r + meio * (Ff - Ft) / (meio * meio * .62) * h; nr += (w - nr) * (1 - Math.exp(-h * V.es * (3 + (Math.abs(b) > 10 * G && !J.mao ? 11 : 0)))); nr = lerp(kin, nr, lento); J.yr = nr; J.h += nr * h; J.ang += lerp(nr, w, lento) * h; if (lento < 1) J.ang += dAng(J.h, J.ang) * (1 - lento) * (1 - Math.exp(-h * 14));
+  let nr = r + meio * (Ff - Ft) / (meio * meio * .62) * h; nr += (w - nr) * (1 - Math.exp(-h * V.es * (3 + (Math.abs(b) > 10 * G && !J.mao ? 11 : 0)))); nr = lerp(kin, nr, lento); J.yr = nr; J.wr = w; J.h += nr * h; J.ang += lerp(nr, w, lento) * h; if (lento < 1) J.ang += dAng(J.h, J.ang) * (1 - lento) * (1 - Math.exp(-h * 14));
   J.escor = Math.max(Math.abs(et) / PICO_T, Math.abs(ef) / PICO_F * .85); J.perda += (Math.abs(Ff * Math.sin(ef)) + Math.abs(Ft * Math.sin(et))) * .3 / n;
   entra(J, V, h, amb);
 }
@@ -39,9 +39,9 @@ function anda(J, V, h, n, amb) {
 export function acabou(J, fim) { const d = J.dr; if (!d) return null; J.dr = null; d.fim = fim; J.drF = d; return d; }
 // a traseira passou do pico com o volante pedindo mais: pelo freio de mão, pelo acelerador (tração traseira) ou freando, virando e pisando de novo
 function entra(J, V, h, amb) { if (amb.auto) return; const v = J.v, l = Math.sign(J.st), u = Math.abs(J.st), b = dAng(J.h, J.ang) * l; J.ali = J.gas < .1 && v > 13 && u > .4 ? .6 : Math.max(0, (J.ali || 0) - h); J.pot = V.tr === "traseira" && u > .85 && J.gas > .9 && v < 32 ? (J.pot || 0) + h : 0;
-  const pediu = amb.as && pede(J, h); J.mm = !amb.as ? 0 : J.mao ? .4 : Math.max(0, (J.mm || 0) - h); if (amb.as) J.ali = J.pot = 0; if (pediu) return comeca(J, l, Math.max(0, b)); if (v < 9 || u < .3) return; const esc = 1 + .3 * amb.molhado + .5 * amb.chao, solto = J.pot * esc > V.solta || J.ali > 0 && J.gas > .5 && u > .7 && b * esc > V.ent * G; if (!(J.mao && b > 5 * G) && !(J.mm > 0 && u > .5 && b > .6 * G) && !solto) return;
+  const pediu = amb.as && pede(J, h); J.mm = !amb.as ? 0 : J.mao ? .4 : Math.max(0, (J.mm || 0) - h); if (amb.as) J.ali = J.pot = 0; if (pediu) return comeca(J, l, b); if (v < 9 || u < .3) return; const esc = 1 + .3 * amb.molhado + .5 * amb.chao, solto = J.pot * esc > V.solta || J.ali > 0 && J.gas > .5 && u > .7 && b * esc > V.ent * G; if (!(J.mao && b > 5 * G) && !(J.mm > 0 && u > .5 && b > .6 * G) && !solto) return;
   comeca(J, l, b); }
-function comeca(J, l, b) { J.dr = { l, a: b / G, T: 0, t: 0, n: 0, mao: !!J.mao, trocas: 0, amax: 0, b: Math.max(0, b), g: .6, w: J.yr * .8, q: 0, p: 0, mt: 0, k: 0 }; J.pot = J.ali = J.fv = J.sp = J.mm = 0; }
+function comeca(J, l, b) { J.dr = { l, a: b / G, T: 0, t: 0, n: 0, mao: !!J.mao, trocas: 0, amax: 0, b, g: Math.max(-3, (J.yr - J.wr) * l), w: J.wr, q: 0, p: 0, mt: 0, k: 0 }; J.pot = J.ali = J.fv = J.sp = J.mm = 0; }
 // com a assistência ligada qualquer carro entra sem freio de mão com uma cutucada no freio: volante cheio e pé embaixo há um tempo, freio rápido e pé embaixo de novo, sem mexer no volante. Quem freia pra entrar na curva, freia nela por mais tempo, solta o pé ou acelera fundo na saída não dispara, nem nos carros de traseira solta
 function pede(J, h) { const G0 = J.pg || 0; if (J.v < 15 || Math.abs(J.st) < .9 || J.mao) { J.pg = J.fv = J.sp = 0; return false; }
   if (J.freio > .4) { if (G0 < .25) { J.pg = 0; return false; } J.fv = (J.fv || 0) + h; if (J.fv > .24) J.pg = J.fv = 0; return false; }
@@ -57,17 +57,17 @@ function derrapa(J, V, h, n, amb) {
   else { alvo = 0; r = J.freio > .1 ? 3.4 : 2.4; }
   if (alvo > 0) alvo *= esc; if (!J.mao) alvo = Math.min(alvo, teto * .9);
   d.g += ((alvo - d.b) * r - d.g) * (1 - Math.exp(-h * 10)); d.b += d.g * h;
-  if (d.b > teto) { J.roda = { l: d.l, f: 2 * Math.PI - d.b, g: Math.max(3, d.g) }; return acabou(J, "rodou"); }
-  if (d.b < 0) if (u < -.3 && gas && v > (as ? 7 : 9) && !(as && amb.pista && dAng(amb.pista.h, J.ang) * d.l > -.1 && (d.z = (d.z || 0) + h) < .12 * as)) { d.z = 0; d.l = -d.l; d.b = -d.b; d.g = Math.abs(d.g); d.trocas++; } else d.b = 0;
+  if (d.b > teto) { J.roda = { l: d.l, f: 2 * Math.PI - d.b, g: Math.max(.5, d.g + d.w * d.l), t: 0 }; return acabou(J, "rodou"); }
+  if (d.b < 0 && d.g < 0) { d.l = -d.l; d.b = -d.b; d.g = -d.g; if (u < -.3 && gas) d.trocas++; } // passa pelo meio com o embalo que tem: nunca para no zero
   const q = J.st * d.l, forca = 19.5 * (1 - .1 * amb.molhado - .35 * amb.terra) * (.45 + .55 * V.ad) * Math.max(0, q > 0 ? .4 + .72 * q : .4 + .6 * q) * clamp(d.b / (14 * G), .4, 1);
   // puxa de leve pra linha da pista, no máximo um terço do que o pneu faz; contraesterçando, a linha é toda do jogador
   let quer = d.l * forca / Math.max(v, 9); if (as && amb.pista && u0 > -.2 && !J.mao) { const m = 7 * as * (.45 + .55 * V.ad) / Math.max(v, 9); quer += clamp(curva - quer, -m, m); }
   d.w += (quer - d.w) * (1 - Math.exp(-h * 9)); J.ang += d.w * h; J.h = J.ang + d.l * d.b; J.yr = d.w + d.l * d.g;
-  J.perda += (.6 + 3.7 * Math.sin(Math.min(d.b, 1.5)) + V.ac * J.gas * (1 - Math.cos(d.b)) * .5) / n; J.escor = 1 + d.b * 3; d.a = d.b / G; d.amax = Math.max(d.amax, d.a); d.T += h;
-  if (v < 5 || d.b < 6 * G && d.T > .35 && !(gas && Math.abs(q) > .3) && !J.mao) { J.yr = d.w; return acabou(J, "saiu"); } return null;
+  J.perda += (.6 + 3.7 * Math.sin(Math.min(Math.abs(d.b), 1.5)) + V.ac * J.gas * (1 - Math.cos(d.b)) * .5) / n; J.escor = 1 + d.b * 3; d.a = d.b / G; d.amax = Math.max(d.amax, d.a); d.T += h;
+  if (v < 5 || d.b < 6 * G && d.T > .35 && !(gas && Math.abs(q) > .3) && !J.mao) return acabou(J, "saiu"); return null;
 }
 // passou do ponto: dá a volta inteira perdendo velocidade e para de frente pro rumo; o volante só volta no fim
-function roda(J, h, n) { const r = J.roda; r.g += (1.4 + r.f * 1.5 - r.g) * (1 - Math.exp(-h * 6)); const g = Math.min(r.f, r.g * h); r.f -= g; J.h += r.l * g; J.yr = r.l * r.g; J.escor = 3; J.perda += (8 + 9 * J.gas) / n; if (r.f < .02 || Math.abs(J.v) < 1.5) { if (r.f < .02) J.h = J.ang; else J.ang = J.h; J.roda = null; J.yr = 0; } }
+function roda(J, h, n) { const r = J.roda; r.g += (1.4 + r.f * 1.5 - r.g) * (1 - Math.exp(-h * 6)); const g = Math.min(r.f, r.g * h); r.f -= g; J.h += r.l * g; J.yr = r.l * r.g; J.escor = 3; r.t += h; J.perda += (8 + 9 * J.gas) * Math.min(1, r.t / .3, r.f / .8 + .1) / n; if (r.f < .02 || Math.abs(J.v) < 1.5) { if (r.f < .02) J.h = J.ang; else J.ang = J.h; J.roda = null; J.yr = r.f < .02 ? r.l * Math.min(1, r.g) : 0; } }
 
 // ---------- rivais e garagem ----------
 // o rival leva um quarto do jeito do carro, contado a partir da média de todos: a corrida não fica mais fácil nem mais difícil

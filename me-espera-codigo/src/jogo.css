@@ -112,3 +112,5 @@ body:not(.jogando) #hud{opacity:.01}#hud{position:fixed;inset:0;pointer-events:n
 #larga div{text-align:center}
 body:not(.jogando) :is(#avisos,#lugar){visibility:hidden}
 @media(prefers-reduced-motion:reduce){@keyframes surge{from{opacity:0}}@keyframes apaga{from{opacity:1}to{opacity:0}}#lim.passou,.turbo #tb i{animation:none}#guia svg{transition:none}#seq.entra,.av,#lugar div{animation:surge .3s}#seq.sai,.av.sai,#lugar .sai{animation:apaga .3s both}}
+/* volta da pausa: a barra enche em 1 s e o jogo segue */
+#retoma{position:fixed;left:50%;top:56%;width:min(180px,44vw);height:5px;transform:translateX(-50%) skewX(-18deg);background:#0006;box-shadow:0 0 0 1px #0005;pointer-events:none;z-index:6}#retoma i{display:block;height:100%;background:#ffc21a;transform-origin:left}#retoma.enche i{animation:enche 1s linear both}@keyframes enche{from{transform:scaleX(0)}}

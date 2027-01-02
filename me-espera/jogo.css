@@ -112,6 +112,8 @@ body:not(.jogando) #hud{opacity:.01}#hud{position:fixed;inset:0;pointer-events:n
 #larga div{text-align:center}
 body:not(.jogando) :is(#avisos,#lugar){visibility:hidden}
 @media(prefers-reduced-motion:reduce){@keyframes surge{from{opacity:0}}@keyframes apaga{from{opacity:1}to{opacity:0}}#lim.passou,.turbo #tb i{animation:none}#guia svg{transition:none}#seq.entra,.av,#lugar div{animation:surge .3s}#seq.sai,.av.sai,#lugar .sai{animation:apaga .3s both}}
+/* volta da pausa: a barra enche em 1 s e o jogo segue */
+#retoma{position:fixed;left:50%;top:56%;width:min(180px,44vw);height:5px;transform:translateX(-50%) skewX(-18deg);background:#0006;box-shadow:0 0 0 1px #0005;pointer-events:none;z-index:6}#retoma i{display:block;height:100%;background:#ffc21a;transform-origin:left}#retoma.enche i{animation:enche 1s linear both}@keyframes enche{from{transform:scaleX(0)}}
 /* pausa e opções: letra direto na cena, como na tela inicial. O jogo parado aparece limpo à direita, pra ver a opção mudar */
 .op{position:relative;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:clamp(44px,6.4vh,64px);font-size:clamp(1.12rem,min(1.3vw,2.7vh),1.7rem);border-bottom:1px solid #ffffff2e;cursor:pointer;outline:0}.op:before,.abas button:before,#pausa nav>button:before,#pVolta:before{content:"";position:absolute;left:-16px;top:22%;bottom:22%;width:6px;background:var(--am);transform:skewX(-10deg) scaleY(0);transition:transform .16s cubic-bezier(.2,.8,.2,1)}
 .op:is(:focus-visible,:has(:focus-visible)){color:var(--am);border-color:var(--am)}.op:is(:focus-visible,:has(:focus-visible)):before{transform:skewX(-10deg)}.op select{position:absolute;right:0;bottom:0;width:1px;height:1px;min-width:0;min-height:0;padding:0;opacity:0;pointer-events:none}
